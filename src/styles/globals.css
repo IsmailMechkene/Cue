@@ -16,7 +16,7 @@ html,
 body,
 #root {
   width: 100%;
-  min-width: 720px;
+  min-width: 0;
   height: 100%;
   min-height: 540px;
   margin: 0;
@@ -555,6 +555,145 @@ button { color: inherit; }
   .active-app-badge__copy { display: none; }
   .suggestion-card button { justify-content: center; }
   .suggestion-card span { display: none; }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --titlebar-height: 48px;
+    --sidebar-width: 56px;
+  }
+
+  .title-bar__drag-area {
+    grid-template-columns: 1fr;
+    padding-left: 14px;
+  }
+
+  .cue-wordmark { gap: 7px; }
+
+  .title-bar__tagline {
+    display: none;
+  }
+
+  .window-controls {
+    margin-right: 7px;
+  }
+
+  .sidebar__nav {
+    gap: 7px;
+    padding-top: 14px;
+  }
+
+  .sidebar .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .home-page {
+    padding: 12px 16px 10px;
+  }
+
+  .home-page > .active-app-badge {
+    top: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .active-app-badge {
+    gap: 6px;
+    padding: 6px;
+    border-radius: 15px;
+  }
+
+  .active-app-badge__icon {
+    width: 31px;
+    height: 31px;
+  }
+
+  .cue-orb-scene {
+    height: 158px;
+    flex-basis: 158px;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .cue-orb {
+    width: 128px;
+    height: 128px;
+  }
+
+  .cue-orb__shine {
+    top: 14px;
+    right: 20px;
+    width: 29px;
+    height: 46px;
+  }
+
+  .cue-orb__caustic {
+    bottom: 11px;
+    left: 14px;
+    width: 38px;
+    height: 25px;
+  }
+
+  .cue-wave {
+    width: 42px;
+    gap: 3px;
+  }
+
+  .cue-wave span { width: 3px; }
+
+  .cue-status h1 { font-size: 27px; }
+
+  .cue-status p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .suggestion-list {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-top: 16px;
+  }
+
+  .suggestion-card { border-radius: 15px; }
+
+  .suggestion-card button {
+    min-height: 44px;
+    justify-content: flex-start;
+    gap: 11px;
+    padding: 7px 13px;
+  }
+
+  .suggestion-card button svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .suggestion-card span {
+    display: inline;
+    font-size: 12.5px;
+  }
+
+  .chat-input { padding: 8px 9px; }
+
+  .chat-input form { gap: 6px; }
+
+  .chat-input .icon-button {
+    width: 42px;
+    height: 42px;
+  }
+
+  .chat-input input { font-size: 14px; }
+
+  .shortcut-hint {
+    margin-top: 7px;
+    font-size: 10px;
+  }
+
+  .shortcut-hint kbd {
+    min-width: 24px;
+    height: 19px;
+  }
 }
 
 @media (max-height: 560px) {
