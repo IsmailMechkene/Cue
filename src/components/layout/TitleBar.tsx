@@ -1,7 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Maximize2, Minus, Sparkles, X } from "lucide-react";
-
-const appWindow = getCurrentWindow();
+import { Minus, Sparkles, X } from "lucide-react";
 
 export function TitleBar() {
   return (
@@ -25,23 +23,15 @@ export function TitleBar() {
           className="window-control"
           type="button"
           aria-label="Minimize window"
-          onClick={() => void appWindow.minimize()}
+          onClick={() => void getCurrentWindow().minimize()}
         >
           <Minus size={17} aria-hidden="true" />
-        </button>
-        <button
-          className="window-control"
-          type="button"
-          aria-label="Maximize or restore window"
-          onClick={() => void appWindow.toggleMaximize()}
-        >
-          <Maximize2 size={15} aria-hidden="true" />
         </button>
         <button
           className="window-control window-control--close"
           type="button"
           aria-label="Close Cue"
-          onClick={() => void appWindow.close()}
+          onClick={() => void getCurrentWindow().close()}
         >
           <X size={17} aria-hidden="true" />
         </button>
