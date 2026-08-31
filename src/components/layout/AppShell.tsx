@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 
 type AppShellProps = {
@@ -7,9 +8,14 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="app-shell">
-      <TitleBar />
-      {children}
+    <div className="app-stage">
+      <div className="app-shell">
+        <TitleBar />
+        <div className="app-frame">
+          <Sidebar />
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

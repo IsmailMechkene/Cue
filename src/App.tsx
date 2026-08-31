@@ -1,12 +1,13 @@
 import { AppShell } from "./components/layout/AppShell";
+import { HomePage } from "./pages/HomePage";
 import "./styles/globals.css";
+import "./styles/glass.css";
+import "./styles/animations.css";
 
 function App() {
   return (
     <AppShell>
-      <main className="app-placeholder">
-        <p>Building Cue's home experience…</p>
-      </main>
+      <HomePage />
     </AppShell>
   );
 }

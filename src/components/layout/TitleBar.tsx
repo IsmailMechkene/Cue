@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Maximize2, Minus, Sparkles, X } from "lucide-react";
 
 const appWindow = getCurrentWindow();
 
@@ -6,14 +7,17 @@ export function TitleBar() {
   return (
     <header className="title-bar">
       <div className="title-bar__drag-area" data-tauri-drag-region>
-        <div className="cue-wordmark">
+        <div className="cue-wordmark" data-tauri-drag-region>
           <span className="cue-wordmark__mark" aria-hidden="true">
             C
           </span>
-          <span>Cue</span>
+          <span data-tauri-drag-region>Cue</span>
         </div>
 
-        <div className="title-bar__tagline">✧&nbsp; Guiding you through your apps</div>
+        <div className="title-bar__tagline liquid-glass" data-tauri-drag-region>
+          <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
+          <span data-tauri-drag-region>Guiding you through your apps</span>
+        </div>
       </div>
 
       <div className="window-controls" aria-label="Window controls">
@@ -23,9 +27,7 @@ export function TitleBar() {
           aria-label="Minimize window"
           onClick={() => void appWindow.minimize()}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14" />
-          </svg>
+          <Minus size={17} aria-hidden="true" />
         </button>
         <button
           className="window-control"
@@ -33,9 +35,7 @@ export function TitleBar() {
           aria-label="Maximize or restore window"
           onClick={() => void appWindow.toggleMaximize()}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="6.5" y="6.5" width="11" height="11" rx="0.5" />
-          </svg>
+          <Maximize2 size={15} aria-hidden="true" />
         </button>
         <button
           className="window-control window-control--close"
@@ -43,9 +43,7 @@ export function TitleBar() {
           aria-label="Close Cue"
           onClick={() => void appWindow.close()}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m7 7 10 10M17 7 7 17" />
-          </svg>
+          <X size={17} aria-hidden="true" />
         </button>
       </div>
     </header>
