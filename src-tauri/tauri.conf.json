@@ -12,9 +12,12 @@
   "app": {
     "windows": [
       {
-        "title": "cue",
-        "width": 800,
-        "height": 600
+        "title": "Cue",
+        "width": 1000,
+        "height": 760,
+        "minWidth": 760,
+        "minHeight": 560,
+        "decorations": false
       }
     ],
     "security": {
