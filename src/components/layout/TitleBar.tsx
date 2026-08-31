@@ -1,20 +1,39 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Sparkles, X } from "lucide-react";
+import type { MouseEvent } from "react";
+
+function isRunningInTauri() {
+  return "__TAURI_INTERNALS__" in window;
+}
 
 export function TitleBar() {
+  async function dragWindow(event: MouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !isRunningInTauri()) return;
+
+    const appWindow = getCurrentWindow();
+
+    try {
+      await invoke("set_native_glass", { enabled: false });
+      await appWindow.startDragging();
+    } finally {
+      await invoke("set_native_glass", { enabled: true });
+    }
+  }
+
   return (
     <header className="title-bar">
-      <div className="title-bar__drag-area" data-tauri-drag-region>
-        <div className="cue-wordmark" data-tauri-drag-region>
+      <div className="title-bar__drag-area" onMouseDown={dragWindow}>
+        <div className="cue-wordmark">
           <span className="cue-wordmark__mark" aria-hidden="true">
             C
           </span>
-          <span data-tauri-drag-region>Cue</span>
+          <span>Cue</span>
         </div>
 
-        <div className="title-bar__tagline liquid-glass" data-tauri-drag-region>
+        <div className="title-bar__tagline liquid-glass">
           <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
-          <span data-tauri-drag-region>Guiding you through your apps</span>
+          <span>Guiding you through your apps</span>
         </div>
       </div>
 
