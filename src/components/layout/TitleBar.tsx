@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Sparkles, X } from "lucide-react";
 import type { MouseEvent } from "react";
@@ -11,14 +10,7 @@ export function TitleBar() {
   async function dragWindow(event: MouseEvent<HTMLDivElement>) {
     if (event.button !== 0 || !isRunningInTauri()) return;
 
-    const appWindow = getCurrentWindow();
-
-    try {
-      await invoke("set_native_glass", { enabled: false });
-      await appWindow.startDragging();
-    } finally {
-      await invoke("set_native_glass", { enabled: true });
-    }
+    await getCurrentWindow().startDragging();
   }
 
   return (
