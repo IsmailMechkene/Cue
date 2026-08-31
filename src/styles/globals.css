@@ -57,18 +57,17 @@ button { color: inherit; }
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: 1px solid rgba(220, 235, 255, 0.42);
+  border: 1px solid rgba(149, 195, 255, 0.72);
   border-radius: 28px;
   background:
-    radial-gradient(circle at 78% -18%, rgba(211, 230, 255, 0.11), transparent 38%),
-    radial-gradient(circle at 8% 72%, rgba(153, 192, 255, 0.07), transparent 40%),
-    linear-gradient(135deg, rgba(25, 38, 60, 0.18), rgba(6, 12, 25, 0.12) 56%, rgba(24, 38, 61, 0.16));
+    radial-gradient(circle at 76% -12%, rgba(85, 146, 255, 0.36), transparent 42%),
+    radial-gradient(circle at 5% 76%, rgba(45, 112, 255, 0.24), transparent 44%),
+    linear-gradient(135deg, rgba(7, 29, 82, 0.7), rgba(2, 11, 36, 0.64) 55%, rgba(8, 29, 75, 0.68));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(150, 190, 255, 0.1),
-    inset 0 0 46px rgba(171, 204, 255, 0.045),
-    0 16px 46px rgba(0, 4, 16, 0.25),
-    0 0 24px rgba(122, 173, 255, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(125, 178, 255, 0.18),
+    inset 0 0 62px rgba(86, 146, 255, 0.1),
+    0 0 28px rgba(70, 132, 255, 0.1);
 }
 
 .app-shell::after {
@@ -77,8 +76,8 @@ button { color: inherit; }
   inset: 0;
   border-radius: inherit;
   background:
-    linear-gradient(118deg, rgba(255, 255, 255, 0.085), transparent 25%),
-    radial-gradient(ellipse at 48% 104%, rgba(126, 174, 255, 0.08), transparent 58%);
+    linear-gradient(118deg, rgba(255, 255, 255, 0.1), transparent 25%),
+    radial-gradient(ellipse at 48% 104%, rgba(70, 136, 255, 0.18), transparent 60%);
   content: "";
   pointer-events: none;
 }
@@ -89,8 +88,8 @@ button { color: inherit; }
   inset: 1px;
   border-radius: 27px;
   background:
-    radial-gradient(ellipse at 22% 0%, rgba(255, 255, 255, 0.12), transparent 29%),
-    linear-gradient(108deg, rgba(255, 255, 255, 0.05), transparent 18%, transparent 78%, rgba(177, 211, 255, 0.045));
+    radial-gradient(ellipse at 22% 0%, rgba(221, 238, 255, 0.18), transparent 31%),
+    linear-gradient(108deg, rgba(255, 255, 255, 0.07), transparent 18%, transparent 76%, rgba(127, 181, 255, 0.08));
   content: "";
   pointer-events: none;
   mix-blend-mode: screen;
@@ -101,8 +100,8 @@ button { color: inherit; }
   z-index: 5;
   display: flex;
   height: var(--titlebar-height);
-  border-bottom: 1px solid rgba(222, 236, 255, 0.13);
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.045), rgba(178, 207, 255, 0.035));
+  border-bottom: 1px solid rgba(180, 214, 255, 0.16);
+  background: linear-gradient(90deg, rgba(13, 38, 91, 0.3), rgba(98, 150, 255, 0.1));
   user-select: none;
 }
 
@@ -195,9 +194,9 @@ button { color: inherit; }
 .sidebar {
   position: relative;
   z-index: 3;
-  border-right: 1px solid rgba(222, 236, 255, 0.12);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(210, 228, 255, 0.02));
-  box-shadow: 10px 0 30px rgba(0, 4, 17, 0.08);
+  border-right: 1px solid rgba(178, 213, 255, 0.15);
+  background: linear-gradient(180deg, rgba(92, 143, 245, 0.16), rgba(29, 73, 162, 0.1));
+  box-shadow: 10px 0 34px rgba(0, 8, 35, 0.14);
   backdrop-filter: blur(30px) saturate(140%);
 }
 
@@ -558,7 +557,7 @@ button { color: inherit; }
   .suggestion-card span { display: none; }
 }
 
-@media (max-height: 680px) {
+@media (max-height: 560px) {
   .cue-orb-scene {
     height: 176px;
     flex-basis: 176px;

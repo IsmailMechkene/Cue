@@ -1,7 +1,7 @@
 use tauri::Manager;
 
 #[cfg(target_os = "windows")]
-const GLASS_TINT: (u8, u8, u8, u8) = (8, 15, 30, 72);
+const GLASS_TINT: (u8, u8, u8, u8) = (7, 20, 58, 112);
 
 #[cfg(target_os = "windows")]
 fn apply_native_glass(window: &tauri::WebviewWindow) -> Result<(), String> {
