@@ -16,7 +16,7 @@ export function Sidebar() {
           <IconButton
             key={label}
             label={label}
-            icon={<Icon size={22} strokeWidth={2} />}
+            icon={<Icon size={20} strokeWidth={2} />}
             active={active}
           />
         ))}

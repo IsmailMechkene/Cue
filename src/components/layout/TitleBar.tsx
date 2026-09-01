@@ -24,7 +24,7 @@ export function TitleBar() {
         </div>
 
         <div className="title-bar__tagline liquid-glass">
-          <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
+          <Sparkles size={14} strokeWidth={1.5} aria-hidden="true" />
           <span>Guiding you through your apps</span>
         </div>
       </div>

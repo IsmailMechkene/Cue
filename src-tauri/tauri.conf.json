@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Cue",
-        "width": 780,
-        "height": 580,
+        "width": 750,
+        "height": 570,
         "center": true,
         "resizable": false,
         "maximizable": false,
