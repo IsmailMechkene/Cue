@@ -1,28 +1,32 @@
 {
   "name": "cue",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "description": "Cue – a second cursor that shows you where to click.",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri"
+    "dev": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
+    "dev:gallery": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=gallery\"",
+    "dev:popover": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=popover\"",
+    "dev:onboarding": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=onboarding\"",
+    "dev:overlay": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=overlay\"",
+    "build": "tsc --noEmit && vite build",
+    "start": "electron ."
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
-    "lucide-react": "^1.38.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "@fontsource/inter-tight": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^4.6.0",
-    "typescript": "~5.8.3",
-    "vite": "^7.0.4"
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "concurrently": "^10.0.6",
+    "electron": "^45.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "wait-on": "^9.5.1"
   }
 }
