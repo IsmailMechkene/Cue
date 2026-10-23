@@ -3,7 +3,7 @@
 All content below is mock data from `src/data/`. Nothing is wired to real behaviour.
 
 ## Main window (route `main`, `windows/main/`)
-Frameless and transparent, 1120×680, 14px rounded corners with a 1px edge line (square, no edge, when maximised). Grid: sidebar 170–230px plus content.
+Frameless and transparent, 1120×680. Minimise or close hides it to the tray (no taskbar button until restored); 14px rounded corners with a 1px edge line (square, no edge, when maximised). Grid: sidebar 170–230px plus content.
 - **Sidebar** (whole sidebar is a drag area): 52px brand row (logo + "Cue", lines up with the header) · search field · nav Chat/History/Guides/Settings · "Recent chats" list (title + app) · footer: status dot, "Ready", "Right Ctrl".
 - **Header** (drag area): page title; on Chat also a "Looking at Cutline" chip and a new-chat button; then a divider and the window controls (minimise, maximise/restore, close): 28px rounded buttons in the app style, close turns accent on hover. Everything is vertically centred in the 52px bar.
 - **Chat**: timestamp, then alternating bubbles. Mine are accent and right-aligned. Cue's are grey and left-aligned, with a small triangle and an optional "Show me again" chip. A thinking row ("Looking at your screen…") can appear. The empty state shows the logo, "What do you want to do?" and 3 suggestion chips. Composer: pill input, round mic button that turns into Send when text is typed.
@@ -17,7 +17,7 @@ Frameless and transparent, 1120×680, 14px rounded corners with a 1px edge line 
   - About: version, Check now
 
 ## Taskbar popover (route `popover`, `windows/popover/`, opened by `electron/tray.cjs`)
-Left-clicking the tray icon toggles it; it appears above the tray icon (12px from the taskbar) and hides on blur or Escape. Opening is flicker-free: `tray.cjs` shows the window at opacity 0, `PopoverWindow` replays a 140ms fade/slide-up and signals `popover:ready` after a fresh paint, then the window is revealed (150ms fallback). The popover renderer has background throttling off. Right-click on the tray icon: Open Cue · Pause Cue (checkbox, no effect yet) · Quit Cue.
+Left-clicking the tray icon toggles it while the main window is open (if the window is minimised or closed to the tray, the click restores the window instead); it appears above the tray icon (12px from the taskbar) and hides on blur or Escape. Opening is flicker-free: `tray.cjs` shows the window at opacity 0, `PopoverWindow` replays a 140ms fade/slide-up and signals `popover:ready` after a fresh paint, then the window is revealed (150ms fallback). The popover renderer has background throttling off. Right-click on the tray icon: Quick ask (opens the popover) · Open Cue · Pause Cue (checkbox, no effect yet) · Quit Cue.
 320px card in a transparent window. Ask input with mic · "Recent" with 4 questions and times · footer: status, Pause/Resume, Open Cue (shows the main window; recent items do the same for now).
 
 ## Guide mode (`windows/guide/`, demoed in `gallery/mocks/SheetMock.tsx`)
