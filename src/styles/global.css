@@ -1,0 +1,77 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { margin: 0; height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter Tight', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Popover and cursor overlay windows are transparent. */
+body[data-route="popover"],
+body[data-route="overlay"] { background: transparent; }
+
+button, input, kbd { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.muted { color: var(--ink2); }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+/* Dotted dark backdrop used behind cursor demos and the desktop mocks. */
+.stage-bg {
+  background: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.2px) 0 0 / 16px 16px, var(--stage);
+}
+
+.btn-primary {
+  width: 100%;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+}
+.btn-primary:disabled { background: var(--accent-soft); cursor: default; }
+
+.btn-round {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-round--sm { width: 28px; height: 28px; }
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-icon:hover { background: var(--fill); }
+
+/* Frameless windows: mark draggable areas with .drag; controls stay clickable. */
+.app-window .drag { -webkit-app-region: drag; }
+.app-window button,
+.app-window input,
+.app-window a { -webkit-app-region: no-drag; }

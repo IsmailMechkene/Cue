@@ -1,0 +1,52 @@
+/* Design tokens. Light is the default; dark follows the OS unless data-theme forces one. */
+:root {
+  --accent: #D6245A;
+  --accent-ink: #B8164A;
+  --accent-soft: rgba(214, 36, 90, 0.4);
+  --stage: #232325;
+  --ok: #28C840;
+  --ok-ink: #1F8F3A;
+  --danger: #D70015;
+  --warn: #FEBC2E;
+  --speed: 1; /* motion multiplier for cursor animations */
+
+  --bg: #F5F5F7;
+  --ink: #1D1D1F;
+  --ink2: #6E6E73;
+  --card: #FFFFFF;
+  --line: rgba(0, 0, 0, 0.1);
+  --side: rgba(232, 232, 236, 0.85);
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill2: rgba(120, 120, 128, 0.24);
+  --sel: rgba(214, 36, 90, 0.12);
+
+  --shadow-card: 0 0 0 0.5px var(--line), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
+  --shadow-window: 0 0 0 0.5px var(--line), 0 40px 80px -30px rgba(0, 0, 0, 0.4);
+  --shadow-float: 0 0 0 0.5px var(--line), 0 24px 50px -16px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161617;
+    --ink: #F5F5F7;
+    --ink2: #98989D;
+    --card: #1E1E1E;
+    --line: rgba(255, 255, 255, 0.12);
+    --side: #262628;
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill2: rgba(120, 120, 128, 0.36);
+    --sel: rgba(214, 36, 90, 0.24);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #161617;
+  --ink: #F5F5F7;
+  --ink2: #98989D;
+  --card: #1E1E1E;
+  --line: rgba(255, 255, 255, 0.12);
+  --side: #262628;
+  --fill: rgba(118, 118, 128, 0.24);
+  --fill2: rgba(120, 120, 128, 0.36);
+  --sel: rgba(214, 36, 90, 0.24);
+}
