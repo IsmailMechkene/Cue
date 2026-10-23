@@ -19,7 +19,7 @@ export function Popover() {
 
       <span className="section-label popover__label">Recent</span>
       {RECENT_QUESTIONS.map((item) => (
-        <button key={item.question} type="button" className="popover__recent">
+        <button key={item.question} type="button" className="popover__recent" onClick={() => window.cue?.app.openMain()}>
           <span>{item.question}</span>
           <span className="popover__time">{item.time}</span>
         </button>
@@ -33,7 +33,7 @@ export function Popover() {
         <button type="button" className="popover__button" onClick={() => setPaused((p) => !p)}>
           {paused ? 'Resume' : 'Pause'}
         </button>
-        <button type="button" className="popover__button popover__button--accent">
+        <button type="button" className="popover__button popover__button--accent" onClick={() => window.cue?.app.openMain()}>
           Open Cue
         </button>
       </div>

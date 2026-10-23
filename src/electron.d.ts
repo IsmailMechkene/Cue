@@ -6,6 +6,12 @@ interface CueBridge {
     close: () => void;
     onMaximizedChange: (callback: (maximized: boolean) => void) => () => void;
   };
+  app: {
+    openMain: () => void;
+  };
+  popover: {
+    hide: () => void;
+  };
 }
 
 interface Window {

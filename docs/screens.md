@@ -16,8 +16,9 @@ Frameless and transparent, 1120×680, 14px rounded corners with a 1px edge line 
   - Privacy: keep history, hide sensitive fields, share usage, Clear history
   - About: version, Check now
 
-## Taskbar popover (route `popover`, `windows/popover/`)
-320px card in a transparent window. Ask input with mic · "Recent" with 4 questions and times · footer: status, Pause/Resume, Open Cue.
+## Taskbar popover (route `popover`, `windows/popover/`, opened by `electron/tray.cjs`)
+Left-clicking the tray icon toggles it; it appears above the tray icon (12px from the taskbar) and hides on blur or Escape. Right-click on the tray icon: Open Cue · Pause Cue (checkbox, no effect yet) · Quit Cue.
+320px card in a transparent window. Ask input with mic · "Recent" with 4 questions and times · footer: status, Pause/Resume, Open Cue (shows the main window; recent items do the same for now).
 
 ## Guide mode (`windows/guide/`, demoed in `gallery/mocks/SheetMock.tsx`)
 The active control gets a `TargetRing` and the triangle. Below it, `GuideStepBubble` shows "Step n of N", the instruction, and Stop / Next (Done on the last step). Before an irreversible step, `ConfirmBanner` appears: warning icon, "This deletes the sheet", "Cue paused so you can check first", and Continue.

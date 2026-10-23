@@ -1,4 +1,4 @@
-// Exposes window controls to the renderer as window.cue.window (see src/electron.d.ts).
+// Exposes a small API to the renderer as window.cue (see src/electron.d.ts).
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('cue', {
@@ -12,5 +12,12 @@ contextBridge.exposeInMainWorld('cue', {
       ipcRenderer.on('window:maximized', listener);
       return () => ipcRenderer.removeListener('window:maximized', listener);
     },
+  },
+  app: {
+    /** Shows (or creates) the main window and hides the popover. */
+    openMain: () => ipcRenderer.send('app:open-main'),
+  },
+  popover: {
+    hide: () => ipcRenderer.send('popover:hide'),
   },
 });

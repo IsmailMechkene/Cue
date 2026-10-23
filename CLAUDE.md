@@ -2,7 +2,7 @@
 
 Windows desktop app: a second cursor (an accent triangle) that answers "how do I…" questions by pointing at the control to click. Built with **Electron + Vite + React 19 + TypeScript**.
 
-**Current state: UI only.** No voice, screen capture, AI, tray, hotkey or persistence yet. The only IPC is window controls (minimise / maximise / close) via `electron/preload.cjs` → `window.cue.window`. The `useState` you see only drives view state (selected page, toggles, guide step).
+**Current state: UI only.** No voice, screen capture, AI, hotkey or persistence yet. Electron plumbing that *is* wired: window controls, the **system tray** (icon, left-click popover anchored above it, right-click menu with Open / Pause (no-op) / Quit), popover → "Open Cue", and close-to-tray (closing the main window hides it; quit from the tray menu). Renderer talks to the main process only through `electron/preload.cjs` → `window.cue`. The `useState` you see only drives view state (selected page, toggles, guide step).
 
 ## Read these instead of exploring
 
@@ -26,7 +26,7 @@ If Electron says "failed to install correctly", run `npx install-electron --no`.
 
 ## How windows work
 
-`electron/main.cjs` opens one `BrowserWindow`. Its route comes from `--route=<name>` (default `main`). Sizes and flags live in `electron/windows.cjs`. The renderer reads the hash (`#/popover` and so on) in `src/App.tsx` and renders that surface. Routes: `main`, `popover`, `onboarding`, `overlay`, `gallery`.
+A normal launch (`--route` omitted) creates the tray icon (`electron/tray.cjs`), a hidden popover window, and the main window. `--route=<name>` instead opens just that one surface for development. Sizes and flags live in `electron/windows.cjs`. The renderer reads the hash (`#/popover` and so on) in `src/App.tsx` and renders that surface. Routes: `main`, `popover`, `onboarding`, `overlay`, `gallery`.
 
 ## Conventions
 

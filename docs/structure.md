@@ -2,9 +2,12 @@
 
 ```
 electron/
-  main.cjs          app entry; opens one window for --route (default main), dev → localhost:5173, prod → dist/
+  main.cjs          app entry; default launch = tray + hidden popover + main window (close hides to tray); --route=X opens one surface; IPC handlers
   windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
-  preload.cjs       exposes window.cue.window {minimize, toggleMaximize, close, onMaximizedChange}
+  tray.cjs          Tray icon, right-click menu, popover toggle + positionNearTray (any taskbar edge)
+  preload.cjs       window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, popover: {hide} }
+assets/icons/       icon.png (512), icon.ico (window/app), tray.png + @1.5x/@2x (generated)
+scripts/generate-icons.py  regenerates assets/icons from the logo geometry (Pillow)
 index.html          Vite entry, mounts #root
 vite.config.ts      base './' so dist works over file://; dev server on 5173
 src/
@@ -36,7 +39,7 @@ src/
       pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
       pages/            HistoryPage, GuidesPage (+ pages.css)
       pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
-    popover/        Popover (taskbar panel)
+    popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
     guide/          GuideStepBubble (Step n of N + Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window), steps/Welcome|Permissions|TryIt
     overlay/        CursorOverlay (transparent full-screen host for a cursor state)
