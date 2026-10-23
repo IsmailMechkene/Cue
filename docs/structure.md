@@ -1,0 +1,50 @@
+# Project structure
+
+```
+electron/
+  main.cjs          app entry; opens one window for --route (default main), dev → localhost:5173, prod → dist/
+  windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
+index.html          Vite entry, mounts #root
+vite.config.ts      base './' so dist works over file://; dev server on 5173
+src/
+  main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
+  App.tsx           hash router: main | popover | onboarding | overlay | gallery
+  types.ts          PageId, NavItem, ChatSummary, Message, HistoryItem/Group, GuideCard, GuideStep
+  constants/brand.ts  ACCENT, TRIANGLE_PATH, ICON_PATHS (stroke icon `d` strings)
+  data/             mock content, the only place UI strings for lists live
+    navigation.ts   sidebar nav items
+    chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
+    history.ts      HISTORY groups, RECENT_QUESTIONS (popover)
+    guides.ts       SAVED_GUIDES, DEMO_TOOLS, DEMO_GUIDE_STEPS
+  styles/
+    index.css       imports the three below
+    tokens.css      colour/shadow variables, light + dark (OS or [data-theme])
+    global.css      reset, body, .btn-primary/.btn-round/.btn-icon, .stage-bg, .section-label, drag regions
+    animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
+  components/
+    icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
+    ui/             TrafficLights, Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
+    cursor/
+      parts.tsx       CursorStage (280×200 canvas), Place, CueBubble, MockButton
+      states/*.tsx    Idle, Listening, Thinking, Speaking, Pointing, NotFound, ReducedMotion
+      cursorStates.ts CURSOR_STATES registry {id, name, description, Demo}
+  windows/          one folder per real app surface
+    main/           MainWindow (shell, `standalone` prop), Sidebar, Header
+      pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
+      pages/            HistoryPage, GuidesPage (+ pages.css)
+      pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
+    popover/        Popover (taskbar panel)
+    guide/          GuideStepBubble (Step n of N + Next/Stop), ConfirmBanner (irreversible-step warning)
+    onboarding/     Onboarding (stepper window), steps/Welcome|Permissions|TryIt
+    overlay/        CursorOverlay (transparent full-screen host for a cursor state)
+  gallery/          design overview page (route #/gallery); not part of the shipped app
+    Gallery.tsx     header nav + sections
+    sections/       Hero, CursorStates, MainWindow, Popover, Guide, FirstRun, SectionHeading
+    mocks/          CutlineMock (hero editor), SheetMock (guide demo), Taskbar
+```
+
+## Where to add things
+
+- New screen in the main window: add a `PageId` in `types.ts`, an item in `data/navigation.ts`, a page under `windows/main/pages/`, and a case in `MainWindow.tsx`.
+- New Electron window: add a preset in `electron/windows.cjs`, a route in `App.tsx`, a folder under `src/windows/`, and a `dev:<name>` script.
+- New cursor state: add a component in `components/cursor/states/` and an entry in `cursorStates.ts`. The gallery picks it up automatically.

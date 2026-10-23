@@ -1,0 +1,45 @@
+# Design system
+
+Source of truth: `src/styles/tokens.css`. This file summarises it.
+
+## Colour
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--accent` | #D6245A | same | Cue cursor, primary buttons, my chat bubbles |
+| `--accent-ink` | #B8164A | same | accent text and links |
+| `--bg` | #F5F5F7 | #161617 | page background |
+| `--card` | #FFFFFF | #1E1E1E | windows, cards, popover |
+| `--ink` / `--ink2` | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D | primary / secondary text |
+| `--line` | rgba(0,0,0,.1) | rgba(255,255,255,.12) | 0.5px hairlines |
+| `--side` | rgba(232,232,236,.85) | #262628 | main-window sidebar |
+| `--fill` / `--fill2` | grey 12% / 24% | 24% / 36% | inputs, chips, Cue bubbles / segmented track, selected chat |
+| `--sel` | accent 12% | accent 24% | active nav item, hover on suggestions |
+| `--stage` | #232325 | same | dark demo backdrops (`.stage-bg` adds a 16px dot grid) |
+| `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | toggle on, Ready dot / "Allowed" text |
+| `--danger` | #D70015 | | Clear history |
+
+Theme: dark follows `prefers-color-scheme` unless `<html data-theme="light|dark">` is set (Settings → Appearance does this for preview).
+
+## Type
+
+Inter Tight (from `@fontsource/inter-tight`, weights 400/500/600/700).
+11px labels and meta, 13px body and controls, 15px titles and bubbles, 20–28px headings (700, letter-spacing −0.02em), hero `clamp(36px,6vw,56px)` at −0.035em.
+
+## Shape and depth
+
+Radii: 5 (segment), 6–7 (buttons, inputs), 10 (groups, cards), 12 (windows), 16–18 (bubbles, top-left 4 for Cue speech), 20 (composer), pills = half height.
+Shadows: `--shadow-card`, `--shadow-window`, `--shadow-float` (popover).
+Control heights: 22 (segmented), 24 (settings button), 28 (small buttons), 30 (nav, suggestions), 32 (primary, round mic/send), 36 (popover input).
+
+## The Cue cursor
+
+One accent triangle (`TRIANGLE_PATH`, 24×24 viewBox) with a pink glow. Its colour never changes; shape and motion show state:
+
+idle drift · listening waveform · thinking tracing outline · speaking pulse + bubble · pointing fly + target ring · not-found shake + grey bubble · reduced motion fades between positions.
+
+Keyframes are in `animations.css`. Every duration is divided by `--speed` (default 1).
+
+## CSS conventions
+
+Plain CSS, one file per feature folder, BEM-ish class names. Use tokens, not literals. State goes through attributes where it makes sense (`aria-checked`, `aria-current`).
