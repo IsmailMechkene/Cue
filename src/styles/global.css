@@ -86,6 +86,17 @@ a:hover { text-decoration: underline; }
 }
 .btn-icon:hover { background: var(--fill); }
 
+/* Set by the preload while a window is being re-shown, until the pointer moves:
+   stops the button that was hovered before hiding (– / ✕) from showing as hovered. */
+html.no-hover .window-controls__button,
+html.no-hover .btn-icon,
+html.no-hover .nav-item,
+html.no-hover .chat-link { transition: none; }
+html.no-hover .window-controls__button:hover,
+html.no-hover .btn-icon:hover,
+html.no-hover .chat-link:hover { background: transparent; color: var(--ink2); }
+html.no-hover .chat-link--active:hover { background: var(--fill2); color: inherit; }
+
 /* Frameless windows: mark draggable areas with .drag; controls stay clickable. */
 .app-window .drag { -webkit-app-region: drag; }
 .app-window button,
