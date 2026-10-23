@@ -28,6 +28,11 @@ contextBridge.exposeInMainWorld('cue', {
     /** Shows (or creates) the main window and hides the popover. */
     openMain: () => ipcRenderer.send('app:open-main'),
   },
+  theme: {
+    /** 'system' | 'light' | 'dark', shared by every window (nativeTheme.themeSource). */
+    get: () => ipcRenderer.invoke('theme:get'),
+    set: (source) => ipcRenderer.send('theme:set', source),
+  },
   popover: {
     hide: () => ipcRenderer.send('popover:hide'),
     /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */
