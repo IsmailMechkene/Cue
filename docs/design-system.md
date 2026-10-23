@@ -19,6 +19,7 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | toggle on, Ready dot / "Allowed" text |
 | `--danger` | #D70015 | | Clear history |
 | `--window-edge` | rgba(0,0,0,.22) | rgba(255,255,255,.16) | 1px outline around the frameless main window |
+| `--scroll-thumb` / `-hover` | black 24% / 42% | white 26% / 44% | custom scrollbar thumb (global `::-webkit-scrollbar` in global.css: 12px gutter, 4px rounded thumb that widens to 6px on hover, no track or arrows) |
 
 Theme: dark follows `prefers-color-scheme` unless `<html data-theme="light|dark">` is set (Settings → Appearance does this for preview).
 
