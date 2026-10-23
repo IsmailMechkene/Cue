@@ -73,36 +73,14 @@ function revealPopover(win) {
 
 /**
  * Creates the tray icon.
- * Left click: restores the main window if it is minimised/closed to the tray, otherwise toggles the popover.
+ * Left click: opens the main window (restores it from the tray, or brings it to the front).
  * Right click: menu with Quick ask (popover), Open Cue, Pause (no-op), Quit.
- * @param {{ getPopover: () => Electron.BrowserWindow, isMainHidden: () => boolean, openMain: () => void, quit: () => void }} actions
+ * The window and the popover are never shown together; main.cjs enforces that.
+ * @param {{ getPopover: () => Electron.BrowserWindow, openMain: () => void, quit: () => void }} actions
  */
-function createTray({ getPopover, isMainHidden, openMain, quit }) {
+function createTray({ getPopover, openMain, quit }) {
   const tray = new Tray(nativeImage.createFromPath(path.join(ICONS, 'tray.png')));
   tray.setToolTip('Cue');
-
-  // When the popover hides on blur because the tray icon itself was clicked,
-  // the click that follows should not open it again straight away.
-  let lastHiddenAt = 0;
-  const popover = getPopover();
-  popover.on('hide', () => {
-    lastHiddenAt = Date.now();
-  });
-
-  const togglePopover = () => {
-    const win = getPopover();
-    if (win.isVisible()) {
-      win.hide();
-      return;
-    }
-    if (Date.now() - lastHiddenAt < 250) return;
-    showPopover(win, tray.getBounds());
-  };
-
-  const onClick = () => {
-    if (isMainHidden()) openMain();
-    else togglePopover();
-  };
 
   // "Pause Cue" is presentational for now: the checkbox toggles but nothing is paused.
   const menu = Menu.buildFromTemplate([
@@ -113,7 +91,7 @@ function createTray({ getPopover, isMainHidden, openMain, quit }) {
     { label: 'Quit Cue', click: quit },
   ]);
 
-  tray.on('click', onClick);
+  tray.on('click', openMain);
   tray.on('right-click', () => tray.popUpContextMenu(menu));
 
   return tray;
