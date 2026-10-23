@@ -2,7 +2,7 @@ import type { PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
 import { RECENT_CHATS } from '../../data/chat';
 import { Icon, SearchIcon } from '../../components/icons';
-import { Kbd, StatusDot, TrafficLights } from '../../components/ui';
+import { Kbd, StatusDot } from '../../components/ui';
 
 interface Props {
   page: PageId;
@@ -13,11 +13,7 @@ interface Props {
 
 export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
   return (
-    <aside className="sidebar">
-      <div className="sidebar__lights drag">
-        <TrafficLights />
-      </div>
-
+    <aside className="sidebar drag">
       <label className="sidebar__search">
         <SearchIcon />
         <input type="text" aria-label="Search" placeholder="Search" />

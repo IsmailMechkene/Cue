@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEMO_GUIDE_STEPS, DEMO_TOOLS } from '../../data/guides';
 import { CueTriangle } from '../../components/icons';
-import { TargetRing, TrafficLights } from '../../components/ui';
+import { TargetRing, WindowControls } from '../../components/ui';
 import { GuideStepBubble } from '../../windows/guide/GuideStepBubble';
 import './mocks.css';
 
@@ -15,8 +15,10 @@ export function SheetMock() {
   return (
     <div className="window-frame sheet">
       <div className="sheet__bar">
-        <TrafficLights />
         <span>Q3 report</span>
+        <span className="sheet__controls">
+          <WindowControls decorative />
+        </span>
       </div>
       <div className="sheet__tools">
         {DEMO_TOOLS.map((label, i) => (

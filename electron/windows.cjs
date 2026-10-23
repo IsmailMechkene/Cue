@@ -8,7 +8,8 @@ function windowPresets() {
   const bg = dark ? '#161617' : '#F5F5F7';
   const card = dark ? '#1E1E1E' : '#FFFFFF';
   return {
-    main: { width: 1120, height: 680, minWidth: 760, minHeight: 520, frame: false, backgroundColor: card },
+    // Transparent so the renderer can draw rounded corners (Windows 10 has no native rounding for frameless windows).
+    main: { width: 1120, height: 680, minWidth: 760, minHeight: 520, frame: false, transparent: true, backgroundColor: '#00000000' },
     gallery: { width: 1200, height: 900, backgroundColor: bg },
     popover: { width: 344, height: 300, frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true },
     onboarding: { width: 360, height: 480, frame: false, resizable: false, backgroundColor: card },
