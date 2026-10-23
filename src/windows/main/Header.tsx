@@ -11,22 +11,29 @@ interface Props {
   decorativeControls: boolean;
 }
 
+/** Top bar of the content column: title on the left, page actions + window controls on the right. */
 export function Header({ title, showChatTools, maximized, decorativeControls }: Props) {
   return (
     <div className="page-header drag">
-      <span className="page-header__title">{title}</span>
-      {showChatTools && (
-        <>
+      <div className="page-header__lead">
+        <span className="page-header__title">{title}</span>
+        {showChatTools && (
           <Chip>
             <StatusDot />
             Looking at Cutline
           </Chip>
-          <button type="button" className="btn-icon page-header__action" aria-label="New chat" title="New chat">
-            <Icon d={ICON_PATHS.edit} size={17} />
-          </button>
-        </>
-      )}
-      <div className="page-header__controls">
+        )}
+      </div>
+
+      <div className="page-header__trail">
+        {showChatTools && (
+          <>
+            <button type="button" className="btn-icon page-header__action" aria-label="New chat" title="New chat">
+              <Icon d={ICON_PATHS.edit} size={16} />
+            </button>
+            <span className="page-header__divider" aria-hidden="true" />
+          </>
+        )}
         <WindowControls maximized={maximized} decorative={decorativeControls} />
       </div>
     </div>

@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 0 0 16px;
+  padding: 0 8px 0 16px;
   border-bottom: 0.5px solid var(--line);
   font-size: 13px;
 }
@@ -45,10 +45,8 @@
 
 /* Spreadsheet mock used in guide mode */
 .sheet { width: 100%; max-width: 880px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); overflow: visible; }
-.sheet__bar { height: 40px; display: flex; align-items: center; gap: 16px; padding: 0 0 0 14px; font-size: 13px; font-weight: 600; }
-.sheet__controls { margin-left: auto; align-self: flex-start; font-weight: 400; }
-/* The sheet frame keeps overflow visible for the guide bubble, so round the close button itself. */
-.sheet__controls .window-controls__button--close { border-top-right-radius: 12px; }
+.sheet__bar { height: 40px; display: flex; align-items: center; gap: 16px; padding: 0 6px 0 14px; font-size: 13px; font-weight: 600; }
+.sheet__controls { margin-left: auto; font-weight: 400; }
 .sheet__tools {
   display: flex;
   flex-wrap: wrap;
