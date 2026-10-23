@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
 const { windowPresets } = require('./windows.cjs');
 const { createTray, revealPopover } = require('./tray.cjs');
 
@@ -162,6 +162,18 @@ ipcMain.on('window:toggle-maximize', (e) => {
   if (!win) return;
   if (win.isMaximized()) win.unmaximize();
   else win.maximize();
+});
+
+// Appearance (Settings → Appearance, src/hooks/useAppTheme.ts). themeSource drives
+// prefers-color-scheme in every window, so the popover follows the main window.
+const THEME_SOURCES = ['system', 'light', 'dark'];
+ipcMain.handle('theme:get', () => nativeTheme.themeSource);
+ipcMain.on('theme:set', (_e, source) => {
+  if (!THEME_SOURCES.includes(source)) return;
+  nativeTheme.themeSource = source;
+  // Keep the pre-paint background of opaque windows in step (avoids a light/dark flash).
+  const card = nativeTheme.shouldUseDarkColors ? '#1E1E1E' : '#FFFFFF';
+  windows.onboarding?.setBackgroundColor(card);
 });
 
 // Taskbar popover (src/windows/popover/Popover.tsx).

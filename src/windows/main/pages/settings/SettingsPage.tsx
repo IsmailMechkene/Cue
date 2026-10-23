@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { Kbd, Segmented, Toggle } from '../../../../components/ui';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
+import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import './settings.css';
 
-const THEMES = ['Light', 'Dark', 'Auto'] as const;
-type Theme = (typeof THEMES)[number];
 
 /** Settings form. Values are local view state only; nothing is persisted. */
 export function SettingsPage() {
   const [mode, setMode] = useState('Hold');
   const [speed, setSpeed] = useState('Normal');
   const [size, setSize] = useState('Medium');
-  const [theme, setTheme] = useState<Theme>('Auto');
+  const [theme, setTheme] = useAppTheme();
   const [toggles, setToggles] = useState({
     reduceMotion: false,
     captions: true,
@@ -23,12 +22,6 @@ export function SettingsPage() {
 
   const flip = (key: keyof typeof toggles) => () => setToggles((t) => ({ ...t, [key]: !t[key] }));
 
-  const pickTheme = (value: Theme) => {
-    setTheme(value);
-    // Preview only: lets the Appearance control switch the page theme.
-    if (value === 'Auto') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = value.toLowerCase();
-  };
 
   return (
     <div className="page-body settings">
@@ -55,7 +48,7 @@ export function SettingsPage() {
           <Segmented options={['Small', 'Medium', 'Large']} value={size} onChange={setSize} label="Cursor size" />
         </SettingsRow>
         <SettingsRow label="Appearance">
-          <Segmented options={THEMES} value={theme} onChange={pickTheme} label="Appearance" />
+          <Segmented options={THEME_OPTIONS} value={theme} onChange={setTheme} label="Appearance" />
         </SettingsRow>
         <SettingsRow label="Position">
           <SettingsSelect value="Beside pointer" />

@@ -21,7 +21,7 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--window-edge` | rgba(0,0,0,.22) | rgba(255,255,255,.16) | 1px outline around the frameless main window |
 | `--scroll-thumb` / `-hover` | black 24% / 42% | white 26% / 44% | custom scrollbar thumb (global `::-webkit-scrollbar` in global.css: 12px gutter, 4px rounded thumb that widens to 6px on hover, no track or arrows) |
 
-Theme: dark follows `prefers-color-scheme` unless `<html data-theme="light|dark">` is set (Settings → Appearance does this for preview).
+Theme: dark follows `prefers-color-scheme`. In Electron, Settings → Appearance sets `nativeTheme.themeSource` in the main process (`useAppTheme` → `theme:set`), which changes `prefers-color-scheme` for **every window** at once (main, popover, …). In a plain browser it falls back to `<html data-theme="light|dark">` on the current page.
 
 ## Type
 

@@ -1,3 +1,5 @@
+type CueThemeSource = 'system' | 'light' | 'dark';
+
 /** API exposed by electron/preload.cjs. Undefined when the UI runs in a plain browser. */
 interface CueBridge {
   window: {
@@ -8,6 +10,10 @@ interface CueBridge {
   };
   app: {
     openMain: () => void;
+  };
+  theme: {
+    get: () => Promise<CueThemeSource>;
+    set: (source: CueThemeSource) => void;
   };
   popover: {
     hide: () => void;
