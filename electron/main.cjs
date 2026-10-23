@@ -66,14 +66,42 @@ function sendToTray() {
 }
 
 function removeTray() {
-  if (tray && !tray.isDestroyed()) tray.destroy();
-  tray = undefined;
+  // Deferred: openMain can run from the tray's own context-menu click, and destroying a
+  // Tray while Windows is still handling its menu causes flicker.
+  setImmediate(() => {
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = undefined;
+  });
+}
+
+// Longest we wait for the renderer's first fresh paint before revealing a window anyway.
+const REVEAL_FALLBACK_MS = 150;
+
+/**
+ * Shows a transparent window without flashing its stale pre-hide frame: it is shown at
+ * opacity 0, the preload replies `window:painted` after the next real paint, then it is
+ * revealed (see electron/preload.cjs).
+ */
+function showWhenPainted(win, show) {
+  win.setOpacity(0);
+  show();
+  win.webContents.send('window:will-show');
+  clearTimeout(win.__revealTimer);
+  win.__revealTimer = setTimeout(() => reveal(win), REVEAL_FALLBACK_MS);
+}
+
+function reveal(win) {
+  if (!win || win.isDestroyed()) return;
+  clearTimeout(win.__revealTimer);
+  win.setOpacity(1);
 }
 
 function getMainWindow() {
   let win = windows.main;
   if (!win || win.isDestroyed()) {
     win = createWindow('main');
+    // Only reached if Windows minimises it (Win+Down, clicking its taskbar button).
+    // Our own – button goes straight to sendToTray and never minimises.
     win.on('minimize', () => {
       if (trayMode) sendToTray();
     });
@@ -91,9 +119,11 @@ function getMainWindow() {
 function openMain() {
   windows.popover?.hide();
   const win = getMainWindow();
-  // A window minimised to the tray is hidden *and* still minimised: restore, then show.
-  if (win.isMinimized()) win.restore();
-  win.show();
+  showWhenPainted(win, () => {
+    // Minimised by Windows (not our button): restore() both un-minimises and shows it.
+    if (win.isMinimized()) win.restore();
+    else win.show();
+  });
   win.focus();
   removeTray();
 }
@@ -117,7 +147,15 @@ function quit() {
 }
 
 // Custom title-bar buttons (src/components/ui/WindowControls.tsx).
-ipcMain.on('window:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+ipcMain.on('window:minimize', (e) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (!win) return;
+  // The main window goes straight to the tray: hiding skips the minimise animation
+  // and the taskbar button disappears at once.
+  if (trayMode && win === windows.main) sendToTray();
+  else win.minimize();
+});
+ipcMain.on('window:painted', (e) => reveal(BrowserWindow.fromWebContents(e.sender)));
 ipcMain.on('window:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
 ipcMain.on('window:toggle-maximize', (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);

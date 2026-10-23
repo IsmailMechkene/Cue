@@ -1,6 +1,17 @@
 // Exposes a small API to the renderer as window.cue (see src/electron.d.ts).
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Window re-show handshake (main.cjs → showWhenPainted). The main process shows the window
+// at opacity 0; once a fresh frame is painted we tell it to reveal the window.
+// Hover from before the window was hidden (e.g. on the – / ✕ button) is also suppressed
+// until the pointer actually moves, via html.no-hover (see global.css).
+ipcRenderer.on('window:will-show', () => {
+  const root = document.documentElement;
+  root.classList.add('no-hover');
+  window.addEventListener('pointermove', () => root.classList.remove('no-hover'), { once: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => ipcRenderer.send('window:painted')));
+});
+
 contextBridge.exposeInMainWorld('cue', {
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),

@@ -3,6 +3,10 @@ const path = require('node:path');
 const { Tray, Menu, nativeImage, screen } = require('electron');
 
 const ICONS = path.join(__dirname, '..', 'assets', 'icons');
+// Fixed identity for the tray icon. The icon is destroyed and recreated each time Cue moves
+// between taskbar and tray; with a stable GUID Windows treats it as the same icon and keeps
+// it where the user put it (visible vs. the ^ overflow).
+const TRAY_GUID = '8f2a4c6e-3b1d-4e7a-9c5f-2d6b8a0e1f37';
 // Gap between the popover window edge and the taskbar. The window itself already has
 // 12px of transparent padding around the card (see .popover-window), so this stays 0.
 const EDGE_GAP = 0;
@@ -78,7 +82,7 @@ function revealPopover(win) {
  * @param {{ getPopover: () => Electron.BrowserWindow, openMain: () => void, quit: () => void }} actions
  */
 function createTray({ getPopover, openMain, quit }) {
-  const tray = new Tray(nativeImage.createFromPath(path.join(ICONS, 'tray.png')));
+  const tray = new Tray(nativeImage.createFromPath(path.join(ICONS, 'tray.png')), TRAY_GUID);
   tray.setToolTip('Cue');
 
   const togglePopover = () => {
