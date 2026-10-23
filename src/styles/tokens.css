@@ -9,6 +9,7 @@
   --danger: #D70015;
   --warn: #FEBC2E;
   --speed: 1; /* motion multiplier for cursor animations */
+  --window-radius: 14px; /* frameless main window corners */
 
   --bg: #F5F5F7;
   --ink: #1D1D1F;
@@ -19,6 +20,7 @@
   --fill: rgba(118, 118, 128, 0.12);
   --fill2: rgba(120, 120, 128, 0.24);
   --sel: rgba(214, 36, 90, 0.12);
+  --window-edge: rgba(0, 0, 0, 0.22);
 
   --shadow-card: 0 0 0 0.5px var(--line), 0 8px 24px -12px rgba(0, 0, 0, 0.18);
   --shadow-window: 0 0 0 0.5px var(--line), 0 40px 80px -30px rgba(0, 0, 0, 0.4);
@@ -36,6 +38,7 @@
     --fill: rgba(118, 118, 128, 0.24);
     --fill2: rgba(120, 120, 128, 0.36);
     --sel: rgba(214, 36, 90, 0.24);
+    --window-edge: rgba(255, 255, 255, 0.16);
   }
 }
 
@@ -49,4 +52,5 @@
   --fill: rgba(118, 118, 128, 0.24);
   --fill2: rgba(120, 120, 128, 0.36);
   --sel: rgba(214, 36, 90, 0.24);
+  --window-edge: rgba(255, 255, 255, 0.16);
 }

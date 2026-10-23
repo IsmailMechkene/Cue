@@ -34,6 +34,6 @@ If Electron says "failed to install correctly", run `npx install-electron --no`.
 - Colours, shadows and radii come from CSS variables in `src/styles/tokens.css`. Never hard-code theme colours.
 - Mock content lives in `src/data/*.ts`. Components import data from there instead of embedding strings.
 - Shared primitives: `src/components/icons` (CueTriangle, CueLogo, Icon, MousePointer) and `src/components/ui` (Toggle, Segmented, Kbd, StatusDot, Chip, TargetRing, Waveform, WindowControls). Reuse them before writing new ones.
-- The main window is frameless **and transparent**: `.main-window--standalone` draws the rounded corners (10px), squared off while maximised (`useWindowMaximized`). Cue-styled window controls (`WindowControls`: 28px rounded buttons, accent close on hover) sit at the right of the header after a divider; there are no mac traffic lights anywhere.
+- The main window is frameless **and transparent**: `.main-window--standalone` draws the rounded corners (`--window-radius`, 14px) and a 1px `--window-edge` outline, both dropped while maximised (`useWindowMaximized`). Cue-styled window controls (`WindowControls`: 28px rounded buttons, accent close on hover) sit at the right of the header after a divider; there are no mac traffic lights anywhere.
 - Frameless windows: add `.drag` to draggable areas; buttons, inputs and links are already no-drag via `.app-window`.
 - Commits are authored by the repo owner only. Do not add co-author trailers.
