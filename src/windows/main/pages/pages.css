@@ -1,0 +1,40 @@
+/* History */
+.history { padding: 4px 20px 20px; display: flex; flex-direction: column; }
+.history__day { margin: 0; padding: 16px 0 4px; }
+.history__row {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 0.5px solid var(--line);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.history__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.history__question { font-size: 13px; font-weight: 500; }
+.history__meta { font-size: 11px; color: var(--ink2); }
+
+/* Guides */
+.guides {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.guide-card { padding: 14px; border-radius: 10px; display: flex; flex-direction: column; gap: 10px; background: var(--fill); }
+.guide-card__title { font-size: 13px; font-weight: 600; }
+.guide-card__meta { font-size: 11px; color: var(--ink2); }
+.guide-card__run {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.guide-card__run:hover { text-decoration: underline; }

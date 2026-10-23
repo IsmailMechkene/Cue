@@ -1,0 +1,106 @@
+.main-window {
+  display: grid;
+  grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
+  height: 640px;
+  background: var(--card);
+}
+.main-window--standalone { height: 100%; }
+
+.main-window__content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* Sidebar */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 14px 10px 10px;
+  background: var(--side);
+  border-right: 0.5px solid var(--line);
+}
+.sidebar__lights { padding: 2px 6px 14px; }
+
+.sidebar__search {
+  height: 28px;
+  margin-bottom: 10px;
+  padding: 0 8px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--fill);
+  color: var(--ink2);
+}
+.sidebar__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+.nav-item {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.nav-item[aria-current="page"] { background: var(--sel); color: var(--accent-ink); }
+
+.sidebar__label { padding: 18px 10px 6px; }
+
+.sidebar__chats { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+
+.chat-link {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+.chat-link:hover { background: var(--fill); }
+.chat-link--active, .chat-link--active:hover { background: var(--fill2); }
+.chat-link__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-link__app { font-size: 11px; color: var(--ink2); }
+
+.sidebar__footer {
+  margin-top: 8px;
+  padding: 10px 10px 2px;
+  border-top: 0.5px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink2);
+}
+.sidebar__footer span:nth-child(2) { flex: 1; }
+
+/* Header */
+.page-header {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 20px;
+  border-bottom: 0.5px solid var(--line);
+}
+.page-header__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.page-header__action { margin-left: auto; }
+
+/* Scrollable page body shared by History / Guides / Settings */
+.page-body { flex: 1; min-height: 0; overflow: auto; }
