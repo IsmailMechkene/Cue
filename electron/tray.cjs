@@ -72,26 +72,36 @@ function revealPopover(win) {
 }
 
 /**
- * Creates the tray icon.
- * Left click: opens the main window (restores it from the tray, or brings it to the front).
- * Right click: menu with Quick ask (popover), Open Cue, Pause (no-op), Quit.
- * The window and the popover are never shown together; main.cjs enforces that.
+ * Creates the tray icon. It only exists while the main window is minimised/closed to the tray
+ * (main.cjs creates and destroys it).
+ * Left click: toggles the popover. Right click: Open Cue, Pause (no-op), Quit.
  * @param {{ getPopover: () => Electron.BrowserWindow, openMain: () => void, quit: () => void }} actions
  */
 function createTray({ getPopover, openMain, quit }) {
   const tray = new Tray(nativeImage.createFromPath(path.join(ICONS, 'tray.png')));
   tray.setToolTip('Cue');
 
+  const togglePopover = () => {
+    const win = getPopover();
+    if (win.isVisible()) {
+      win.hide();
+      return;
+    }
+    // Clicking the tray icon while the popover is open first blurs (and hides) it;
+    // that same click must not reopen it. main.cjs stamps __lastHiddenAt on hide.
+    if (Date.now() - (win.__lastHiddenAt ?? 0) < 250) return;
+    showPopover(win, tray.getBounds());
+  };
+
   // "Pause Cue" is presentational for now: the checkbox toggles but nothing is paused.
   const menu = Menu.buildFromTemplate([
-    { label: 'Quick ask', click: () => showPopover(getPopover(), tray.getBounds()) },
     { label: 'Open Cue', click: openMain },
     { label: 'Pause Cue', type: 'checkbox', checked: false },
     { type: 'separator' },
     { label: 'Quit Cue', click: quit },
   ]);
 
-  tray.on('click', openMain);
+  tray.on('click', togglePopover);
   tray.on('right-click', () => tray.popUpContextMenu(menu));
 
   return tray;

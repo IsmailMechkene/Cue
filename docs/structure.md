@@ -2,9 +2,9 @@
 
 ```
 electron/
-  main.cjs          app entry; default launch = tray + hidden popover + main window (minimise/close hide to tray; main window and popover mutually exclusive); --route=X opens one surface; IPC handlers
+  main.cjs          app entry; default launch = main window + hidden popover; sendToTray()/removeTray() switch between taskbar and tray (minimise/✕ → tray, openMain → taskbar); --route=X opens one surface; IPC handlers
   windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
-  tray.cjs          Tray icon (click = open main window), right-click menu (Quick ask = popover), flicker-free showPopover + positionNearTray
+  tray.cjs          createTray: click toggles popover, right-click menu; flicker-free showPopover + positionNearTray
   preload.cjs       window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, popover: {hide, onOpening, ready} }
 assets/icons/       icon.png (512), icon.ico (window/app), tray.png + @1.5x/@2x (generated)
 scripts/generate-icons.py  regenerates assets/icons from the logo geometry (Pillow)

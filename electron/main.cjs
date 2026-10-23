@@ -11,6 +11,8 @@ const APP_ICON = path.join(__dirname, '..', 'assets', 'icons', 'icon.ico');
 /** @type {Record<string, Electron.BrowserWindow | undefined>} */
 const windows = {};
 let tray;
+// True for a normal launch; dev:<route> scripts open a single window without tray behaviour.
+let trayMode = false;
 let isQuitting = false;
 
 function loadRoute(win, name) {
@@ -52,25 +54,36 @@ function createWindow(name, { showWhenReady = true } = {}) {
 }
 
 /**
- * Main window. With the tray running it never leaves the app:
- * - minimise hides it, which also removes its taskbar button (minimise to tray)
- * - close hides it the same way; quit from the tray menu
- * Bring it back with openMain() (tray click, tray menu, popover "Open Cue").
+ * Cue is either in the taskbar or in the tray, never both:
+ * - window open      → taskbar button, no tray icon
+ * - minimise / close → window (and its taskbar button) hidden, tray icon shown
+ * - tray click       → popover; popover "Open Cue" (or tray menu) → window again, tray icon removed
  */
+function sendToTray() {
+  const win = windows.main;
+  if (win && !win.isDestroyed()) win.hide();
+  if (!tray || tray.isDestroyed()) tray = createTray({ getPopover, openMain, quit });
+}
+
+function removeTray() {
+  if (tray && !tray.isDestroyed()) tray.destroy();
+  tray = undefined;
+}
+
 function getMainWindow() {
   let win = windows.main;
   if (!win || win.isDestroyed()) {
     win = createWindow('main');
     win.on('minimize', () => {
-      if (tray) win.hide();
+      if (trayMode) sendToTray();
+    });
+    win.on('close', (e) => {
+      if (isQuitting || !trayMode) return;
+      e.preventDefault();
+      sendToTray();
     });
     // Never shown together with the popover.
     win.on('show', () => windows.popover?.hide());
-    win.on('close', (e) => {
-      if (isQuitting || !tray) return;
-      e.preventDefault();
-      win.hide();
-    });
   }
   return win;
 }
@@ -82,6 +95,7 @@ function openMain() {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+  removeTray();
 }
 
 /** Popover lives hidden in the background so the tray click shows it instantly. */
@@ -90,10 +104,8 @@ function getPopover() {
   if (!win || win.isDestroyed()) {
     win = createWindow('popover', { showWhenReady: false });
     win.on('blur', () => win.hide());
-    // Never shown together with the main window: opening the popover sends the window to the tray.
-    win.on('show', () => {
-      const main = windows.main;
-      if (main && !main.isDestroyed() && main.isVisible()) main.hide();
+    win.on('hide', () => {
+      win.__lastHiddenAt = Date.now();
     });
   }
   return win;
@@ -123,9 +135,9 @@ app.whenReady().then(() => {
   app.setAppUserModelId('app.cue');
 
   if (route === 'main') {
-    // Normal launch: tray icon + popover + main window.
+    // Normal launch: main window in the taskbar; the tray icon appears once it's minimised.
+    trayMode = true;
     getPopover();
-    tray = createTray({ getPopover, openMain, quit });
     getMainWindow();
   } else {
     // dev:<route> scripts open a single surface on its own.
