@@ -1,0 +1,36 @@
+.onboard-card {
+  padding: 28px 24px 24px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--line), 0 20px 40px -20px rgba(0, 0, 0, 0.3);
+}
+.onboard-card--center { align-items: center; text-align: center; }
+.onboard-card__title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.onboard-card__title--center,
+.onboard-card__text--center { text-align: center; }
+.onboard-card__text { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink2); text-wrap: pretty; }
+.onboard-card__spacer { flex: 1; }
+
+/* Standalone Electron window: the card fills the window. */
+.onboarding-window { height: 100%; }
+.onboarding-window .onboard-card { height: 100%; border-radius: 0; box-shadow: none; }
+
+.permission-list { border-radius: 10px; background: var(--fill); display: flex; flex-direction: column; }
+.permission-row { min-height: 48px; padding: 0 8px 0 14px; display: flex; align-items: center; gap: 10px; }
+.permission-row + .permission-row { border-top: 0.5px solid var(--line); }
+.permission-row__label { flex: 1; font-size: 13px; font-weight: 500; }
+.permission-row__allowed { padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--ok-ink); }
+.permission-row__allow {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 0 0 0.5px var(--line);
+  font-size: 13px;
+}
+
+.try-it__keys { height: 64px; display: flex; align-items: center; gap: 14px; }

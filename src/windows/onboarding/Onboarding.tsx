@@ -1,0 +1,19 @@
+import { useState } from 'react';
+import { WelcomeStep } from './steps/WelcomeStep';
+import { PermissionsStep } from './steps/PermissionsStep';
+import { TryItStep } from './steps/TryItStep';
+import './onboarding.css';
+
+/** First-run flow as its own window: one step at a time. */
+export function Onboarding() {
+  const [step, setStep] = useState(0);
+  const next = () => setStep((s) => Math.min(s + 1, 2));
+
+  return (
+    <div className="onboarding-window app-window">
+      {step === 0 && <WelcomeStep onContinue={next} />}
+      {step === 1 && <PermissionsStep onContinue={next} />}
+      {step === 2 && <TryItStep />}
+    </div>
+  );
+}
