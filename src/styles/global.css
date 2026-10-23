@@ -21,6 +21,21 @@ a:hover { text-decoration: underline; }
 
 .muted { color: var(--ink2); }
 
+/* Scrollbars: thin rounded thumb on a transparent track. The transparent border
+   insets the thumb from the edge; background-clip keeps it inside that border. */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background: var(--scroll-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover { border-width: 3px; background-color: var(--scroll-thumb-hover); }
+::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: var(--scroll-thumb-hover); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
 .section-label {
   font-size: 11px;
   font-weight: 600;
