@@ -1,17 +1,30 @@
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { windowPresets } = require('./windows.cjs');
+const { createTray } = require('./tray.cjs');
 
 const isDev = process.argv.includes('--dev');
 const routeArg = process.argv.find((a) => a.startsWith('--route='));
 const route = routeArg ? routeArg.split('=')[1] : 'main';
+const APP_ICON = path.join(__dirname, '..', 'assets', 'icons', 'icon.ico');
 
-function createWindow(name) {
+/** @type {Record<string, Electron.BrowserWindow | undefined>} */
+const windows = {};
+let tray;
+let isQuitting = false;
+
+function loadRoute(win, name) {
+  if (isDev) win.loadURL(`http://localhost:5173/#/${name}`);
+  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: `/${name}` });
+}
+
+function createWindow(name, { showWhenReady = true } = {}) {
   const preset = windowPresets()[name] ?? windowPresets().main;
   const win = new BrowserWindow({
     ...preset,
     show: false,
     title: 'Cue',
+    icon: APP_ICON,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -20,16 +33,56 @@ function createWindow(name) {
   });
 
   if (name === 'overlay') win.setIgnoreMouseEvents(true);
-  win.once('ready-to-show', () => win.show());
+  if (showWhenReady) win.once('ready-to-show', () => win.show());
 
   // Lets the renderer square off its corners while maximised.
   win.on('maximize', () => win.webContents.send('window:maximized', true));
   win.on('unmaximize', () => win.webContents.send('window:maximized', false));
 
-  if (isDev) win.loadURL(`http://localhost:5173/#/${name}`);
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: `/${name}` });
+  windows[name] = win;
+  win.on('closed', () => {
+    if (windows[name] === win) windows[name] = undefined;
+  });
 
+  loadRoute(win, name);
   return win;
+}
+
+/** Main window: closing it hides to the tray instead of quitting. */
+function getMainWindow() {
+  let win = windows.main;
+  if (!win || win.isDestroyed()) {
+    win = createWindow('main');
+    win.on('close', (e) => {
+      if (isQuitting || !tray) return;
+      e.preventDefault();
+      win.hide();
+    });
+  }
+  return win;
+}
+
+function openMain() {
+  windows.popover?.hide();
+  const win = getMainWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+/** Popover lives hidden in the background so the tray click shows it instantly. */
+function getPopover() {
+  let win = windows.popover;
+  if (!win || win.isDestroyed()) {
+    win = createWindow('popover', { showWhenReady: false });
+    win.on('blur', () => win.hide());
+  }
+  return win;
+}
+
+function quit() {
+  isQuitting = true;
+  app.quit();
 }
 
 // Custom title-bar buttons (src/components/ui/WindowControls.tsx).
@@ -42,11 +95,30 @@ ipcMain.on('window:toggle-maximize', (e) => {
   else win.maximize();
 });
 
+// Taskbar popover (src/windows/popover/Popover.tsx).
+ipcMain.on('app:open-main', openMain);
+ipcMain.on('popover:hide', () => windows.popover?.hide());
+
 app.whenReady().then(() => {
-  createWindow(route);
+  app.setAppUserModelId('app.cue');
+
+  if (route === 'main') {
+    // Normal launch: tray icon + popover + main window.
+    getPopover();
+    tray = createTray({ getPopover, openMain, quit });
+    getMainWindow();
+  } else {
+    // dev:<route> scripts open a single surface on its own.
+    createWindow(route);
+  }
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(route);
   });
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
 });
 
 app.on('window-all-closed', () => {
