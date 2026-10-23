@@ -18,6 +18,7 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--stage` | #232325 | same | dark demo backdrops (`.stage-bg` adds a 16px dot grid) |
 | `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | toggle on, Ready dot / "Allowed" text |
 | `--danger` | #D70015 | | Clear history |
+| `--window-edge` | rgba(0,0,0,.22) | rgba(255,255,255,.16) | 1px outline around the frameless main window |
 
 Theme: dark follows `prefers-color-scheme` unless `<html data-theme="light|dark">` is set (Settings → Appearance does this for preview).
 
@@ -28,7 +29,7 @@ Inter Tight (from `@fontsource/inter-tight`, weights 400/500/600/700).
 
 ## Shape and depth
 
-Radii: 5 (segment), 6–7 (buttons, inputs), 10 (groups, cards), 12 (windows), 16–18 (bubbles, top-left 4 for Cue speech), 20 (composer), pills = half height.
+Radii: 5 (segment), 6–7 (buttons, inputs), 10 (groups, cards), 12 (mock windows), 14 (`--window-radius`, the real frameless main window), 16–18 (bubbles, top-left 4 for Cue speech), 20 (composer), pills = half height.
 Shadows: `--shadow-card`, `--shadow-window`, `--shadow-float` (popover).
 Control heights: 22 (segmented), 24 (settings button), 28 (small buttons), 30 (nav, suggestions), 32 (primary, round mic/send), 36 (popover input).
 
