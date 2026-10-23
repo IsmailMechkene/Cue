@@ -1,7 +1,7 @@
 const path = require('node:path');
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { windowPresets } = require('./windows.cjs');
-const { createTray } = require('./tray.cjs');
+const { createTray, revealPopover } = require('./tray.cjs');
 
 const isDev = process.argv.includes('--dev');
 const routeArg = process.argv.find((a) => a.startsWith('--route='));
@@ -29,6 +29,9 @@ function createWindow(name, { showWhenReady = true } = {}) {
       contextIsolation: true,
       nodeIntegration: false,
       preload: path.join(__dirname, 'preload.cjs'),
+      // The popover is hidden most of the time; without this its renderer is throttled
+      // and paints late when shown again.
+      backgroundThrottling: name !== 'popover',
     },
   });
 
@@ -98,6 +101,7 @@ ipcMain.on('window:toggle-maximize', (e) => {
 // Taskbar popover (src/windows/popover/Popover.tsx).
 ipcMain.on('app:open-main', openMain);
 ipcMain.on('popover:hide', () => windows.popover?.hide());
+ipcMain.on('popover:ready', () => revealPopover(windows.popover));
 
 app.whenReady().then(() => {
   app.setAppUserModelId('app.cue');

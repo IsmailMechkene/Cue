@@ -19,5 +19,13 @@ contextBridge.exposeInMainWorld('cue', {
   },
   popover: {
     hide: () => ipcRenderer.send('popover:hide'),
+    /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */
+    onOpening: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('popover:opening', listener);
+      return () => ipcRenderer.removeListener('popover:opening', listener);
+    },
+    /** Tells the main process a fresh frame is painted, so the window can become visible. */
+    ready: () => ipcRenderer.send('popover:ready'),
   },
 });

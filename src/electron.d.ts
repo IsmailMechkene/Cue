@@ -11,6 +11,8 @@ interface CueBridge {
   };
   popover: {
     hide: () => void;
+    onOpening: (callback: () => void) => () => void;
+    ready: () => void;
   };
 }
 
