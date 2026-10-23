@@ -2,7 +2,7 @@
 
 Windows desktop app: a second cursor (an accent triangle) that answers "how do I…" questions by pointing at the control to click. Built with **Electron + Vite + React 19 + TypeScript**.
 
-**Current state: UI only.** No voice, screen capture, AI, hotkey or persistence yet. Electron plumbing that *is* wired: window controls, the **system tray** (icon; left-click opens the main window; right-click menu Quick ask (popover anchored above the tray) / Open Cue / Pause (no-op) / Quit). The main window and the popover are **never visible together**: `main.cjs` hides one whenever the other's `show` fires, popover → "Open Cue", and **minimise/close to tray** (both hide the main window and its taskbar button; quit from the tray menu). Renderer talks to the main process only through `electron/preload.cjs` → `window.cue`. The `useState` you see only drives view state (selected page, toggles, guide step).
+**Current state: UI only.** No voice, screen capture, AI, hotkey or persistence yet. Electron plumbing that *is* wired: window controls, and **taskbar ⇄ tray switching**. Cue is in the taskbar *or* the tray, never both: window open → taskbar button, no tray icon; minimise or ✕ → window hidden, tray icon created; tray left-click toggles the popover; popover "Open Cue" (or tray menu Open Cue) → window back, tray icon destroyed. Tray right-click: Open Cue / Pause (no-op) / Quit. The popover and window are never visible together. Renderer talks to the main process only through `electron/preload.cjs` → `window.cue`. The `useState` you see only drives view state (selected page, toggles, guide step).
 
 ## Read these instead of exploring
 
