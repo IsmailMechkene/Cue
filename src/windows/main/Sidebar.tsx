@@ -1,7 +1,7 @@
 import type { PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
 import { RECENT_CHATS } from '../../data/chat';
-import { Icon, SearchIcon } from '../../components/icons';
+import { CueLogo, Icon, SearchIcon } from '../../components/icons';
 import { Kbd, StatusDot } from '../../components/ui';
 
 interface Props {
@@ -14,6 +14,11 @@ interface Props {
 export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
   return (
     <aside className="sidebar drag">
+      <div className="sidebar__brand">
+        <CueLogo size={20} />
+        <span>Cue</span>
+      </div>
+
       <label className="sidebar__search">
         <SearchIcon />
         <input type="text" aria-label="Search" placeholder="Search" />

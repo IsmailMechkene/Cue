@@ -26,7 +26,7 @@ src/
     animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
   components/
     icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
-    ui/             WindowControls (Windows – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
+    ui/             WindowControls (Cue-styled – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
     cursor/
       parts.tsx       CursorStage (280×200 canvas), Place, CueBubble, MockButton
       states/*.tsx    Idle, Listening, Thinking, Speaking, Pointing, NotFound, ReducedMotion

@@ -21,9 +21,22 @@
   flex-direction: column;
   gap: 2px;
   min-height: 0;
-  padding: 12px 10px 10px;
+  padding: 0 10px 10px;
   background: var(--side);
   border-right: 0.5px solid var(--line);
+}
+
+/* Same height as .page-header so both columns share one top line. */
+.sidebar__brand {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .sidebar__search {
@@ -101,15 +114,16 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 0 0 20px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px 0 20px;
   border-bottom: 0.5px solid var(--line);
 }
-.page-header__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-/* Caption buttons sit flush in the top-right corner; anything before them is pushed right. */
-.page-header__controls { margin-left: auto; align-self: flex-start; }
-.page-header__action + .page-header__controls { margin-left: 0; }
-.page-header__action { margin-left: auto; }
+.page-header__lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.page-header__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.page-header__trail { display: flex; align-items: center; gap: 6px; flex: none; }
+.page-header__action { width: 28px; height: 28px; }
+.page-header__divider { width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
 
 /* Scrollable page body shared by History / Guides / Settings */
 .page-body { flex: 1; min-height: 0; overflow: auto; }
