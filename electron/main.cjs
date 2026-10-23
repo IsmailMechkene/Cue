@@ -55,7 +55,7 @@ function createWindow(name, { showWhenReady = true } = {}) {
  * Main window. With the tray running it never leaves the app:
  * - minimise hides it, which also removes its taskbar button (minimise to tray)
  * - close hides it the same way; quit from the tray menu
- * Bring it back with openMain() (tray click while hidden, tray menu, popover "Open Cue").
+ * Bring it back with openMain() (tray click, tray menu, popover "Open Cue").
  */
 function getMainWindow() {
   let win = windows.main;
@@ -64,6 +64,8 @@ function getMainWindow() {
     win.on('minimize', () => {
       if (tray) win.hide();
     });
+    // Never shown together with the popover.
+    win.on('show', () => windows.popover?.hide());
     win.on('close', (e) => {
       if (isQuitting || !tray) return;
       e.preventDefault();
@@ -88,6 +90,11 @@ function getPopover() {
   if (!win || win.isDestroyed()) {
     win = createWindow('popover', { showWhenReady: false });
     win.on('blur', () => win.hide());
+    // Never shown together with the main window: opening the popover sends the window to the tray.
+    win.on('show', () => {
+      const main = windows.main;
+      if (main && !main.isDestroyed() && main.isVisible()) main.hide();
+    });
   }
   return win;
 }
@@ -118,7 +125,7 @@ app.whenReady().then(() => {
   if (route === 'main') {
     // Normal launch: tray icon + popover + main window.
     getPopover();
-    tray = createTray({ getPopover, isMainHidden: () => !getMainWindow().isVisible(), openMain, quit });
+    tray = createTray({ getPopover, openMain, quit });
     getMainWindow();
   } else {
     // dev:<route> scripts open a single surface on its own.
