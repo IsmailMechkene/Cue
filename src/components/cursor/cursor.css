@@ -1,0 +1,45 @@
+/* 280×200 canvas each cursor-state demo is laid out on. */
+.cursor-stage { position: relative; width: 280px; height: 200px; }
+
+.cursor-place { position: absolute; }
+
+/* Speech bubble that comes off the cursor */
+.cue-bubble {
+  position: absolute;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border-top-left-radius: 4px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+}
+.cue-bubble--grey { background: #3A3A3C; }
+
+/* Dark button standing in for a control in another app */
+.mock-button {
+  position: absolute;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  background: #3A3A3C;
+  color: #F5F5F7;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Ring for the pointing demo (absolute, sized to the mock Export button) */
+.demo-ring {
+  position: absolute;
+  left: 158px;
+  top: 62px;
+  width: 82px;
+  height: 40px;
+  border-radius: 11px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 14px rgba(214, 36, 90, 0.53);
+}
