@@ -3,9 +3,9 @@
 All content below is mock data from `src/data/`. Nothing is wired to real behaviour.
 
 ## Main window (route `main`, `windows/main/`)
-Frameless, 1120×680. Grid: sidebar 170–230px plus content.
-- **Sidebar**: traffic lights (decorative) · search field · nav Chat/History/Guides/Settings · "Recent chats" list (title + app) · footer: status dot, "Ready", "Right Ctrl".
-- **Header**: page title; on Chat also a "Looking at Cutline" chip and a new-chat button.
+Frameless and transparent, 1120×680, 10px rounded corners (square when maximised). Grid: sidebar 170–230px plus content.
+- **Sidebar** (whole sidebar is a drag area): search field · nav Chat/History/Guides/Settings · "Recent chats" list (title + app) · footer: status dot, "Ready", "Right Ctrl".
+- **Header** (drag area): page title; on Chat also a "Looking at Cutline" chip and a new-chat button; Windows caption buttons (minimise, maximise/restore, close with red hover) flush top-right.
 - **Chat**: timestamp, then alternating bubbles. Mine are accent and right-aligned. Cue's are grey and left-aligned, with a small triangle and an optional "Show me again" chip. A thinking row ("Looking at your screen…") can appear. The empty state shows the logo, "What do you want to do?" and 3 suggestion chips. Composer: pill input, round mic button that turns into Send when text is typed.
 - **History**: grouped by day (Today / Earlier). Rows show question, app and time.
 - **Guides**: card grid (title, "App · N steps", "Run guide").

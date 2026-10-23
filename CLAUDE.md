@@ -2,7 +2,7 @@
 
 Windows desktop app: a second cursor (an accent triangle) that answers "how do I…" questions by pointing at the control to click. Built with **Electron + Vite + React 19 + TypeScript**.
 
-**Current state: UI only.** No voice, screen capture, AI, tray, hotkey, persistence or IPC yet. The `useState` you see only drives view state (selected page, toggles, guide step).
+**Current state: UI only.** No voice, screen capture, AI, tray, hotkey or persistence yet. The only IPC is window controls (minimise / maximise / close) via `electron/preload.cjs` → `window.cue.window`. The `useState` you see only drives view state (selected page, toggles, guide step).
 
 ## Read these instead of exploring
 
@@ -33,6 +33,7 @@ If Electron says "failed to install correctly", run `npx install-electron --no`.
 - One component per file. Each feature folder has one plain `.css` file with BEM-ish classes (`block__elem--mod`). No CSS-in-JS and no inline styles, except computed positions.
 - Colours, shadows and radii come from CSS variables in `src/styles/tokens.css`. Never hard-code theme colours.
 - Mock content lives in `src/data/*.ts`. Components import data from there instead of embedding strings.
-- Shared primitives: `src/components/icons` (CueTriangle, CueLogo, Icon, MousePointer) and `src/components/ui` (Toggle, Segmented, Kbd, StatusDot, Chip, TargetRing, Waveform, TrafficLights). Reuse them before writing new ones.
+- Shared primitives: `src/components/icons` (CueTriangle, CueLogo, Icon, MousePointer) and `src/components/ui` (Toggle, Segmented, Kbd, StatusDot, Chip, TargetRing, Waveform, WindowControls). Reuse them before writing new ones.
+- The main window is frameless **and transparent**: `.main-window--standalone` draws the rounded corners (10px), squared off while maximised (`useWindowMaximized`). Windows-style caption buttons (`WindowControls`) sit top-right in the header; there are no mac traffic lights anywhere.
 - Frameless windows: add `.drag` to draggable areas; buttons, inputs and links are already no-drag via `.app-window`.
 - Commits are authored by the repo owner only. Do not add co-author trailers.

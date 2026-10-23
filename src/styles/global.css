@@ -9,7 +9,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Popover and cursor overlay windows are transparent. */
+/* Transparent windows: the main window draws its own rounded corners; popover and overlay float. */
+body[data-route="main"],
 body[data-route="popover"],
 body[data-route="overlay"] { background: transparent; }
 

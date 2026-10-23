@@ -1,9 +1,22 @@
-/* Traffic lights (decorative window controls) */
-.traffic-lights { display: flex; gap: 8px; }
-.traffic-lights span { width: 12px; height: 12px; border-radius: 50%; }
-.traffic-lights span:nth-child(1) { background: #FF5F57; }
-.traffic-lights span:nth-child(2) { background: #FEBC2E; }
-.traffic-lights span:nth-child(3) { background: #28C840; }
+/* Windows caption buttons (minimise / maximise / close) */
+.window-controls { display: flex; align-self: flex-start; height: 32px; }
+.window-controls__button {
+  width: 46px;
+  height: 32px;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink);
+}
+.window-controls__button svg { display: block; shape-rendering: crispEdges; }
+.window-controls__button:hover { background: var(--fill); }
+.window-controls__button:active { background: var(--fill2); }
+.window-controls__button--close:hover { background: #C42B1C; color: #FFFFFF; }
+.window-controls__button--close:active { background: #C84031; color: #FFFFFF; }
+.window-controls[aria-hidden="true"] .window-controls__button { cursor: default; }
 
 /* Toggle switch */
 .toggle {

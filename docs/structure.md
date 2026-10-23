@@ -4,11 +4,14 @@
 electron/
   main.cjs          app entry; opens one window for --route (default main), dev → localhost:5173, prod → dist/
   windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
+  preload.cjs       exposes window.cue.window {minimize, toggleMaximize, close, onMaximizedChange}
 index.html          Vite entry, mounts #root
 vite.config.ts      base './' so dist works over file://; dev server on 5173
 src/
   main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
   App.tsx           hash router: main | popover | onboarding | overlay | gallery
+  electron.d.ts     typings for window.cue (undefined outside Electron)
+  hooks/useWindowMaximized.ts  tracks maximise state from the main process
   types.ts          PageId, NavItem, ChatSummary, Message, HistoryItem/Group, GuideCard, GuideStep
   constants/brand.ts  ACCENT, TRIANGLE_PATH, ICON_PATHS (stroke icon `d` strings)
   data/             mock content, the only place UI strings for lists live
@@ -23,7 +26,7 @@ src/
     animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
   components/
     icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
-    ui/             TrafficLights, Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
+    ui/             WindowControls (Windows – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
     cursor/
       parts.tsx       CursorStage (280×200 canvas), Place, CueBubble, MockButton
       states/*.tsx    Idle, Listening, Thinking, Speaking, Pointing, NotFound, ReducedMotion
