@@ -46,6 +46,31 @@ function positionNearTray(win, trayBounds) {
   );
 }
 
+// Longest we wait for the renderer's "ready" before revealing the popover anyway.
+const REVEAL_FALLBACK_MS = 150;
+
+/**
+ * Shows the popover without flicker. A re-shown transparent window first displays the
+ * frame it had when it was hidden, so the window stays fully transparent until the
+ * renderer has restarted its enter animation and painted (it then sends popover:ready,
+ * handled in main.cjs, which calls revealPopover).
+ */
+function showPopover(win, trayBounds) {
+  win.setOpacity(0);
+  positionNearTray(win, trayBounds);
+  win.show();
+  win.focus();
+  win.webContents.send('popover:opening');
+  clearTimeout(win.__revealTimer);
+  win.__revealTimer = setTimeout(() => revealPopover(win), REVEAL_FALLBACK_MS);
+}
+
+function revealPopover(win) {
+  if (!win || win.isDestroyed()) return;
+  clearTimeout(win.__revealTimer);
+  if (win.isVisible()) win.setOpacity(1);
+}
+
 /**
  * Creates the tray icon. Left click toggles the popover; right click opens a small menu.
  * @param {{ getPopover: () => Electron.BrowserWindow, openMain: () => void, quit: () => void }} actions
@@ -69,9 +94,7 @@ function createTray({ getPopover, openMain, quit }) {
       return;
     }
     if (Date.now() - lastHiddenAt < 250) return;
-    positionNearTray(win, tray.getBounds());
-    win.show();
-    win.focus();
+    showPopover(win, tray.getBounds());
   };
 
   // "Pause Cue" is presentational for now: the checkbox toggles but nothing is paused.
@@ -88,4 +111,4 @@ function createTray({ getPopover, openMain, quit }) {
   return tray;
 }
 
-module.exports = { createTray };
+module.exports = { createTray, revealPopover };

@@ -17,7 +17,7 @@ Frameless and transparent, 1120×680, 14px rounded corners with a 1px edge line 
   - About: version, Check now
 
 ## Taskbar popover (route `popover`, `windows/popover/`, opened by `electron/tray.cjs`)
-Left-clicking the tray icon toggles it; it appears above the tray icon (12px from the taskbar) and hides on blur or Escape. Right-click on the tray icon: Open Cue · Pause Cue (checkbox, no effect yet) · Quit Cue.
+Left-clicking the tray icon toggles it; it appears above the tray icon (12px from the taskbar) and hides on blur or Escape. Opening is flicker-free: `tray.cjs` shows the window at opacity 0, `PopoverWindow` replays a 140ms fade/slide-up and signals `popover:ready` after a fresh paint, then the window is revealed (150ms fallback). The popover renderer has background throttling off. Right-click on the tray icon: Open Cue · Pause Cue (checkbox, no effect yet) · Quit Cue.
 320px card in a transparent window. Ask input with mic · "Recent" with 4 questions and times · footer: status, Pause/Resume, Open Cue (shows the main window; recent items do the same for now).
 
 ## Guide mode (`windows/guide/`, demoed in `gallery/mocks/SheetMock.tsx`)
