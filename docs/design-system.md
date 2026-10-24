@@ -25,7 +25,7 @@ Theme: dark follows `prefers-color-scheme`. In Electron, Settings → Appearance
 
 ## Type
 
-Inter Tight (from `@fontsource/inter-tight`, weights 400/500/600/700).
+Geist (from `@fontsource/geist`, weights 400/500/600/700).
 11px labels and meta, 13px body and controls, 15px titles and bubbles, 20–28px headings (700, letter-spacing −0.02em), hero `clamp(36px,6vw,56px)` at −0.035em.
 
 ## Shape and depth
