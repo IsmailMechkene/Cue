@@ -29,7 +29,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 16px 20px 20px;
+  /* Centred column of at most 720px, however wide the window gets. */
+  padding: 16px max(20px, calc((100% - 720px) / 2)) 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -75,10 +76,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 20px 20px;
+  width: min(720px, calc(100% - 40px));
+  margin: 0 auto 20px;
   padding: 4px 4px 4px 16px;
   border-radius: 20px;
   background: var(--fill);
+  transition: box-shadow .12s;
 }
 .composer input {
   flex: 1;

@@ -1,6 +1,6 @@
 import { ICON_PATHS } from '../../constants/brand';
 import { Icon } from '../../components/icons';
-import { Chip, StatusDot, WindowControls } from '../../components/ui';
+import { Chip, WindowControls } from '../../components/ui';
 
 interface Props {
   title: string;
@@ -18,10 +18,7 @@ export function Header({ title, showChatTools, maximized, decorativeControls }: 
       <div className="page-header__lead">
         <span className="page-header__title">{title}</span>
         {showChatTools && (
-          <Chip>
-            <StatusDot />
-            Looking at Cutline
-          </Chip>
+          <Chip>Looking at Cutline</Chip>
         )}
       </div>
 

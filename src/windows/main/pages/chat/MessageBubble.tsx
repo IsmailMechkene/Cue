@@ -2,7 +2,8 @@ import type { Message } from '../../../../types';
 import { ICON_PATHS } from '../../../../constants/brand';
 import { CueTriangle, Icon } from '../../../../components/icons';
 
-export function MessageBubble({ message }: { message: Message }) {
+/** `showAction`: only the latest Cue reply keeps its "Show me again" chip. */
+export function MessageBubble({ message, showAction = true }: { message: Message; showAction?: boolean }) {
   const fromCue = message.from === 'cue';
 
   return (
@@ -14,7 +15,7 @@ export function MessageBubble({ message }: { message: Message }) {
       )}
       <div className="message__body">
         <div className="message__bubble">{message.text}</div>
-        {message.action && (
+        {showAction && message.action && (
           <button type="button" className="message__action">
             <Icon d={ICON_PATHS.replay} size={12} />
             {message.action}

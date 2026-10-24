@@ -16,7 +16,7 @@
   white-space: nowrap;
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
 }
-.cue-bubble--grey { background: #3A3A3C; }
+.cue-bubble--grey { background: var(--overlay-surface); }
 
 /* Dark button standing in for a control in another app */
 .mock-button {
@@ -26,7 +26,7 @@
   border-radius: 7px;
   display: flex;
   align-items: center;
-  background: #3A3A3C;
+  background: var(--overlay-surface);
   color: #F5F5F7;
   font-size: 13px;
   font-weight: 500;

@@ -38,7 +38,7 @@
   background: var(--fill2);
   transition: background .2s;
 }
-.toggle[aria-checked="true"] { background: var(--ok); }
+.toggle[aria-checked="true"] { background: var(--accent); }
 .toggle__knob {
   position: absolute;
   left: 2px;
@@ -91,7 +91,7 @@
 
 /* Status dot */
 .status-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--ok); }
-.status-dot--paused { background: #8E8E93; }
+.status-dot--paused { background: var(--idle); }
 
 /* Chip */
 .chip {

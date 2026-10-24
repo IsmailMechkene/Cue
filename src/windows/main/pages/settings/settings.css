@@ -1,4 +1,4 @@
-.settings { padding: 4px 20px 24px; display: flex; flex-direction: column; gap: 6px; }
+.settings { padding: 4px max(20px, calc((100% - 640px) / 2)) 24px; display: flex; flex-direction: column; gap: 6px; }
 
 .settings-group { display: flex; flex-direction: column; gap: 6px; }
 .settings-group__title { margin: 0; padding: 14px 4px 0; }
@@ -19,15 +19,25 @@
 .settings-row__sub { font-size: 11px; color: var(--ink2); }
 
 .settings-value { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink2); }
+.settings-select {
+  height: 28px;
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+.settings-select:hover { background: var(--fill); color: var(--ink); }
 
 .settings-button {
-  height: 24px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: var(--card);
   box-shadow: 0 0 0 0.5px var(--line);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
+.settings-button:hover { background: var(--fill); }
 .settings-button--danger { color: var(--danger); }

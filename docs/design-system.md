@@ -6,7 +6,7 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--accent` | #D6245A | same | Cue cursor, primary buttons, my chat bubbles |
+| `--accent` | #D6245A | same | Cue cursor, primary buttons, my chat bubbles, toggle on, focus ring |
 | `--accent-ink` | #B8164A | same | accent text and links |
 | `--bg` | #F5F5F7 | #161617 | page background |
 | `--card` | #FFFFFF | #1E1E1E | windows, cards, popover |
@@ -16,8 +16,10 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--fill` / `--fill2` | grey 12% / 24% | 24% / 36% | inputs, chips, Cue bubbles / segmented track, selected chat |
 | `--sel` | accent 12% | accent 24% | active nav item, hover on suggestions |
 | `--stage` | #232325 | same | dark demo backdrops (`.stage-bg` adds a 16px dot grid) |
-| `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | toggle on, Ready dot / "Allowed" text |
+| `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | Ready dot / "Allowed" text |
 | `--danger` | #D70015 | | Clear history |
+| `--overlay-surface` / `--overlay-ink2` | #3A3A3C / #C7C7CC | same | grey cursor bubble, confirm banner (always dark, they float over any app) |
+| `--idle` | #8E8E93 | same | paused status dot |
 | `--window-edge` | rgba(0,0,0,.22) | rgba(255,255,255,.16) | 1px outline around the frameless main window |
 | `--scroll-thumb` / `-hover` | black 24% / 42% | white 26% / 44% | custom scrollbar thumb (global `::-webkit-scrollbar` in global.css: 12px gutter, 4px rounded thumb that widens to 6px on hover, no track or arrows) |
 
@@ -45,6 +47,11 @@ Keyframes are in `animations.css`. Every duration is divided by `--speed` (defau
 ## Icons
 
 Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a constant 1.5px line at any size (same as the window controls). Sizes: 16 (nav, buttons), 14 (small round buttons), 12 (inline chips, chevrons). Add new icons from Lucide, never hand-draw.
+
+## Layout and states
+
+Page content is centred with a max width however wide the window gets: chat column and composer 720px, Settings and History 640px, Guides grid 960px (`padding-inline: max(20px, calc((100% - Wpx) / 2))`).
+Every button fades background and colour over .12s (global `button` rule). Clickable rows and cards get a `--fill` hover (`--fill2` on cards already filled). Keyboard focus: 2px accent outline on `button:focus-visible`; text fields show a 1px `--accent-soft` inset ring on their container (`:focus-within`).
 
 ## CSS conventions
 
