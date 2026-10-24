@@ -35,7 +35,7 @@ export function SettingsSelect({ value }: { value: string }) {
   return (
     <span className="settings-value">
       {value}
-      <Icon d={ICON_PATHS.chevronDown} size={10} strokeWidth={2.6} />
+      <Icon d={ICON_PATHS.chevronDown} size={12} />
     </span>
   );
 }

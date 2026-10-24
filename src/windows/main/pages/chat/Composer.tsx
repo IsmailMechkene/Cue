@@ -18,7 +18,7 @@ export function Composer() {
       />
       {hasDraft ? (
         <button type="submit" className="btn-round" aria-label="Send">
-          <Icon d={ICON_PATHS.send} size={15} strokeWidth={2.4} />
+          <Icon d={ICON_PATHS.send} size={16} />
         </button>
       ) : (
         <button type="button" className="btn-round" aria-label="Talk">

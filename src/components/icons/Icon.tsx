@@ -1,16 +1,21 @@
 import type { ReactNode } from 'react';
+import { ICON_PATHS } from '../../constants/brand';
 import './icons.css';
+
+/** Drawn line width in px, the same at every size (matches WindowControls). */
+const STROKE_PX = 1.5;
 
 interface Props {
   /** A single path. Use `children` for icons made of several shapes. */
   d?: string;
   size?: number;
+  /** Overrides the constant 1.5px line, in viewBox units. */
   strokeWidth?: number;
   children?: ReactNode;
 }
 
 /** Stroke icon in a 24×24 viewBox that inherits `currentColor`. */
-export function Icon({ d, size = 16, strokeWidth = 2, children }: Props) {
+export function Icon({ d, size = 16, strokeWidth = (STROKE_PX * 24) / size, children }: Props) {
   return (
     <svg
       className="icon"
@@ -29,22 +34,12 @@ export function Icon({ d, size = 16, strokeWidth = 2, children }: Props) {
   );
 }
 
-export function SearchIcon({ size = 13 }: { size?: number }) {
-  return (
-    <Icon size={size} strokeWidth={2.4}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-4-4" />
-    </Icon>
-  );
+export function SearchIcon({ size = 14 }: { size?: number }) {
+  return <Icon d={ICON_PATHS.search} size={size} />;
 }
 
-export function MicIcon({ size = 15 }: { size?: number }) {
-  return (
-    <Icon size={size} strokeWidth={2.4}>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-    </Icon>
-  );
+export function MicIcon({ size = 16 }: { size?: number }) {
+  return <Icon d={ICON_PATHS.mic} size={size} />;
 }
 
 /** Filled yellow warning sign used by the confirm banner. */
