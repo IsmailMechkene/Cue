@@ -7,7 +7,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ChatPage } from './pages/chat/ChatPage';
 import { HistoryPage } from './pages/HistoryPage';
-import { GuidesPage } from './pages/GuidesPage';
+import { GuidesPage } from './pages/guides/GuidesPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import './MainWindow.css';
 

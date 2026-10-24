@@ -8,7 +8,7 @@ Frameless and transparent, 1120×680. Minimise or close hides it to the tray (no
 - **Header** (drag area): page title; on Chat also a "Looking at Cutline" chip (text only) and a new-chat button; then a divider and the window controls (minimise, maximise/restore, close): 28px rounded buttons in the app style, close turns accent on hover. Everything is vertically centred in the 52px bar.
 - **Chat**: timestamp, then alternating bubbles. Mine are accent and right-aligned. Cue's are grey and left-aligned, with a small triangle; only the latest one keeps its "Show me again" chip. A thinking row ("Looking at your screen…") can appear. The empty state shows the logo, "What do you want to do?" and 3 suggestion chips. Composer: pill input, round mic button that turns into Send when text is typed.
 - **History**: grouped by day (Today / Earlier). Rows show question, app and time.
-- **Guides**: card grid; the whole card is a button (title, "App · N steps", "Run guide").
+- **Guides**: intro line, then one rounded row per saved guide (title, "App · N steps", last run, chevron). Clicking a row expands it to numbered steps and an accent "Run guide" pill; one open at a time. With no guides: book icon, "No guides yet" and a hint.
 - **Settings**: grouped rows.
   - Talking to Cue: shortcut key, mode (Hold / Tap to start), voice, speaking speed, language
   - Cursor: size, appearance (Light/Dark/Auto), position

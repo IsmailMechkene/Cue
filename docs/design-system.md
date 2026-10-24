@@ -50,7 +50,7 @@ Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a cons
 
 ## Layout and states
 
-Page content is centred with a max width however wide the window gets: chat column and composer 720px, Settings and History 640px, Guides grid 960px (`padding-inline: max(20px, calc((100% - Wpx) / 2))`).
+Page content is centred with a max width however wide the window gets: chat column and composer 720px, Settings, History and Guides 640px (`padding-inline: max(20px, calc((100% - Wpx) / 2))`).
 Every button fades background and colour over .12s (global `button` rule). Clickable rows and cards get a `--fill` hover (`--fill2` on cards already filled). Keyboard focus: 2px accent outline on `button:focus-visible`; text fields show a 1px `--accent-soft` inset ring on their container (`:focus-within`).
 
 ## CSS conventions
