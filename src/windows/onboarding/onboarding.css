@@ -15,7 +15,10 @@
 .onboard-card__spacer { flex: 1; }
 
 /* Standalone Electron window: the card fills the window. */
-.onboarding-window { height: 100%; }
+.onboarding-window { position: relative; height: 100%; }
+.onboarding-window__steps { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.onboarding-window__dot { width: 6px; height: 6px; border-radius: 3px; background: var(--fill2); transition: width .2s, background-color .2s; }
+.onboarding-window__dot--current { width: 16px; background: var(--accent); }
 .onboarding-window .onboard-card { height: 100%; border-radius: 0; box-shadow: none; }
 
 .permission-list { border-radius: 10px; background: var(--fill); display: flex; flex-direction: column; }

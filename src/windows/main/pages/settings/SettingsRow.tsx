@@ -30,13 +30,13 @@ export function SettingsRow({ label, sub, children }: RowProps) {
   );
 }
 
-/** Read-only value with a chevron, standing in for a dropdown. */
+/** Value with a chevron, standing in for a dropdown (opens nothing yet). */
 export function SettingsSelect({ value }: { value: string }) {
   return (
-    <span className="settings-value">
+    <button type="button" className="settings-value settings-select">
       {value}
       <Icon d={ICON_PATHS.chevronDown} size={12} />
-    </span>
+    </button>
   );
 }
 

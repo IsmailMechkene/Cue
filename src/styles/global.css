@@ -15,7 +15,12 @@ body[data-route="popover"],
 body[data-route="overlay"] { background: transparent; }
 
 button, input, kbd { font: inherit; color: inherit; }
-button { cursor: pointer; }
+button { cursor: pointer; transition: background-color .12s, color .12s, box-shadow .12s; }
+
+/* Keyboard focus: one accent ring everywhere. Text fields show it on their container. */
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.composer:focus-within,
+.popover__ask:focus-within { box-shadow: inset 0 0 0 1px var(--accent-soft); }
 a { color: var(--accent-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
 

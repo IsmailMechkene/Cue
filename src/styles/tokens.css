@@ -8,6 +8,9 @@
   --ok-ink: #1F8F3A;
   --danger: #D70015;
   --warn: #FEBC2E;
+  --overlay-surface: #3A3A3C; /* grey cursor bubble, confirm banner: always dark, over any app */
+  --overlay-ink2: #C7C7CC;
+  --idle: #8E8E93; /* paused status dot */
   --speed: 1; /* motion multiplier for cursor animations */
   --window-radius: 14px; /* frameless main window corners */
 

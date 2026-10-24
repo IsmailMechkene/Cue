@@ -11,6 +11,11 @@ export function Onboarding() {
 
   return (
     <div className="onboarding-window app-window">
+      <div className="onboarding-window__steps" aria-label={`Step ${step + 1} of 3`}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={`onboarding-window__dot ${i === step ? 'onboarding-window__dot--current' : ''}`} />
+        ))}
+      </div>
       {step === 0 && <WelcomeStep onContinue={next} />}
       {step === 1 && <PermissionsStep onContinue={next} />}
       {step === 2 && <TryItStep />}

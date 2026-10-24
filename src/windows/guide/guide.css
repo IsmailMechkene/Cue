@@ -31,12 +31,12 @@
   gap: 14px;
   padding: 10px 10px 10px 14px;
   border-radius: 16px;
-  background: #3A3A3C;
+  background: var(--overlay-surface);
   color: #FFFFFF;
 }
 .confirm-banner__text { display: flex; flex-direction: column; gap: 2px; }
 .confirm-banner__title { font-size: 15px; font-weight: 500; }
-.confirm-banner__detail { font-size: 11px; color: #C7C7CC; }
+.confirm-banner__detail { font-size: 11px; color: var(--overlay-ink2); }
 .confirm-banner__action {
   height: 28px;
   padding: 0 14px;
