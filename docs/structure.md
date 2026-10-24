@@ -38,7 +38,8 @@ src/
   windows/          one folder per real app surface
     main/           MainWindow (shell, `standalone` prop), Sidebar, Header
       pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
-      pages/            HistoryPage, GuidesPage (+ pages.css)
+      pages/            HistoryPage (+ pages.css)
+      pages/guides/     GuidesPage (list, one row open at a time, empty state), GuideRow (summary → steps + Run guide), guides.css
       pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
     popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
     guide/          GuideStepBubble (Step n of N + Next/Stop), ConfirmBanner (irreversible-step warning)

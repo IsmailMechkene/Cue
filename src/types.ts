@@ -15,7 +15,14 @@ export interface Message {
 export interface HistoryItem { question: string; app: string; time: string; }
 export interface HistoryGroup { day: string; items: HistoryItem[]; }
 
-export interface GuideCard { title: string; meta: string; }
+export interface SavedGuide {
+  id: string;
+  title: string;
+  app: string;
+  /** What Cue says at each step, in order. */
+  steps: string[];
+  lastRun: string;
+}
 
 export interface GuideStep {
   /** Index into the demo toolbar that the step points at. */
