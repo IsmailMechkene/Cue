@@ -5,11 +5,51 @@ const { contextBridge, ipcRenderer } = require('electron');
 // at opacity 0; once a fresh frame is painted we tell it to reveal the window.
 // Hover from before the window was hidden (e.g. on the – / ✕ button) is also suppressed
 // until the pointer actually moves, via html.no-hover (see global.css).
-ipcRenderer.on('window:will-show', () => {
+//
+// Mac-style open/close: html.win-enter / html.win-exit scale the window from / into the tray
+// icon (--win-origin, html.win-to-tray), or zoom from the centre when there is no tray icon.
+// The styles live with .main-window--standalone in MainWindow.css; EXIT_MS matches them.
+const EXIT_MS = 260;
+let exitTimer;
+
+function setOrigin(origin) {
   const root = document.documentElement;
-  root.classList.add('no-hover');
+  if (origin) root.style.setProperty('--win-origin', `${origin.x}px ${origin.y}px`);
+  else root.style.removeProperty('--win-origin');
+  root.classList.toggle('win-to-tray', Boolean(origin));
+}
+
+ipcRenderer.on('window:will-show', (_event, origin) => {
+  const root = document.documentElement;
+  clearTimeout(exitTimer);
+  setOrigin(origin);
+  root.classList.remove('win-exit');
+  root.classList.add('no-hover', 'win-enter');
   window.addEventListener('pointermove', () => root.classList.remove('no-hover'), { once: true });
-  requestAnimationFrame(() => requestAnimationFrame(() => ipcRenderer.send('window:painted')));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      ipcRenderer.send('window:painted');
+      // Dropping the start state runs the enter transition.
+      requestAnimationFrame(() => root.classList.remove('win-enter'));
+    }),
+  );
+});
+
+ipcRenderer.on('window:will-hide', (_event, origin) => {
+  setOrigin(origin);
+  const done = () => {
+    clearTimeout(exitTimer);
+    frame?.removeEventListener('transitionend', onEnd);
+    ipcRenderer.send('window:hide-ready');
+  };
+  const onEnd = (e) => {
+    if (e.target === frame && e.propertyName === 'opacity') done();
+  };
+  const frame = document.querySelector('.main-window--standalone');
+  frame?.addEventListener('transitionend', onEnd);
+  document.documentElement.classList.add('win-exit');
+  clearTimeout(exitTimer);
+  exitTimer = setTimeout(done, EXIT_MS + 60);
 });
 
 contextBridge.exposeInMainWorld('cue', {
