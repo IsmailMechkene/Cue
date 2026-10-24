@@ -5,7 +5,7 @@ electron/
   main.cjs          app entry; default launch = main window + hidden popover; sendToTray()/removeTray() switch between taskbar and tray (– button/✕ → tray, openMain → taskbar via showWhenPainted); --route=X opens one surface; IPC handlers
   windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
   tray.cjs          createTray: click toggles popover, right-click menu; flicker-free showPopover + positionNearTray
-  preload.cjs       re-show handshake (window:will-show → window:painted, html.no-hover); window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, theme: {get, set}, popover: {hide, onOpening, ready} }
+  preload.cjs       re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes (win-enter / win-exit / win-to-tray, --win-origin); window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, theme: {get, set}, popover: {hide, onOpening, ready} }
 assets/icons/       icon.png (512), icon.ico (window/app), tray.png + @1.5x/@2x (generated)
 scripts/generate-icons.py  regenerates assets/icons from the logo geometry (Pillow)
 index.html          Vite entry, mounts #root

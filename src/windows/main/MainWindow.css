@@ -21,6 +21,28 @@
   pointer-events: none;
 }
 .main-window--maximized { border-radius: 0; }
+
+/* Mac-style open / close (classes set by electron/preload.cjs). With a tray icon the window
+   scales out of it and back into it, like macOS's Scale minimise; without one (first launch)
+   it zooms in slightly from the centre. Exit lasts 260ms (EXIT_MS in preload.cjs). */
+.main-window--standalone {
+  transform-origin: var(--win-origin, 50% 50%);
+  transition: transform .34s cubic-bezier(.16, 1, .3, 1), opacity .16s ease-out;
+}
+html.win-enter .main-window--standalone { opacity: 0; transform: scale(.96); transition: none; }
+html.win-enter.win-to-tray .main-window--standalone { transform: scale(.05); }
+html.win-exit .main-window--standalone {
+  opacity: 0;
+  transform: scale(.96);
+  transition: transform .26s cubic-bezier(.45, 0, .55, 1), opacity .26s cubic-bezier(.6, 0, 1, 1);
+}
+html.win-exit.win-to-tray .main-window--standalone { transform: scale(.05); }
+html.win-enter .main-window--standalone,
+html.win-exit .main-window--standalone { will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) {
+  html.win-enter .main-window--standalone,
+  html.win-exit .main-window--standalone { transform: none; }
+}
 .main-window--maximized::after { display: none; }
 
 .main-window__content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
