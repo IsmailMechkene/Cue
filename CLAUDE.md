@@ -6,6 +6,8 @@ Windows desktop app: a second cursor (an accent triangle) that answers "how do I
 
 ## Read these instead of exploring
 
+- `docs/overview.md`: start here. What works today (Status table) and where it lives.
+- `docs/roadmap.md`: remaining backend and logic work, by phase.
 - `docs/structure.md`: every folder and file and what it holds. Check it before you open files.
 - `docs/design-system.md`: tokens, type, spacing, motion, CSS conventions.
 - `docs/screens.md`: each screen's content and the files that render it.
@@ -37,3 +39,4 @@ A normal launch (`--route` omitted) creates the tray icon (`electron/tray.cjs`),
 - The main window is frameless **and transparent**: `.main-window--standalone` draws the rounded corners (`--window-radius`, 14px) and a 1px `--window-edge` outline, both dropped while maximised (`useWindowMaximized`). Cue-styled window controls (`WindowControls`: 28px rounded buttons, accent close on hover) sit at the right of the header after a divider; there are no mac traffic lights anywhere.
 - Frameless windows: add `.drag` to draggable areas; buttons, inputs and links are already no-drag via `.app-window`.
 - Commits are authored by the repo owner only. Do not add co-author trailers.
+- After a change that alters what works, edit the matching Status row in `docs/overview.md` (in place, never append history) and tick `docs/roadmap.md`. Update `structure.md` and `screens.md` only for the files and screens touched.
