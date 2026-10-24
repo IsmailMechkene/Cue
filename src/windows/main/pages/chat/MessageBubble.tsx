@@ -16,7 +16,7 @@ export function MessageBubble({ message }: { message: Message }) {
         <div className="message__bubble">{message.text}</div>
         {message.action && (
           <button type="button" className="message__action">
-            <Icon d={ICON_PATHS.replay} size={11} strokeWidth={2.6} />
+            <Icon d={ICON_PATHS.replay} size={12} />
             {message.action}
           </button>
         )}

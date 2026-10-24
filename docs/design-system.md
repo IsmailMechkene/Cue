@@ -42,6 +42,10 @@ idle drift · listening waveform · thinking tracing outline · speaking pulse +
 
 Keyframes are in `animations.css`. Every duration is divided by `--speed` (default 1).
 
+## Icons
+
+Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a constant 1.5px line at any size (same as the window controls). Sizes: 16 (nav, buttons), 14 (small round buttons), 12 (inline chips, chevrons). Add new icons from Lucide, never hand-draw.
+
 ## CSS conventions
 
 Plain CSS, one file per feature folder, BEM-ish class names. Use tokens, not literals. State goes through attributes where it makes sense (`aria-checked`, `aria-current`).
