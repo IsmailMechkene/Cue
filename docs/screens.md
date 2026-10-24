@@ -4,7 +4,7 @@ All content below is mock data from `src/data/`. Nothing is wired to real behavi
 
 ## Main window (route `main`, `windows/main/`)
 Frameless and transparent, 1120×680. Minimise or close hides it to the tray (no taskbar button until restored; – hides instantly, no minimise animation; reopening reveals it only after a fresh paint, with stale hover cleared); 14px rounded corners with a 1px edge line (square, no edge, when maximised). Grid: sidebar 170–230px plus content.
-- **Sidebar** (whole sidebar is a drag area): 52px brand row (logo + "Cue", lines up with the header) · search field · nav Chat/History/Guides/Settings · "Recent chats" list (title + app) · footer: status dot, "Ready", "Right Ctrl".
+- **Sidebar** (whole sidebar is a drag area): 52px brand row (logo + "Cue", lines up with the header) · nav Chat/History/Guides/Settings · "Recent chats" list (titles only) · footer: status dot, "Ready".
 - **Header** (drag area): page title; on Chat also a "Looking at Cutline" chip and a new-chat button; then a divider and the window controls (minimise, maximise/restore, close): 28px rounded buttons in the app style, close turns accent on hover. Everything is vertically centred in the 52px bar.
 - **Chat**: timestamp, then alternating bubbles. Mine are accent and right-aligned. Cue's are grey and left-aligned, with a small triangle and an optional "Show me again" chip. A thinking row ("Looking at your screen…") can appear. The empty state shows the logo, "What do you want to do?" and 3 suggestion chips. Composer: pill input, round mic button that turns into Send when text is typed.
 - **History**: grouped by day (Today / Earlier). Rows show question, app and time.

@@ -1,8 +1,8 @@
 import type { PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
 import { RECENT_CHATS } from '../../data/chat';
-import { CueLogo, Icon, SearchIcon } from '../../components/icons';
-import { Kbd, StatusDot } from '../../components/ui';
+import { CueLogo, Icon } from '../../components/icons';
+import { StatusDot } from '../../components/ui';
 
 interface Props {
   page: PageId;
@@ -18,11 +18,6 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
         <CueLogo size={20} />
         <span>Cue</span>
       </div>
-
-      <label className="sidebar__search">
-        <SearchIcon />
-        <input type="text" aria-label="Search" placeholder="Search" />
-      </label>
 
       {NAV_ITEMS.map((item) => (
         <button
@@ -47,7 +42,6 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
             onClick={() => onOpenChat(chat.id)}
           >
             <span className="chat-link__title">{chat.title}</span>
-            <span className="chat-link__app">{chat.app}</span>
           </button>
         ))}
       </div>
@@ -55,9 +49,6 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
       <div className="sidebar__footer">
         <StatusDot />
         <span>Ready</span>
-        <span title="Hold to talk">
-          <Kbd variant="plain">Right Ctrl</Kbd>
-        </span>
       </div>
     </aside>
   );
