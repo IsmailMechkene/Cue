@@ -51,7 +51,7 @@ Keyframes are in `animations.css`. Every duration is divided by `--speed` (defau
 
 ## Icons
 
-Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a constant 1.5px line at any size (same as the window controls). Sizes: 16 (nav, buttons), 14 (small round buttons), 12 (inline chips, chevrons). Add new icons from Lucide, never hand-draw. The window controls use `lucide-react` directly (Minus, Square / Copy for restore, X) at 14px with `absoluteStrokeWidth` 1.5.
+Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a constant 1.5px line at any size (same as the window controls). Sizes: 16 (nav, buttons), 14 (small round buttons), 12 (inline chips, chevrons). Add new icons from Lucide, never hand-draw. The window controls use `lucide-react` directly (Minus, Square / Copy for restore, X) with `absoluteStrokeWidth` 1.5, at 14px (Square / Copy at 12px, as they fill their box).
 
 ## Layout and states
 
