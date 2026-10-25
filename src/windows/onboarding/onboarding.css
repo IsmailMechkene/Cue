@@ -29,7 +29,7 @@
 .permission-row { min-height: 48px; padding: 0 8px 0 14px; display: flex; align-items: center; gap: 10px; }
 .permission-row + .permission-row { border-top: 0.5px solid var(--line); }
 .permission-row__label { flex: 1; font-size: 13px; font-weight: 500; }
-.permission-row__allowed { padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--ok-ink); }
+.permission-row__allowed { padding: 0 6px; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--ok-ink); }
 .permission-row__allow {
   height: 28px;
   padding: 0 12px;
