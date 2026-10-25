@@ -66,7 +66,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.guide__run:hover { background: var(--accent-ink); }
+.guide__run:hover { background: var(--accent-press); }
 
 /* No saved guides */
 .guides-empty {

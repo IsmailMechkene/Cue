@@ -22,7 +22,7 @@
   font-size: 13px;
 }
 .guide-bubble__stop { padding: 0 12px; background: transparent; color: #FFFFFF; font-weight: 500; }
-.guide-bubble__next { padding: 0 14px; background: #FFFFFF; color: var(--accent-ink); font-weight: 600; }
+.guide-bubble__next { padding: 0 14px; background: #FFFFFF; color: var(--accent-press); font-weight: 600; }
 
 .confirm-banner {
   display: flex;
