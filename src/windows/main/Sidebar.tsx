@@ -15,7 +15,7 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
   return (
     <aside className="sidebar drag">
       <div className="sidebar__brand">
-        <CueLogo size={20} />
+        <CueLogo size={24} />
         <span>Cue</span>
       </div>
 
