@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Icon } from '../../../components/icons';
+import { ICON_PATHS } from '../../../constants/brand';
 import '../onboarding.css';
 
 const PERMISSIONS = [
@@ -23,7 +25,10 @@ export function PermissionsStep({ onContinue }: { onContinue?: () => void }) {
           <div key={p.id} className="permission-row">
             <span className="permission-row__label">{p.label}</span>
             {allowed[p.id] ? (
-              <span className="permission-row__allowed">Allowed</span>
+              <span className="permission-row__allowed">
+                <Icon d={ICON_PATHS.check} size={14} />
+                Allowed
+              </span>
             ) : (
               <button
                 type="button"

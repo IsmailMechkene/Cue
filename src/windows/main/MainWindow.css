@@ -107,7 +107,8 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
   text-align: left;
 }
 .chat-link:hover { background: var(--fill); }
-.chat-link--active, .chat-link--active:hover { background: var(--fill2); }
+/* Lighter than the active nav item so the page stays the main selection. */
+.chat-link--active, .chat-link--active:hover { background: var(--fill); font-weight: 500; }
 .chat-link__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sidebar__footer {

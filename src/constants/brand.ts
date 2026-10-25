@@ -18,6 +18,7 @@ export const ICON_PATHS = {
   send: 'M12 19V5M5 12l7-7 7 7',
   replay: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
   chevronDown: 'M6 9l6 6 6-6',
+  check: 'M20 6 9 17l-5-5',
   play: 'M6 3l14 9-14 9z',
   search: 'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM21 21l-4.3-4.3',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3',

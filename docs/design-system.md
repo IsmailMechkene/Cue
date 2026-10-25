@@ -14,7 +14,7 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--ink` / `--ink2` | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D | primary / secondary text |
 | `--line` | rgba(0,0,0,.1) | rgba(255,255,255,.12) | 0.5px hairlines |
 | `--side` | rgba(232,232,236,.85) | #262628 | main-window sidebar |
-| `--fill` / `--fill2` | grey 12% / 24% | 24% / 36% | inputs, chips, Cue bubbles / segmented track, selected chat |
+| `--fill` / `--fill2` | grey 12% / 24% | 24% / 36% | inputs, chips, Cue bubbles, open chat in the sidebar / segmented track |
 | `--sel` | accent 12% | accent 24% | active nav item, hover on suggestions |
 | `--stage` | #232325 | same | dark demo backdrops (`.stage-bg` adds a 16px dot grid) |
 | `--ok` / `--ok-ink` | #28C840 / #1F8F3A | ink #30D158 | Ready dot / "Allowed" text |

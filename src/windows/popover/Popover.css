@@ -62,4 +62,5 @@
   font-size: 13px;
 }
 .popover__button:hover { background: var(--fill); }
-.popover__button--accent { color: var(--accent-ink); font-weight: 600; }
+.popover__button--accent { background: var(--accent); color: #FFFFFF; font-weight: 600; }
+.popover__button--accent:hover { background: var(--accent-press); }

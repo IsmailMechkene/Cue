@@ -101,7 +101,7 @@ html.no-hover .window-controls__button:hover,
 html.no-hover .btn-icon:hover,
 html.no-hover .chat-link:hover { background: transparent; color: var(--ink2); }
 html.no-hover .nav-item:not([aria-current="page"]):hover { background: transparent; }
-html.no-hover .chat-link--active:hover { background: var(--fill2); color: inherit; }
+html.no-hover .chat-link--active:hover { background: var(--fill); color: inherit; }
 
 /* Frameless windows: mark draggable areas with .drag; controls stay clickable. */
 .app-window .drag { -webkit-app-region: drag; }
