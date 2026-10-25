@@ -1,8 +1,8 @@
 """Generates the Cue logo masters (assets/logo/*.svg) and the app and tray icons (assets/icons) from one geometry.
 
 The mark: a thick "C" ring, open to the lower right, with the Cue pointer entering through the opening and aiming
-at the centre. All coordinates are in a 256-unit symbol box. CueLogo.tsx draws LOGO_PATHS / LOGO_SMALL_PATHS from
-src/constants/brand.ts; after changing the geometry here, run the script and paste the printed lines there.
+at the centre. All coordinates are in a 256-unit symbol box. CueLogo.tsx draws LOGO_PATHS from src/constants/brand.ts;
+after changing the geometry here, run the script and paste the printed line there.
 Run with: python scripts/generate-icons.py   (needs Pillow)
 """
 import math
@@ -187,9 +187,8 @@ def main() -> None:
     icon_png(32, SMALL, SMALL_SCALE, 56).save(ICONS / 'tray@2x.png')
 
     print('icons written to', ICONS, 'and', LOGO)
-    for name, cut in (('LOGO_PATHS', REGULAR), ('LOGO_SMALL_PATHS', SMALL)):
-        ring, pointer = mark(cut)
-        print(f"export const {name} = {{ ring: '{to_d(ring)}', pointer: '{to_d(pointer)}' }};")
+    ring, pointer = mark(REGULAR)
+    print(f"export const LOGO_PATHS = {{ ring: '{to_d(ring)}', pointer: '{to_d(pointer)}' }};")
 
 
 if __name__ == '__main__':
