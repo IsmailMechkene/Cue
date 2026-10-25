@@ -7,7 +7,8 @@ electron/
   tray.cjs          createTray: click toggles popover, right-click menu; flicker-free showPopover + positionNearTray
   preload.cjs       re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes (win-enter / win-exit / win-to-tray, --win-origin); window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, theme: {get, set}, popover: {hide, onOpening, ready} }
 assets/icons/       icon.png (512), icon.ico (window/app), tray.png + @1.5x/@2x (generated)
-scripts/generate-icons.py  regenerates assets/icons from the logo geometry (Pillow)
+assets/logo/        logo masters: symbol (accent/black/white/small cut), app icon, horizontal + stacked lockups (see docs/logo.md)
+scripts/generate-icons.py  the logo geometry; writes assets/logo symbol + app-icon SVGs and assets/icons (Pillow), prints the paths for brand.ts
 index.html          Vite entry, mounts #root
 vite.config.ts      base './' so dist works over file://; dev server on 5173
 src/
@@ -17,7 +18,7 @@ src/
   hooks/useWindowMaximized.ts  tracks maximise state from the main process
   hooks/useAppTheme.ts         Light/Dark/Auto shared by all windows (nativeTheme.themeSource via IPC)
   types.ts          PageId, NavItem, ChatSummary, Message, HistoryItem/Group, GuideCard, GuideStep
-  constants/brand.ts  ACCENT, TRIANGLE_PATH, ICON_PATHS (stroke icon `d` strings)
+  constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS + LOGO_SMALL_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
   data/             mock content, the only place UI strings for lists live
     navigation.ts   sidebar nav items
     chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
@@ -29,7 +30,7 @@ src/
     global.css      reset, body, .btn-primary/.btn-round/.btn-icon, .stage-bg, .section-label, drag regions
     animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
   components/
-    icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
+    icons/          CueTriangle (solid | outline-tracing), CueLogo (small cut at ≤24px), Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
     ui/             WindowControls (Cue-styled – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
     cursor/
       parts.tsx       CursorStage (280×200 canvas), Place, CueBubble, MockButton

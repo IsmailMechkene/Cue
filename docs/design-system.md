@@ -36,6 +36,10 @@ Radii: 5 (segment), 6–7 (buttons, inputs), 10 (groups, cards), 12 (mock window
 Shadows: `--shadow-card`, `--shadow-window`, `--shadow-float` (popover).
 Control heights: 22 (segmented), 24 (settings button), 28 (small buttons), 30 (nav, suggestions), 32 (primary, round mic/send), 36 (popover input).
 
+## Logo
+
+A thick C ring open to the lower right with the Cue pointer entering it. Rules, files and sizes: `docs/logo.md`. The on-screen cursor below stays the plain triangle.
+
 ## The Cue cursor
 
 One accent triangle (`TRIANGLE_PATH`, 24×24 viewBox) with a pink glow. Its colour never changes; shape and motion show state:
