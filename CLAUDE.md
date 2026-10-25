@@ -10,6 +10,7 @@ Windows desktop app: a second cursor (an accent triangle) that answers "how do I
 - `docs/roadmap.md`: remaining backend and logic work, by phase.
 - `docs/structure.md`: every folder and file and what it holds. Check it before you open files.
 - `docs/design-system.md`: tokens, type, spacing, motion, CSS conventions.
+- `docs/logo.md`: the logo, its files, colours and usage rules.
 - `docs/screens.md`: each screen's content and the files that render it.
 
 The original design export (`Cue.html`, ~1 MB of base64) is **not** in the repo and should not be needed. These docs and the code replace it.
