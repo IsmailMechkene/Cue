@@ -8,12 +8,12 @@
 |---|---|
 | `cue-symbol.svg` | Default mark, accent on light backgrounds |
 | `cue-symbol-black.svg` / `-white.svg` | One-colour: print, embossing, photos, dark backgrounds |
-| `cue-symbol-small.svg` | Small cut for 24px and under (thicker ring, wider opening, pointer clear of the ring) |
+| `cue-symbol-small.svg` | Small cut for 24 physical px and under (thicker ring, wider opening, pointer clear of the ring): tray and `.ico` 16/24 frames only, never in the app UI |
 | `cue-app-icon.svg` / `-small.svg` | White mark on an accent rounded square (radius 60/256): the app, taskbar and tray icon |
 | `cue-horizontal*.svg` | Symbol + "Cue": headers, README, about screens |
 | `cue-stacked*.svg` | Symbol over "Cue": square spaces, splash, social avatars |
 
-The symbol and app-icon files, `assets/icons/*` and `LOGO_PATHS` / `LOGO_SMALL_PATHS` in `src/constants/brand.ts` all come from `scripts/generate-icons.py`. Change the geometry there, never by hand. The lockups were exported once with "Cue" in **Geist SemiBold** (OFL), outlined, tracking −1%. Redo them only if the mark changes.
+The symbol and app-icon files, `assets/icons/*` and `LOGO_PATHS` in `src/constants/brand.ts` all come from `scripts/generate-icons.py`. Change the geometry there, never by hand. The lockups were exported once with "Cue" in **Geist SemiBold** (OFL), outlined, tracking −1%. Redo them only if the mark changes.
 
 ## Colour
 

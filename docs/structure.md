@@ -18,7 +18,7 @@ src/
   hooks/useWindowMaximized.ts  tracks maximise state from the main process
   hooks/useAppTheme.ts         Light/Dark/Auto shared by all windows (nativeTheme.themeSource via IPC)
   types.ts          PageId, NavItem, ChatSummary, Message, HistoryItem/Group, GuideCard, GuideStep
-  constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS + LOGO_SMALL_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
+  constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
   data/             mock content, the only place UI strings for lists live
     navigation.ts   sidebar nav items
     chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
@@ -30,7 +30,7 @@ src/
     global.css      reset, body, .btn-primary/.btn-round/.btn-icon, .stage-bg, .section-label, drag regions
     animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
   components/
-    icons/          CueTriangle (solid | outline-tracing), CueLogo (small cut at ≤24px), Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
+    icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
     ui/             WindowControls (Cue-styled – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
     cursor/
       parts.tsx       CursorStage (280×200 canvas), Place, CueBubble, MockButton
