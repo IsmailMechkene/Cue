@@ -1,4 +1,8 @@
+import { Copy, Minus, Square, X } from 'lucide-react';
 import './ui.css';
+
+/** Lucide icons at a constant 1.5px line, like `Icon`. */
+const ICON = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, 'aria-hidden': true } as const;
 
 interface Props {
   maximized?: boolean;
@@ -21,9 +25,7 @@ export function WindowControls({ maximized = false, decorative = false }: Props)
         tabIndex={tabIndex}
         onClick={api?.minimize}
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2.5 6h7" />
-        </svg>
+        <Minus {...ICON} />
       </button>
       <button
         type="button"
@@ -33,16 +35,7 @@ export function WindowControls({ maximized = false, decorative = false }: Props)
         tabIndex={tabIndex}
         onClick={api?.toggleMaximize}
       >
-        {maximized ? (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M4.5 2.5h3.5a1.5 1.5 0 0 1 1.5 1.5v3.5" />
-            <rect x="2.5" y="4.5" width="5" height="5" rx="1.2" />
-          </svg>
-        ) : (
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="2.5" y="2.5" width="7" height="7" rx="1.6" />
-          </svg>
-        )}
+        {maximized ? <Copy {...ICON} /> : <Square {...ICON} />}
       </button>
       <button
         type="button"
@@ -52,9 +45,7 @@ export function WindowControls({ maximized = false, decorative = false }: Props)
         tabIndex={tabIndex}
         onClick={api?.close}
       >
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M3 3l6 6M9 3l-6 6" />
-        </svg>
+        <X {...ICON} />
       </button>
     </div>
   );

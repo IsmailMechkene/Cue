@@ -12,14 +12,7 @@
   color: var(--ink2);
   transition: background .12s, color .12s;
 }
-.window-controls__button svg {
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+.window-controls__button svg { display: block; }
 .window-controls__button:hover { background: var(--fill); color: var(--ink); }
 .window-controls__button:active { background: var(--fill2); }
 .window-controls__button--close:hover { background: var(--accent); color: #FFFFFF; }
