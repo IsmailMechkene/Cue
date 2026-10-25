@@ -3,6 +3,8 @@ import './ui.css';
 
 /** Lucide icons at a constant 1.5px line, like `Icon`. */
 const ICON = { size: 14, strokeWidth: 1.5, absoluteStrokeWidth: true, 'aria-hidden': true } as const;
+/** Square and Copy fill their box, so they read larger than – and ✕ at the same size. */
+const BOX_ICON = { ...ICON, size: 12 } as const;
 
 interface Props {
   maximized?: boolean;
@@ -35,7 +37,7 @@ export function WindowControls({ maximized = false, decorative = false }: Props)
         tabIndex={tabIndex}
         onClick={api?.toggleMaximize}
       >
-        {maximized ? <Copy {...ICON} /> : <Square {...ICON} />}
+        {maximized ? <Copy {...BOX_ICON} /> : <Square {...BOX_ICON} />}
       </button>
       <button
         type="button"
