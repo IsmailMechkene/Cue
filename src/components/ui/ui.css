@@ -23,7 +23,7 @@
 .window-controls__button:hover { background: var(--fill); color: var(--ink); }
 .window-controls__button:active { background: var(--fill2); }
 .window-controls__button--close:hover { background: var(--accent); color: #FFFFFF; }
-.window-controls__button--close:active { background: var(--accent-ink); color: #FFFFFF; }
+.window-controls__button--close:active { background: var(--accent-press); color: #FFFFFF; }
 .window-controls__button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .window-controls[aria-hidden="true"] .window-controls__button { cursor: default; }
 

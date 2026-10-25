@@ -7,7 +7,8 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `--accent` | #D6245A | same | Cue cursor, primary buttons, my chat bubbles, toggle on, focus ring |
-| `--accent-ink` | #B8164A | same | accent text and links |
+| `--accent-ink` | #A8123F | #FF6B93 | accent text and links (text only; ≥4.5:1 on `--card` and `--sel`) |
+| `--accent-press` | #B8164A | same | hover/pressed accent fills under white text, accent text on white |
 | `--bg` | #F5F5F7 | #161617 | page background |
 | `--card` | #FFFFFF | #1E1E1E | windows, cards, popover |
 | `--ink` / `--ink2` | #1D1D1F / #6E6E73 | #F5F5F7 / #98989D | primary / secondary text |
@@ -16,8 +17,8 @@ Source of truth: `src/styles/tokens.css`. This file summarises it.
 | `--fill` / `--fill2` | grey 12% / 24% | 24% / 36% | inputs, chips, Cue bubbles / segmented track, selected chat |
 | `--sel` | accent 12% | accent 24% | active nav item, hover on suggestions |
 | `--stage` | #232325 | same | dark demo backdrops (`.stage-bg` adds a 16px dot grid) |
-| `--ok` / `--ok-ink` | #28C840 / #1F8F3A | | Ready dot / "Allowed" text |
-| `--danger` | #D70015 | | Clear history |
+| `--ok` / `--ok-ink` | #28C840 / #1F8F3A | ink #30D158 | Ready dot / "Allowed" text |
+| `--danger` | #D70015 | #FF453A | Clear history |
 | `--overlay-surface` / `--overlay-ink2` | #3A3A3C / #C7C7CC | same | grey cursor bubble, confirm banner (always dark, they float over any app) |
 | `--idle` | #8E8E93 | same | paused status dot |
 | `--window-edge` | rgba(0,0,0,.22) | rgba(255,255,255,.16) | 1px outline around the frameless main window |
