@@ -137,6 +137,12 @@ contextBridge.exposeInMainWorld('cue', {
     level: (level) => ipcRenderer.send('audio:level', level),
     event: (name, data) => ipcRenderer.send('audio:event', name, data),
   },
+  onboarding: {
+    /** Opens the mic for a moment: {ok} or {ok: false, code: 'denied' | 'no-device' | 'failed' | 'timeout'}. */
+    testMic: () => ipcRenderer.invoke('onboarding:test-mic'),
+    openMicSettings: () => ipcRenderer.send('onboarding:open-mic-settings'),
+    done: () => ipcRenderer.send('onboarding:done'),
+  },
   popover: {
     hide: () => ipcRenderer.send('popover:hide'),
     /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */
