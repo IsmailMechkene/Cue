@@ -29,3 +29,38 @@ export interface GuideStep {
   toolIndex: number;
   text: string;
 }
+
+// ---------------------------------------------------------------- IPC payloads
+// Shared by electron/*.cjs (via JSDoc imports) and the renderer.
+
+export type TalkKey = 'RightCtrl' | 'RightAlt' | 'CapsLock' | 'F8';
+
+/** Everything on the Settings page, persisted in userData/settings.json (electron/store.cjs). */
+export interface Settings {
+  talkKey: TalkKey;
+  talkMode: 'hold' | 'tap';
+  /** speechSynthesis voice name; '' picks the default voice for `language`. */
+  voice: string;
+  speechRate: 'slower' | 'normal' | 'faster';
+  /** BCP 47 tag, used for speech-to-text and for picking a voice. */
+  language: string;
+  cursorSize: 'small' | 'medium' | 'large';
+  cursorPosition: 'beside' | 'below' | 'above';
+  theme: 'system' | 'light' | 'dark';
+  reduceMotion: boolean;
+  captions: boolean;
+  openAtLogin: boolean;
+  keepHistory: boolean;
+  hideSensitive: boolean;
+  shareUsage: boolean;
+}
+
+/** One answered question, newest first in userData/history.json. */
+export interface HistoryEntry {
+  id: string;
+  /** Epoch ms. */
+  at: number;
+  question: string;
+  answer: string;
+  app: string;
+}
