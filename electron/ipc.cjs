@@ -1,0 +1,75 @@
+// Every ipcMain handler lives here. The renderer reaches them only through preload.cjs.
+// main.cjs passes in the window-level actions it owns (tray switching, showing windows).
+const { app, BrowserWindow, ipcMain } = require('electron');
+const store = require('./store.cjs');
+
+/** Sends to every open window. */
+function broadcast(channel, payload) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send(channel, payload);
+  }
+}
+
+/**
+ * @param {{
+ *   windows: Record<string, Electron.BrowserWindow | undefined>,
+ *   isTrayMode: () => boolean,
+ *   sendToTray: (o?: { animate?: boolean }) => void,
+ *   finishHide: (win: Electron.BrowserWindow | null) => void,
+ *   reveal: (win: Electron.BrowserWindow | null) => void,
+ *   openMain: () => void,
+ *   revealPopover: (win: Electron.BrowserWindow | undefined) => void,
+ *   pause: { get: () => boolean, set: (v: boolean) => void },
+ * }} ctx
+ */
+function registerIpc(ctx) {
+  const { windows } = ctx;
+  const fromEvent = (e) => BrowserWindow.fromWebContents(e.sender);
+
+  // Custom title-bar buttons (src/components/ui/WindowControls.tsx).
+  ipcMain.on('window:minimize', (e) => {
+    const win = fromEvent(e);
+    if (!win) return;
+    // The main window goes straight to the tray: hiding skips the minimise animation
+    // and the taskbar button disappears at once.
+    if (ctx.isTrayMode() && win === windows.main) ctx.sendToTray({ animate: true });
+    else win.minimize();
+  });
+  ipcMain.on('window:hide-ready', (e) => ctx.finishHide(fromEvent(e)));
+  ipcMain.on('window:painted', (e) => ctx.reveal(fromEvent(e)));
+  ipcMain.on('window:close', (e) => fromEvent(e)?.close());
+  ipcMain.on('window:toggle-maximize', (e) => {
+    const win = fromEvent(e);
+    if (!win) return;
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+
+  // Appearance (src/hooks/useAppTheme.ts). Stored with the other settings; main.cjs applies
+  // it to nativeTheme.themeSource, which drives prefers-color-scheme in every window.
+  ipcMain.handle('theme:get', () => store.settings.get().theme);
+  ipcMain.on('theme:set', (_e, source) => store.settings.set({ theme: source }));
+
+  // Settings page (src/hooks/useSettings.ts).
+  ipcMain.handle('settings:get', () => store.settings.get());
+  ipcMain.handle('settings:set', (_e, patch) => store.settings.set(patch));
+  store.settings.onChange((s) => broadcast('settings:changed', s));
+
+  // History page, popover recents.
+  ipcMain.handle('history:list', () => store.history.list());
+  ipcMain.on('history:clear', () => store.history.clear());
+  store.history.onChange((h) => broadcast('history:changed', h));
+
+  ipcMain.handle('app:version', () => app.getVersion());
+
+  // Pause (popover footer, tray menu). The flag itself lives in main.cjs.
+  ipcMain.handle('app:get-paused', () => ctx.pause.get());
+  ipcMain.on('app:set-paused', (_e, paused) => ctx.pause.set(Boolean(paused)));
+
+  // Taskbar popover (src/windows/popover/Popover.tsx).
+  ipcMain.on('app:open-main', ctx.openMain);
+  ipcMain.on('popover:hide', () => windows.popover?.hide());
+  ipcMain.on('popover:ready', () => ctx.revealPopover(windows.popover));
+}
+
+module.exports = { registerIpc, broadcast };

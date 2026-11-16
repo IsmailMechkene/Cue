@@ -78,10 +78,15 @@ function revealPopover(win) {
 /**
  * Creates the tray icon. It only exists while the main window is minimised/closed to the tray
  * (main.cjs creates and destroys it).
- * Left click: toggles the popover. Right click: Open Cue, Pause (no-op), Quit.
- * @param {{ getPopover: () => Electron.BrowserWindow, openMain: () => void, quit: () => void }} actions
+ * Left click: toggles the popover. Right click: Open Cue, Pause/Resume, Quit.
+ * @param {{
+ *   getPopover: () => Electron.BrowserWindow,
+ *   openMain: () => void,
+ *   quit: () => void,
+ *   pause: { get: () => boolean, set: (v: boolean) => void },
+ * }} actions
  */
-function createTray({ getPopover, openMain, quit }) {
+function createTray({ getPopover, openMain, quit, pause }) {
   const tray = new Tray(nativeImage.createFromPath(path.join(ICONS, 'tray.png')), TRAY_GUID);
   tray.setToolTip('Cue');
 
@@ -97,16 +102,18 @@ function createTray({ getPopover, openMain, quit }) {
     showPopover(win, tray.getBounds());
   };
 
-  // "Pause Cue" is presentational for now: the checkbox toggles but nothing is paused.
-  const menu = Menu.buildFromTemplate([
-    { label: 'Open Cue', click: openMain },
-    { label: 'Pause Cue', type: 'checkbox', checked: false },
-    { type: 'separator' },
-    { label: 'Quit Cue', click: quit },
-  ]);
+  // Built on each right-click so the Pause checkbox always matches the shared flag
+  // (it can also change from the popover).
+  const buildMenu = () =>
+    Menu.buildFromTemplate([
+      { label: 'Open Cue', click: openMain },
+      { label: 'Pause Cue', type: 'checkbox', checked: pause.get(), click: (item) => pause.set(item.checked) },
+      { type: 'separator' },
+      { label: 'Quit Cue', click: quit },
+    ]);
 
   tray.on('click', togglePopover);
-  tray.on('right-click', () => tray.popUpContextMenu(menu));
+  tray.on('right-click', () => tray.popUpContextMenu(buildMenu()));
 
   return tray;
 }
