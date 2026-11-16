@@ -1,0 +1,169 @@
+# Protocol: Electron ⇄ sidecar ⇄ server
+
+The Electron side is finished and tested against fakes. This file is the contract the Python
+side has to meet. When the Python code changes a shape, update this file and the JSDoc in
+`electron/*.cjs` together. `sidecar/cue_sidecar/protocol.py` and `server/app/ai/schema.py`
+become the source of truth once they exist.
+
+```
+renderer ⇄ electron/main.cjs ─┬─ stdio JSON lines ─► sidecar   (local: keys, mouse, screen, UIA, redaction)
+                              └─ HTTPS / WebSocket ─► server    (cloud: AI, speech-to-text, auth, limits)
+```
+
+All coordinates the sidecar sends or receives are **physical screen pixels** (the sidecar is
+per-monitor DPI aware). Electron converts them to DIPs itself (`electron/coords.cjs`).
+
+---
+
+## 1. Sidecar (`sidecar/`, client: `electron/sidecar.cjs`)
+
+### Launch
+| Mode | Command | cwd |
+|---|---|---|
+| dev | `sidecar/.venv/Scripts/python.exe -u -m cue_sidecar` (falls back to `python` if there is no venv) | `sidecar/` |
+| dev override | `CUE_PYTHON=<exe>` picks the interpreter. `CUE_SIDECAR_CMD=<file>` runs any `.py`, `.js` or `.exe` instead | the file's folder |
+| packaged | `resources/sidecar.exe` (PyInstaller, see `package.json` → `build.extraResources`) | `resources/` |
+
+Electron starts it when the app launches. If it exits, Electron restarts it with backoff (0.5 s → 30 s, reset after 10 s of healthy running). On quit, Electron closes **stdin**, so the sidecar must exit on EOF. It is killed after 1 s otherwise.
+
+### Wire format
+- One JSON object per line, UTF-8, `\n` terminated, flushed after every line.
+- **stdout carries protocol messages only.** Logs go to stderr (Electron prints them prefixed `[sidecar]`).
+- Writes from several threads (key hook, mouse hook, request loop) must not interleave. Use one lock.
+
+```jsonc
+// Electron → sidecar
+{"id": 7, "method": "snapshot", "params": {...}}
+// sidecar → Electron: exactly one reply per request id
+{"id": 7, "result": {...}}
+{"id": 7, "error": {"code": "not_found", "message": "element e12 is gone"}}
+// sidecar → Electron: unsolicited events (no id)
+{"event": "talk_down", "data": {}}
+```
+
+An unknown method must return an `error` with code `unknown_method`. It must never crash the loop.
+
+### Methods
+| Method | Params | Result | Electron's timeout |
+|---|---|---|---|
+| `ping` | `{}` | anything, e.g. `{"ok": true}` | 3 s |
+| `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool}` | `Snapshot` (below) | 4 s |
+| `element_rect` | `{id: str}`, an id from the **latest** snapshot | `{rect: Rect}`, or error `not_found` | 0.8 s |
+| `set_hotkey` | `{key: "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
+| `set_paused` | `{paused: bool}` | `{"ok": true}` | 5 s |
+| `watch_clicks` | `{enabled: bool}` | `{"ok": true}` | 5 s |
+
+Notes:
+- **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
+- **`element_rect`** re-queries one element so pointing uses fresh bounds (the window may have moved). Electron falls back to the snapshot rect on error or timeout.
+- **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `RightCtrl`, `hold`, not paused.
+- **`watch_clicks`** is enabled only while a guide is on screen. Keep the mouse hook off otherwise.
+
+### Events
+| Event | Data | When |
+|---|---|---|
+| `ready` | `{}` | Optional, once the hooks are running. A successful `ping` counts as ready too |
+| `talk_down` | `{}` | Hold mode: talk key pressed. Tap mode: 1st, 3rd, … tap. Ignore key auto-repeat. Send nothing while paused |
+| `talk_up` | `{}` | Hold mode: talk key released. Tap mode: 2nd, 4th, … tap |
+| `click` | `{x, y, button: "left" \| "right" \| "middle"}` | Mouse **down**, only while `watch_clicks` is enabled |
+
+Electron treats a press shorter than 250 ms as accidental and drops it.
+
+### Shapes
+```jsonc
+Rect     = {"x": int, "y": int, "width": int, "height": int}          // physical px
+Element  = {"id": str, "name": str, "role": str, "rect": Rect, "enabled": bool, "is_password": bool}
+Snapshot = {
+  "app_name":   str,                // friendly name: "Excel", not "EXCEL.EXE"
+  "display":    {"id": int, "bounds": Rect, "scale": float},   // bounds in physical px; scale = DPI factor (1.5 at 150 %)
+  "image_png":  str,                // base64 PNG of that display, downscaled (longest side ≤ 1568), redacted
+  "image_size": {"width": int, "height": int},
+  "scale":      float,              // image px per physical px (e.g. 1568 / 3840)
+  "elements":   Element[]           // ≤ 300, visible and on screen; ids stable within this snapshot only
+}
+```
+Electron maps a model point `(x, y)` in image pixels back with
+`physical = display.bounds.origin + (x, y) / scale` (`electron/geometry.cjs`, unit-tested).
+
+---
+
+## 2. Server (`server/`, client: `electron/api.cjs`)
+
+Base URL: `CUE_SERVER_URL`, or `http://127.0.0.1:8000` in dev. Packaged builds have no default yet (`PROD_URL` in `api.cjs`).
+
+### `POST /v1/device`
+Request `{"app_version": str, "platform": "win32"}` → `200 {"token": str}`.
+Electron calls it once and saves the token in `userData/state.json`.
+
+### Auth on every other route
+`Authorization: Bearer <token>`. The WebSocket sends `?token=<token>` instead, because Node's WebSocket can't set headers.
+- `401` → Electron registers again **once** and retries.
+- `429` with `Retry-After: <seconds>` → the user sees "Too many questions in a row".
+
+### `POST /v1/ask`
+```jsonc
+AskRequest = {
+  "question": str,                       // ≤ 2000 chars
+  "snapshot": Snapshot | null,           // exactly what the sidecar returned; null if the sidecar is down
+  "turns":    [{"question": str, "answer": str}],   // ≤ 4, oldest first: same chat, same app, < 10 min apart
+  "guide":    {"steps": [str], "index": int}         // only when re-targeting step `index` of a guide (see below)
+}
+```
+**Reply A, preferred:** `Content-Type: text/event-stream`
+```
+event: say
+data: {"text": "Click "}          ← deltas; Electron appends them and shows the caption while you stream
+
+event: say
+data: {"text": "Export."}
+
+event: answer
+data: <Answer>                    ← exactly one, last
+
+event: error                      ← instead of answer, if it failed
+data: {"code": "...", "message": "..."}
+```
+**Reply B:** plain `application/json` `<Answer>`. Accepted too, which is handy before streaming works.
+
+```jsonc
+Answer = {
+  "say":          str,                                  // one or two short sentences, spoken and captioned
+  "target":       {"element_id": str} | {"x": num, "y": num} | null,   // x, y in screenshot image px
+  "irreversible": bool,                                 // delete / send / pay
+  "steps":        [{"say": str, "target": Target | null, "irreversible": bool}],  // ≥ 2 → guide mode
+  "kind":         "point" | "info"                      // optional; see below
+}
+```
+How Electron reacts:
+| Answer | Cursor |
+|---|---|
+| `steps` has 2 or more items | guide mode, starting at step 1 |
+| `target` resolves (element exists, or a point) | flies there, rings it, speaks `say` |
+| `target: null` and `kind: "info"` | speaks `say` in place (a plain answer, nothing to click) |
+| `target: null` otherwise | "can't find it": shake plus grey bubble with `say` |
+
+An `element_id` that isn't in the snapshot counts as not found, so validate on the server first.
+
+**Guide re-targeting.** For steps 2…n (and every step of a saved guide being re-run), Electron takes a fresh snapshot and sends the original `question`, `turns: []`, and `guide: {steps, index}`. Answer with `target` (and `irreversible`) for `steps[index]` on the **new** screen. `say` and `steps` are ignored in that reply.
+
+### `WS /v1/transcribe?token=…`
+```
+client → {"type": "start", "language": "en-GB"}       text frame, first
+client → <binary>                                      PCM16 LE, 16 kHz, mono; ~100 ms = 3200 bytes per frame
+client → {"type": "stop"}                              text frame, talk key released
+server → {"partial": "how do I exp"}                   any number; the FULL text so far, not a delta
+server → {"final": "How do I export this?"}           exactly one, after stop
+server → {"error": {"code": str, "message": str}}      instead of final
+```
+Electron closes the socket after `final` or `error`. Audio may start arriving within a few ms of `start`. An empty `final` ("") shows "I didn't catch that".
+
+### `GET /health`
+`{"ok": true, "version": str}`. Not called by Electron yet.
+
+---
+
+## 3. Testing the Python side against Electron
+
+- `npm run dev` with `CUE_SERVER_URL` set (or a server on `:8000`) uses the real pipeline. Until the sidecar exists, **Ctrl+Shift+Space** toggles talking. Without a sidecar, snapshots are `null`.
+- `CUE_USER_DATA=<folder>` keeps a test run away from your real settings and history.
+- `CUE_SIDECAR_CMD=path\to\fake.py` swaps in any sidecar that speaks section 1.
