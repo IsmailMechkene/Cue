@@ -16,7 +16,7 @@ export function MessageBubble({ message, showAction = true }: { message: Message
       <div className="message__body">
         <div className="message__bubble">{message.text}</div>
         {showAction && message.action && (
-          <button type="button" className="message__action">
+          <button type="button" className="message__action" onClick={() => window.cue?.chat.replay()}>
             <Icon d={ICON_PATHS.replay} size={12} />
             {message.action}
           </button>

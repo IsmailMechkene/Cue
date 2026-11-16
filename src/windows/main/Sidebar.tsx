@@ -1,17 +1,18 @@
-import type { PageId } from '../../types';
+import type { ChatSummary, PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
-import { RECENT_CHATS } from '../../data/chat';
 import { CueLogo, Icon } from '../../components/icons';
 import { StatusDot } from '../../components/ui';
 
 interface Props {
   page: PageId;
+  chats: ChatSummary[];
   activeChat: string;
+  paused: boolean;
   onNavigate: (page: PageId) => void;
   onOpenChat: (id: string) => void;
 }
 
-export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
+export function Sidebar({ page, chats, activeChat, paused, onNavigate, onOpenChat }: Props) {
   return (
     <aside className="sidebar drag">
       <div className="sidebar__brand">
@@ -32,13 +33,14 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
         </button>
       ))}
 
-      <span className="section-label sidebar__label">Recent chats</span>
+      {chats.length > 0 && <span className="section-label sidebar__label">Recent chats</span>}
       <div className="sidebar__chats">
-        {RECENT_CHATS.map((chat) => (
+        {chats.map((chat) => (
           <button
             key={chat.id}
             type="button"
             className={`chat-link ${page === 'chat' && activeChat === chat.id ? 'chat-link--active' : ''}`}
+            title={`${chat.title} · ${chat.app}`}
             onClick={() => onOpenChat(chat.id)}
           >
             <span className="chat-link__title">{chat.title}</span>
@@ -47,8 +49,8 @@ export function Sidebar({ page, activeChat, onNavigate, onOpenChat }: Props) {
       </div>
 
       <div className="sidebar__footer">
-        <StatusDot />
-        <span>Ready</span>
+        <StatusDot paused={paused} />
+        <span>{paused ? 'Paused' : 'Ready'}</span>
       </div>
     </aside>
   );

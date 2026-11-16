@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import type { PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
-import { SAMPLE_MESSAGES } from '../../data/chat';
+import { RECENT_CHATS, SAMPLE_MESSAGES } from '../../data/chat';
 import { useWindowMaximized } from '../../hooks/useWindowMaximized';
+import { useChat } from '../../hooks/useChat';
+import { useHistory } from '../../hooks/useHistory';
+import { usePaused } from '../../hooks/usePaused';
+import { chatMessages, recentChats } from '../../lib/format';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ChatPage } from './pages/chat/ChatPage';
@@ -16,32 +20,55 @@ interface Props {
   standalone?: boolean;
 }
 
-/** Main app window: sidebar navigation + the selected page. UI only. */
+/**
+ * Main app window: sidebar navigation + the selected page.
+ * In Electron everything is live (chat, history, guides, settings). Embedded in the gallery
+ * (no window.cue) it shows the mock data from src/data instead.
+ */
 export function MainWindow({ standalone = false }: Props) {
+  const live = standalone && Boolean(window.cue);
   const [page, setPage] = useState<PageId>('chat');
-  const [activeChat, setActiveChat] = useState('c1');
   const maximized = useWindowMaximized();
+  const chat = useChat();
+  const history = useHistory();
+  const [paused] = usePaused();
   const title = NAV_ITEMS.find((n) => n.id === page)?.label ?? '';
   const frameClass = standalone
     ? `main-window--standalone app-window ${maximized ? 'main-window--maximized' : ''}`
     : 'window-frame';
 
+  const openChat = (id: string) => {
+    window.cue?.chat.open(id);
+    setPage('chat');
+  };
+
   return (
     <div className={`main-window ${frameClass}`}>
       <Sidebar
         page={page}
-        activeChat={activeChat}
+        chats={live ? recentChats(history) : RECENT_CHATS}
+        activeChat={live ? chat.id : RECENT_CHATS[0].id}
+        paused={paused}
         onNavigate={setPage}
-        onOpenChat={(id) => {
-          setActiveChat(id);
-          setPage('chat');
-        }}
+        onOpenChat={openChat}
       />
       <main className="main-window__content">
-        <Header title={title} showChatTools={page === 'chat'} maximized={maximized} decorativeControls={!standalone} />
-        {page === 'chat' && <ChatPage messages={SAMPLE_MESSAGES} />}
-        {page === 'history' && <HistoryPage onOpen={() => setPage('chat')} />}
-        {page === 'guides' && <GuidesPage />}
+        <Header
+          title={title}
+          showChatTools={page === 'chat'}
+          app={live ? chat.app : 'Cutline'}
+          onNewChat={() => window.cue?.chat.newChat()}
+          maximized={maximized}
+          decorativeControls={!standalone}
+        />
+        {page === 'chat' &&
+          (live ? (
+            <ChatPage messages={chatMessages(chat)} thinking={Boolean(chat.pending)} live />
+          ) : (
+            <ChatPage messages={SAMPLE_MESSAGES} />
+          ))}
+        {page === 'history' && <HistoryPage live={live} entries={history} onOpen={openChat} />}
+        {page === 'guides' && <GuidesPage live={live} />}
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>
