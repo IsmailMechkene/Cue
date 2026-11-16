@@ -6,10 +6,11 @@ interface Props {
   guide: SavedGuide;
   open: boolean;
   onToggle: () => void;
+  onRun?: () => void;
 }
 
 /** One saved guide: summary line, expanding to its numbered steps and a Run button. */
-export function GuideRow({ guide, open, onToggle }: Props) {
+export function GuideRow({ guide, open, onToggle, onRun }: Props) {
   return (
     <section className={`guide ${open ? 'guide--open' : ''}`}>
       <button type="button" className="guide__head" aria-expanded={open} onClick={onToggle}>
@@ -28,11 +29,11 @@ export function GuideRow({ guide, open, onToggle }: Props) {
       {open && (
         <div className="guide__body">
           <ol className="guide__steps">
-            {guide.steps.map((step) => (
-              <li key={step}>{step}</li>
+            {guide.steps.map((step, i) => (
+              <li key={i}>{step}</li>
             ))}
           </ol>
-          <button type="button" className="guide__run">
+          <button type="button" className="guide__run" onClick={onRun}>
             <Icon d={ICON_PATHS.play} size={12} />
             Run guide
           </button>
