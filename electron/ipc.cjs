@@ -22,6 +22,8 @@ function broadcast(channel, payload) {
  *   revealPopover: (win: Electron.BrowserWindow | undefined) => void,
  *   pause: { get: () => boolean, set: (v: boolean) => void },
  *   cursor: ReturnType<import('./state.cjs')['createCursorMachine']>,
+ *   pipeline: ReturnType<import('./pipeline.cjs')['createPipeline']>,
+ *   guide: ReturnType<import('./guide.cjs')['createGuide']>,
  * }} ctx
  */
 function registerIpc(ctx) {
@@ -71,6 +73,35 @@ function registerIpc(ctx) {
   // Cursor overlays (src/windows/overlay/CursorOverlay.tsx).
   ipcMain.handle('cursor:get', () => ctx.cursor.get());
   ipcMain.on('overlay:interactive', (e, interactive) => overlay.setInteractive(fromEvent(e), interactive));
+  ipcMain.on('guide:action', (_e, kind) => {
+    if (['next', 'stop', 'confirm'].includes(kind)) ctx.guide.action(kind);
+  });
+
+  // Chat (main window composer, popover ask box). Updates come back on chat:changed.
+  ipcMain.handle('chat:get', () => ctx.pipeline.getChat());
+  ipcMain.on('chat:ask', (_e, question) => {
+    if (typeof question !== 'string' || !question.trim()) return;
+    // Asked from the popover: get it out of the way of the screen Cue is about to read.
+    windows.popover?.hide();
+    ctx.pipeline.ask(question.slice(0, 2000));
+  });
+  ipcMain.on('chat:talk', () => {
+    if (ctx.cursor.get().state === 'listening') ctx.pipeline.talkUp();
+    else ctx.pipeline.talkDown();
+  });
+  ipcMain.on('chat:new', () => ctx.pipeline.newChat());
+  ipcMain.on('chat:open', (_e, chatId) => typeof chatId === 'string' && ctx.pipeline.openChat(chatId));
+  ipcMain.on('chat:replay', () => ctx.pipeline.replay());
+
+  // Saved guides (Guides page).
+  ipcMain.handle('guides:list', () => store.guides.list());
+  ipcMain.on('guides:run', (_e, id) => {
+    if (typeof id !== 'string') return;
+    windows.main?.minimize();
+    ctx.guide.runSaved(id);
+  });
+  ipcMain.on('guides:remove', (_e, id) => typeof id === 'string' && store.guides.remove(id));
+  store.guides.onChange((g) => broadcast('guides:changed', g));
 
   // Taskbar popover (src/windows/popover/Popover.tsx).
   ipcMain.on('app:open-main', ctx.openMain);

@@ -113,6 +113,30 @@ contextBridge.exposeInMainWorld('cue', {
     /** 'next' | 'stop' | 'confirm', from the guide bubble and the confirm banner. */
     action: (kind) => ipcRenderer.send('guide:action', kind),
   },
+  chat: {
+    get: () => ipcRenderer.invoke('chat:get'),
+    onChange: (callback) => subscribe('chat:changed', callback),
+    /** Typed question; the answer arrives through onChange and on screen. */
+    ask: (question) => ipcRenderer.send('chat:ask', question),
+    /** Mic button: starts talking, or stops and sends if already listening. */
+    talk: () => ipcRenderer.send('chat:talk'),
+    newChat: () => ipcRenderer.send('chat:new'),
+    open: (chatId) => ipcRenderer.send('chat:open', chatId),
+    replay: () => ipcRenderer.send('chat:replay'),
+  },
+  guides: {
+    list: () => ipcRenderer.invoke('guides:list'),
+    onChange: (callback) => subscribe('guides:changed', callback),
+    run: (id) => ipcRenderer.send('guides:run', id),
+    remove: (id) => ipcRenderer.send('guides:remove', id),
+  },
+  // Only used by the hidden audio window (src/windows/audio/AudioWorker.tsx).
+  audio: {
+    onCommand: (callback) => subscribe('audio:command', callback),
+    chunk: (pcm) => ipcRenderer.send('audio:chunk', pcm),
+    level: (level) => ipcRenderer.send('audio:level', level),
+    event: (name, data) => ipcRenderer.send('audio:event', name, data),
+  },
   popover: {
     hide: () => ipcRenderer.send('popover:hide'),
     /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */

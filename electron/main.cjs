@@ -5,6 +5,14 @@ const { registerIpc, broadcast } = require('./ipc.cjs');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
 const { createCursorMachine } = require('./state.cjs');
+const sidecar = require('./sidecar.cjs');
+const audio = require('./audio.cjs');
+const { createPipeline } = require('./pipeline.cjs');
+const { createGuide } = require('./guide.cjs');
+const { setupHotkey } = require('./hotkey.cjs');
+
+// Dev/test override so a run can't touch your real settings and history.
+if (process.env.CUE_USER_DATA && !app.isPackaged) app.setPath('userData', process.env.CUE_USER_DATA);
 
 const routeArg = process.argv.find((a) => a.startsWith('--route='));
 const route = routeArg ? routeArg.split('=')[1] : 'main';
@@ -179,8 +187,9 @@ const pause = {
   set(value) {
     if (paused === value) return;
     paused = value;
-    if (paused) cursor.reset();
+    if (paused) pipeline.cancel();
     overlay.setVisible(!paused);
+    hotkey?.setPaused(paused);
     broadcast('app:paused', paused);
   },
 };
@@ -192,6 +201,18 @@ const cursor = createCursorMachine((snap) => {
   overlay.setState(snap);
   broadcast('cursor:state', snap);
 });
+
+// Every process of this app, so the sidecar snapshots the app *behind* Cue's own windows.
+const cuePids = () => [...new Set([process.pid, ...app.getAppMetrics().map((m) => m.pid)])];
+
+const pipeline = createPipeline({ cursor, isPaused: () => paused, cuePids });
+const guide = createGuide({ cursor, pipeline });
+/** @type {ReturnType<typeof setupHotkey> | undefined} */
+let hotkey;
+
+pipeline.on('chat', (chat) => broadcast('chat:changed', chat));
+// Mic level only matters to the overlays (Listening waveform).
+pipeline.on('level', (level) => overlay.send('cursor:level', level));
 
 // ---------------------------------------------------------------- settings side effects
 
@@ -223,7 +244,18 @@ registerIpc({
   revealPopover,
   pause,
   cursor,
+  pipeline,
+  guide,
 });
+
+// One Cue at a time: two would fight over the talk key and draw two cursors.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (trayMode) openMain();
+  });
+}
 
 app.whenReady().then(() => {
   app.setAppUserModelId('app.cue');
@@ -235,12 +267,12 @@ app.whenReady().then(() => {
     // Normal launch: main window in the taskbar; the tray icon appears once it's minimised.
     trayMode = true;
     getPopover();
-    overlay.createOverlays();
+    startCore();
     if (startHidden) sendToTray();
     else getMainWindow();
   } else if (route === 'overlay') {
-    // dev:overlay runs the real per-display overlays (pointer follow included).
-    overlay.createOverlays();
+    // dev:overlay runs the whole cursor (overlays, audio, sidecar, pipeline) without the window.
+    startCore();
   } else {
     // dev:<route> scripts open a single surface on its own.
     createWindow(route);
@@ -251,8 +283,18 @@ app.whenReady().then(() => {
   });
 });
 
+/** Overlays, the hidden audio window, the sidecar and the talk key. */
+function startCore() {
+  overlay.createOverlays();
+  audio.createAudio();
+  sidecar.start();
+  hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused });
+}
+
 app.on('before-quit', () => {
   isQuitting = true;
+  hotkey?.dispose();
+  sidecar.stop();
   store.flush();
 });
 
