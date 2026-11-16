@@ -12,7 +12,8 @@
     "dev:onboarding": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=onboarding\"",
     "dev:overlay": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=overlay\"",
     "build": "tsc --noEmit && vite build",
-    "start": "electron ."
+    "start": "electron .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.0",
@@ -28,6 +29,7 @@
     "electron": "^45.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
+    "vitest": "^3.2.4",
     "wait-on": "^9.5.1"
   }
 }

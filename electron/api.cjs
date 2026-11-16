@@ -6,6 +6,7 @@
 // The server URL is CUE_SERVER_URL, or http://127.0.0.1:8000 in dev. Nothing here logs bodies.
 const { app } = require('electron');
 const store = require('./store.cjs');
+const { readSse } = require('./sse.cjs');
 
 const DEV_URL = 'http://127.0.0.1:8000';
 // Set when there is a deployed server. Until then a packaged build needs CUE_SERVER_URL.
@@ -88,37 +89,6 @@ async function authed(path, init = {}, retried = false) {
 }
 
 // ---------------------------------------------------------------- ask
-
-/**
- * Parses a text/event-stream body into {event, data} objects.
- * @param {ReadableStream<Uint8Array>} body
- */
-async function* readSse(body) {
-  const decoder = new TextDecoder();
-  let buffer = '';
-  for await (const chunk of body) {
-    buffer += decoder.decode(chunk, { stream: true }).replace(/\r\n/g, '\n');
-    let end;
-    while ((end = buffer.indexOf('\n\n')) >= 0) {
-      const block = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      let event = 'message';
-      const data = [];
-      for (const line of block.split('\n')) {
-        if (line.startsWith('event:')) event = line.slice(6).trim();
-        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
-      }
-      if (!data.length) continue;
-      let parsed;
-      try {
-        parsed = JSON.parse(data.join('\n'));
-      } catch {
-        parsed = data.join('\n');
-      }
-      yield { event, data: parsed };
-    }
-  }
-}
 
 /**
  * Asks where to click. Streams the spoken text as it's generated, resolves with the Answer.
