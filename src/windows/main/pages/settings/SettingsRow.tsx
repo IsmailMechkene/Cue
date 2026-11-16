@@ -30,19 +30,41 @@ export function SettingsRow({ label, sub, children }: RowProps) {
   );
 }
 
-/** Value with a chevron, standing in for a dropdown (opens nothing yet). */
-export function SettingsSelect({ value }: { value: string }) {
+interface SelectProps<T extends string> {
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+  label: string;
+}
+
+/** Value with a chevron; a native <select> sits on top so the OS draws the list. */
+export function SettingsSelect<T extends string>({ value, options, onChange, label }: SelectProps<T>) {
+  const current = options.find((o) => o.value === value)?.label ?? options[0]?.label ?? '';
   return (
-    <button type="button" className="settings-value settings-select">
-      {value}
+    <span className="settings-value settings-select">
+      {current}
       <Icon d={ICON_PATHS.chevronDown} size={12} />
-    </button>
+      <select className="settings-select__native" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }
 
-export function SettingsButton({ children, danger = false }: { children: ReactNode; danger?: boolean }) {
+interface ButtonProps {
+  children: ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export function SettingsButton({ children, danger = false, disabled, onClick }: ButtonProps) {
   return (
-    <button type="button" className={`settings-button ${danger ? 'settings-button--danger' : ''}`}>
+    <button type="button" className={`settings-button ${danger ? 'settings-button--danger' : ''}`} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );

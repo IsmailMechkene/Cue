@@ -20,6 +20,7 @@
 
 .settings-value { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink2); }
 .settings-select {
+  position: relative;
   height: 28px;
   margin-right: -8px;
   padding: 0 8px;
@@ -27,7 +28,16 @@
   border-radius: 7px;
   background: transparent;
 }
-.settings-select:hover { background: var(--fill); color: var(--ink); }
+.settings-select:hover,
+.settings-select:focus-within { background: var(--fill); color: var(--ink); }
+.settings-select__native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+}
 
 .settings-button {
   height: 28px;
@@ -39,5 +49,6 @@
   font-size: 13px;
   font-weight: 500;
 }
-.settings-button:hover { background: var(--fill); }
+.settings-button:hover:not(:disabled) { background: var(--fill); }
+.settings-button:disabled { opacity: 0.5; }
 .settings-button--danger { color: var(--danger); }

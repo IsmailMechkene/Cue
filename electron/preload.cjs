@@ -52,6 +52,13 @@ ipcRenderer.on('window:will-hide', (_event, origin) => {
   exitTimer = setTimeout(done, EXIT_MS + 60);
 });
 
+/** Subscribes to a main → renderer channel; returns the unsubscribe function. */
+function subscribe(channel, callback) {
+  const listener = (_event, payload) => callback(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 contextBridge.exposeInMainWorld('cue', {
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
@@ -67,6 +74,21 @@ contextBridge.exposeInMainWorld('cue', {
   app: {
     /** Shows (or creates) the main window and hides the popover. */
     openMain: () => ipcRenderer.send('app:open-main'),
+    getVersion: () => ipcRenderer.invoke('app:version'),
+    getPaused: () => ipcRenderer.invoke('app:get-paused'),
+    setPaused: (paused) => ipcRenderer.send('app:set-paused', paused),
+    onPausedChange: (callback) => subscribe('app:paused', callback),
+  },
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    /** Merges a partial update; resolves with the full, validated settings. */
+    set: (patch) => ipcRenderer.invoke('settings:set', patch),
+    onChange: (callback) => subscribe('settings:changed', callback),
+  },
+  history: {
+    list: () => ipcRenderer.invoke('history:list'),
+    clear: () => ipcRenderer.send('history:clear'),
+    onChange: (callback) => subscribe('history:changed', callback),
   },
   theme: {
     /** 'system' | 'light' | 'dark', shared by every window (nativeTheme.themeSource). */
