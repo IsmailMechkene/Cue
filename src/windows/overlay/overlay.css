@@ -1,2 +1,57 @@
-.cursor-overlay { position: fixed; inset: 0; pointer-events: none; }
-.cursor-overlay__anchor { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* Full-screen, transparent, click-through host for Cue's cursor (one per display). */
+.cursor-overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+
+/* Positioned with transform (computed in CursorOverlay); top-left is the triangle's box. */
+.cursor-overlay__cue,
+.cursor-overlay__ring { position: absolute; left: 0; top: 0; will-change: transform; }
+
+/* Flying to a target: the move itself is the animation. Following the pointer stays instant. */
+.cursor-overlay__cue--flying { transition: transform calc(520ms / var(--speed)) cubic-bezier(.5, 0, .2, 1); }
+.cursor-overlay__ring { animation: cueFadeIn calc(240ms / var(--speed)) ease-out calc(380ms / var(--speed)) backwards; }
+
+/* Reduce motion: no flight, Cue fades in at the target. */
+.cursor-overlay--reduced .cursor-overlay__cue--flying { transition: none; animation: cueFadeIn 200ms ease-out; }
+.cursor-overlay--reduced .cursor-overlay__ring { animation: cueFadeIn 200ms ease-out; }
+.cursor-overlay--reduced .anim-drift,
+.cursor-overlay--reduced .anim-pulse { animation: none; }
+
+.cursor-overlay__shake { animation: cueShakeOnce calc(420ms / var(--speed)) ease-in-out; }
+
+/* Caption bubble under the triangle. Same look as .cue-bubble, but wraps long answers. */
+.cursor-overlay__bubble {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border-top-left-radius: 4px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+  animation: cueFadeIn calc(160ms / var(--speed)) ease-out;
+}
+.cursor-overlay__bubble--grey { background: var(--overlay-surface); }
+/* Live transcript while listening: quieter than an answer. */
+.cursor-overlay__bubble--ghost { background: var(--overlay-surface); color: var(--overlay-ink2); font-weight: 400; }
+
+.cursor-overlay__chip {
+  position: absolute;
+  left: 22px;
+  top: 20px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  background: var(--overlay-surface);
+  color: var(--overlay-ink2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Guide bubble / confirm banner: the one part of the overlay that takes clicks. */
+.cursor-overlay__interactive { position: absolute; left: 22px; top: 22px; pointer-events: auto; }

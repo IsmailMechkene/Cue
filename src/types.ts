@@ -64,3 +64,53 @@ export interface HistoryEntry {
   answer: string;
   app: string;
 }
+
+/** Rectangle in screen DIPs (Electron coordinates), unless a field says otherwise. */
+export interface Rect { x: number; y: number; width: number; height: number; }
+
+/** States of the real cursor (electron/state.cjs). */
+export type CursorState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'pointing' | 'notFound' | 'guide';
+
+/** What the main process broadcasts on `cursor:state`. Only the fields for `state` are set. */
+export interface CursorSnapshot {
+  state: CursorState;
+  /** Increments on every change, so renderers can drop stale messages. */
+  seq: number;
+  /** listening: speech-to-text so far. thinking: the question being answered. */
+  transcript?: string;
+  /** speaking / pointing / notFound / guide: what Cue says (streams in). */
+  caption?: string;
+  /** pointing / guide: the control to point at, in screen DIPs. */
+  target?: Rect;
+  /** thinking: foreground app, for the "Looking at …" chip. */
+  app?: string;
+  /** guide: 0-based step index and step count. */
+  step?: { index: number; total: number };
+  /** guide: the current step deletes, sends or pays, so ConfirmBanner shows first. */
+  irreversible?: boolean;
+}
+
+// ---------------------------------------------------------------- server payloads
+// Mirror server/app/ai/schema.py; that file is the source of truth.
+
+/** Either a UIA element id from the snapshot, or a point in screenshot pixels. */
+export interface AnswerTarget { element_id?: string; x?: number; y?: number; }
+export interface AnswerStep { say: string; target: AnswerTarget | null; irreversible?: boolean; }
+export interface Answer {
+  say: string;
+  target: AnswerTarget | null;
+  irreversible: boolean;
+  steps: AnswerStep[];
+}
+
+/** One past exchange sent with follow-up questions. */
+export interface Turn { question: string; answer: string; }
+
+/** A chat in the main window: a run of turns about one app. */
+export interface ChatThread {
+  id: string;
+  title: string;
+  app: string;
+  updatedAt: number;
+  turns: Turn[];
+}

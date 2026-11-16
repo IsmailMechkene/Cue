@@ -95,6 +95,24 @@ contextBridge.exposeInMainWorld('cue', {
     get: () => ipcRenderer.invoke('theme:get'),
     set: (source) => ipcRenderer.send('theme:set', source),
   },
+  cursor: {
+    /** Current CursorSnapshot (electron/state.cjs). */
+    get: () => ipcRenderer.invoke('cursor:get'),
+    onState: (callback) => subscribe('cursor:state', callback),
+    /** Mic level 0..1 while listening, ~30 Hz. */
+    onLevel: (callback) => subscribe('cursor:level', callback),
+  },
+  overlay: {
+    onInit: (callback) => subscribe('overlay:init', callback),
+    /** Pointer position in this overlay's local DIPs, or null when it's on another display. */
+    onPointer: (callback) => subscribe('overlay:pointer', callback),
+    /** Lets the overlay take clicks while the pointer is over a guide bubble. */
+    setInteractive: (interactive) => ipcRenderer.send('overlay:interactive', Boolean(interactive)),
+  },
+  guide: {
+    /** 'next' | 'stop' | 'confirm', from the guide bubble and the confirm banner. */
+    action: (kind) => ipcRenderer.send('guide:action', kind),
+  },
   popover: {
     hide: () => ipcRenderer.send('popover:hide'),
     /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */

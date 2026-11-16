@@ -5,10 +5,13 @@ interface Props {
   title: string;
   detail: string;
   actionLabel?: string;
+  onAction?: () => void;
+  /** Shows a secondary Stop button when set. */
+  onCancel?: () => void;
 }
 
 /** Shown before a step that can't be undone. Cue waits until the user continues. */
-export function ConfirmBanner({ title, detail, actionLabel = 'Continue' }: Props) {
+export function ConfirmBanner({ title, detail, actionLabel = 'Continue', onAction, onCancel }: Props) {
   return (
     <div role="alert" className="confirm-banner">
       <WarningIcon />
@@ -16,7 +19,12 @@ export function ConfirmBanner({ title, detail, actionLabel = 'Continue' }: Props
         <span className="confirm-banner__title">{title}</span>
         <span className="confirm-banner__detail">{detail}</span>
       </span>
-      <button type="button" className="confirm-banner__action">
+      {onCancel && (
+        <button type="button" className="confirm-banner__cancel" onClick={onCancel}>
+          Stop
+        </button>
+      )}
+      <button type="button" className="confirm-banner__action" onClick={onAction}>
         {actionLabel}
       </button>
     </div>

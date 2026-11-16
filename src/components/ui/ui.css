@@ -142,3 +142,8 @@
 .waveform span:nth-child(3) { animation-delay: calc(0.24s / var(--speed)); }
 .waveform span:nth-child(4) { animation-delay: calc(0.36s / var(--speed)); }
 .waveform span:nth-child(5) { animation-delay: calc(0.48s / var(--speed)); }
+/* Live mic level: each bar scales with --level (0..1), the middle bars most. */
+.waveform--live span { animation: none; transform: scaleY(calc(0.25 + var(--level) * var(--bar, 0.75))); transition: transform 80ms linear; }
+.waveform--live span:nth-child(1),
+.waveform--live span:nth-child(5) { --bar: 0.45; }
+.waveform--live span:nth-child(3) { --bar: 1; }
