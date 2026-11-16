@@ -41,3 +41,7 @@
 }
 
 .try-it__keys { height: 64px; display: flex; align-items: center; gap: 14px; }
+
+/* Why the mic check failed, under the Microphone row */
+.permission-problem { margin: -2px 0 0; padding: 0 4px; font-size: 11px; line-height: 1.4; color: var(--danger); text-wrap: pretty; }
+.permission-problem__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

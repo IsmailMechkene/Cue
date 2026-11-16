@@ -1,8 +1,9 @@
 // Every ipcMain handler lives here. The renderer reaches them only through preload.cjs.
 // main.cjs passes in the window-level actions it owns (tray switching, showing windows).
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
+const audio = require('./audio.cjs');
 
 /** Sends to every open window. */
 function broadcast(channel, payload) {
@@ -24,6 +25,7 @@ function broadcast(channel, payload) {
  *   cursor: ReturnType<import('./state.cjs')['createCursorMachine']>,
  *   pipeline: ReturnType<import('./pipeline.cjs')['createPipeline']>,
  *   guide: ReturnType<import('./guide.cjs')['createGuide']>,
+ *   finishOnboarding: () => void,
  * }} ctx
  */
 function registerIpc(ctx) {
@@ -102,6 +104,12 @@ function registerIpc(ctx) {
   });
   ipcMain.on('guides:remove', (_e, id) => typeof id === 'string' && store.guides.remove(id));
   store.guides.onChange((g) => broadcast('guides:changed', g));
+
+  // Onboarding (src/windows/onboarding). Screen access needs no Windows permission for a
+  // desktop app, so only the mic is tested; the screen row records consent.
+  ipcMain.handle('onboarding:test-mic', () => audio.testMic());
+  ipcMain.on('onboarding:open-mic-settings', () => shell.openExternal('ms-settings:privacy-microphone'));
+  ipcMain.on('onboarding:done', () => ctx.finishOnboarding());
 
   // Taskbar popover (src/windows/popover/Popover.tsx).
   ipcMain.on('app:open-main', ctx.openMain);

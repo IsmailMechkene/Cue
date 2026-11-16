@@ -71,6 +71,11 @@ interface CueBridge {
     level: (level: number) => void;
     event: (name: 'ready' | 'mic-error' | 'mic-stopped' | 'speech-end', data?: unknown) => void;
   };
+  onboarding: {
+    testMic: () => Promise<{ ok: true } | { ok: false; code: 'denied' | 'no-device' | 'failed' | 'timeout' }>;
+    openMicSettings: () => void;
+    done: () => void;
+  };
   popover: {
     hide: () => void;
     onOpening: (callback: () => void) => () => void;

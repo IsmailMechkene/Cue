@@ -66,8 +66,34 @@ ipcMain.on('audio:event', (e, name, data) => {
   events.emit(name, data);
 });
 
+/**
+ * Opens the mic briefly to prove it works (onboarding). Resolves {ok: true} on the first
+ * audio chunk, or {ok: false, code} on 'denied' / 'no-device' / 'failed' / 'timeout'.
+ * Not used while a question is being recorded.
+ */
+function testMic(timeoutMs = 4000) {
+  return new Promise((resolve) => {
+    const done = (result) => {
+      clearTimeout(timer);
+      offChunk();
+      offErr();
+      send({ type: 'mic-stop' });
+      resolve(result);
+    };
+    const onChunk = () => done({ ok: true });
+    const onErr = (err) => done({ ok: false, code: err?.code ?? 'failed' });
+    events.on('chunk', onChunk);
+    events.on('mic-error', onErr);
+    const offChunk = () => events.off('chunk', onChunk);
+    const offErr = () => events.off('mic-error', onErr);
+    const timer = setTimeout(() => done({ ok: false, code: 'timeout' }), timeoutMs);
+    send({ type: 'mic-start' });
+  });
+}
+
 module.exports = {
   createAudio,
+  testMic,
   startMic: () => send({ type: 'mic-start' }),
   stopMic: () => send({ type: 'mic-stop' }),
   /** Speaks with the voice, speed and language from Settings. */

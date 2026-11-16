@@ -246,7 +246,28 @@ registerIpc({
   cursor,
   pipeline,
   guide,
+  finishOnboarding,
 });
+
+// ---------------------------------------------------------------- first run
+
+function showOnboarding() {
+  const win = createWindow('onboarding');
+  // Closing it with ✕ counts as done too: Cue shouldn't nag on every launch.
+  win.on('closed', () => {
+    if (!isQuitting && !win.__finished) finishOnboarding();
+  });
+}
+
+function finishOnboarding() {
+  if (!store.state.get('firstRunDone')) store.state.set('firstRunDone', true);
+  const win = windows.onboarding;
+  if (win && !win.isDestroyed()) {
+    win.__finished = true;
+    win.destroy();
+  }
+  if (trayMode) openMain();
+}
 
 // One Cue at a time: two would fight over the talk key and draw two cursors.
 if (!app.requestSingleInstanceLock()) {
@@ -268,7 +289,8 @@ app.whenReady().then(() => {
     trayMode = true;
     getPopover();
     startCore();
-    if (startHidden) sendToTray();
+    if (!store.state.get('firstRunDone')) showOnboarding();
+    else if (startHidden) sendToTray();
     else getMainWindow();
   } else if (route === 'overlay') {
     // dev:overlay runs the whole cursor (overlays, audio, sidecar, pipeline) without the window.
