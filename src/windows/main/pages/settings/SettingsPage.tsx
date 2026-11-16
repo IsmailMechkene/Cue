@@ -5,8 +5,10 @@ import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import { useSettings } from '../../../../hooks/useSettings';
 import { useHistory } from '../../../../hooks/useHistory';
 import { useVoices } from '../../../../hooks/useVoices';
+import { useUpdates } from '../../../../hooks/useUpdates';
+import { shortTime } from '../../../../lib/format';
 import { CURSOR_POSITIONS, LANGUAGES, TALK_KEY_LABELS } from '../../../../constants/settings';
-import type { Settings, TalkKey } from '../../../../types';
+import type { Settings, TalkKey, UpdateStatus } from '../../../../types';
 import './settings.css';
 
 // Segmented controls show labels; the store keeps lower-case values.
@@ -18,6 +20,23 @@ function labelOf<T extends Record<string, string>>(map: T, value: string) {
   return (Object.keys(map) as (keyof T & string)[]).find((k) => map[k] === value) ?? (Object.keys(map)[0] as keyof T & string);
 }
 
+function updateText(u: UpdateStatus) {
+  switch (u.state) {
+    case 'checking':
+      return 'Checking…';
+    case 'downloading':
+      return `Downloading ${u.version ?? 'update'}${u.percent ? ` (${u.percent}%)` : ''}`;
+    case 'ready':
+      return `Version ${u.version} is ready`;
+    case 'error':
+      return 'Couldn’t check for updates';
+    case 'none':
+      return u.checkedAt ? `Up to date · checked ${shortTime(u.checkedAt)}` : 'Up to date';
+    default:
+      return undefined;
+  }
+}
+
 const TALK_KEYS = (Object.keys(TALK_KEY_LABELS) as TalkKey[]).map((value) => ({ value, label: TALK_KEY_LABELS[value] }));
 
 /** Settings form, backed by userData/settings.json through the main process. */
@@ -27,6 +46,7 @@ export function SettingsPage() {
   const history = useHistory();
   const voices = useVoices();
   const [version, setVersion] = useState('');
+  const updates = useUpdates();
 
   useEffect(() => {
     window.cue?.app.getVersion().then(setVersion);
@@ -126,6 +146,17 @@ export function SettingsPage() {
         <SettingsRow label="Version">
           <span className="settings-value">{version || '–'}</span>
         </SettingsRow>
+        {updates.state !== 'unsupported' && (
+          <SettingsRow label="Updates" sub={updateText(updates)}>
+            {updates.state === 'ready' ? (
+              <SettingsButton onClick={() => window.cue?.updates.install()}>Restart to update</SettingsButton>
+            ) : (
+              <SettingsButton disabled={updates.state === 'checking' || updates.state === 'downloading'} onClick={() => window.cue?.updates.check()}>
+                Check now
+              </SettingsButton>
+            )}
+          </SettingsRow>
+        )}
       </SettingsGroup>
     </div>
   );

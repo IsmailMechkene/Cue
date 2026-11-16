@@ -10,6 +10,7 @@ const audio = require('./audio.cjs');
 const { createPipeline } = require('./pipeline.cjs');
 const { createGuide } = require('./guide.cjs');
 const { setupHotkey } = require('./hotkey.cjs');
+const updater = require('./updater.cjs');
 
 // Dev/test override so a run can't touch your real settings and history.
 if (process.env.CUE_USER_DATA && !app.isPackaged) app.setPath('userData', process.env.CUE_USER_DATA);
@@ -311,6 +312,7 @@ function startCore() {
   audio.createAudio();
   sidecar.start();
   hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused });
+  updater.setupUpdater((status) => broadcast('updates:changed', status));
 }
 
 app.on('before-quit', () => {

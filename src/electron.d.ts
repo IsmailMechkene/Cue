@@ -15,6 +15,12 @@ interface CueBridge {
     setPaused: (paused: boolean) => void;
     onPausedChange: (callback: (paused: boolean) => void) => () => void;
   };
+  updates: {
+    status: () => Promise<import('./types').UpdateStatus>;
+    onChange: (callback: (status: import('./types').UpdateStatus) => void) => () => void;
+    check: () => void;
+    install: () => void;
+  };
   settings: {
     get: () => Promise<import('./types').Settings>;
     set: (patch: Partial<import('./types').Settings>) => Promise<import('./types').Settings>;
