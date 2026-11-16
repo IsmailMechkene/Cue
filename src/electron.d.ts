@@ -29,6 +29,19 @@ interface CueBridge {
     get: () => Promise<CueThemeSource>;
     set: (source: CueThemeSource) => void;
   };
+  cursor: {
+    get: () => Promise<import('./types').CursorSnapshot>;
+    onState: (callback: (snap: import('./types').CursorSnapshot) => void) => () => void;
+    onLevel: (callback: (level: number) => void) => () => void;
+  };
+  overlay: {
+    onInit: (callback: (info: { displayId: number; bounds: import('./types').Rect }) => void) => () => void;
+    onPointer: (callback: (point: { x: number; y: number } | null) => void) => () => void;
+    setInteractive: (interactive: boolean) => void;
+  };
+  guide: {
+    action: (kind: 'next' | 'stop' | 'confirm') => void;
+  };
   popover: {
     hide: () => void;
     onOpening: (callback: () => void) => () => void;

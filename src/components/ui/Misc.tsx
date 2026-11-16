@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import './ui.css';
 
 export function Kbd({ children, variant }: { children: ReactNode; variant?: 'plain' | 'large' }) {
@@ -18,10 +18,18 @@ export function TargetRing() {
   return <div className="target-ring" aria-hidden="true" />;
 }
 
-/** Live voice level, shown while the talk key is held. */
-export function Waveform() {
+/**
+ * Voice level, shown while the talk key is held. Without `level` the bars loop (demos);
+ * with a live 0..1 mic level they follow it.
+ */
+export function Waveform({ level }: { level?: number }) {
+  const live = level !== undefined;
   return (
-    <div className="waveform" aria-hidden="true">
+    <div
+      className={`waveform ${live ? 'waveform--live' : ''}`}
+      aria-hidden="true"
+      style={live ? ({ '--level': Math.min(1, Math.max(0, level)) } as CSSProperties) : undefined}
+    >
       <span />
       <span />
       <span />

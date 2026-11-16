@@ -2,6 +2,7 @@
 // main.cjs passes in the window-level actions it owns (tray switching, showing windows).
 const { app, BrowserWindow, ipcMain } = require('electron');
 const store = require('./store.cjs');
+const overlay = require('./overlay.cjs');
 
 /** Sends to every open window. */
 function broadcast(channel, payload) {
@@ -20,6 +21,7 @@ function broadcast(channel, payload) {
  *   openMain: () => void,
  *   revealPopover: (win: Electron.BrowserWindow | undefined) => void,
  *   pause: { get: () => boolean, set: (v: boolean) => void },
+ *   cursor: ReturnType<import('./state.cjs')['createCursorMachine']>,
  * }} ctx
  */
 function registerIpc(ctx) {
@@ -65,6 +67,10 @@ function registerIpc(ctx) {
   // Pause (popover footer, tray menu). The flag itself lives in main.cjs.
   ipcMain.handle('app:get-paused', () => ctx.pause.get());
   ipcMain.on('app:set-paused', (_e, paused) => ctx.pause.set(Boolean(paused)));
+
+  // Cursor overlays (src/windows/overlay/CursorOverlay.tsx).
+  ipcMain.handle('cursor:get', () => ctx.cursor.get());
+  ipcMain.on('overlay:interactive', (e, interactive) => overlay.setInteractive(fromEvent(e), interactive));
 
   // Taskbar popover (src/windows/popover/Popover.tsx).
   ipcMain.on('app:open-main', ctx.openMain);

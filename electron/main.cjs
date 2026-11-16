@@ -1,14 +1,13 @@
-const path = require('node:path');
 const { app, BrowserWindow, nativeTheme } = require('electron');
-const { windowPresets } = require('./windows.cjs');
+const { buildWindow } = require('./windows.cjs');
 const { createTray, revealPopover } = require('./tray.cjs');
 const { registerIpc, broadcast } = require('./ipc.cjs');
 const store = require('./store.cjs');
+const overlay = require('./overlay.cjs');
+const { createCursorMachine } = require('./state.cjs');
 
-const isDev = process.argv.includes('--dev');
 const routeArg = process.argv.find((a) => a.startsWith('--route='));
 const route = routeArg ? routeArg.split('=')[1] : 'main';
-const APP_ICON = path.join(__dirname, '..', 'assets', 'icons', 'icon.ico');
 // Passed by the Windows login item: start in the tray instead of opening the window.
 const HIDDEN_FLAG = '--hidden';
 const startHidden = process.argv.includes(HIDDEN_FLAG);
@@ -20,29 +19,9 @@ let tray;
 let trayMode = false;
 let isQuitting = false;
 
-function loadRoute(win, name) {
-  if (isDev) win.loadURL(`http://localhost:5173/#/${name}`);
-  else win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: `/${name}` });
-}
-
 function createWindow(name, { showWhenReady = true } = {}) {
-  const preset = windowPresets()[name] ?? windowPresets().main;
-  const win = new BrowserWindow({
-    ...preset,
-    show: false,
-    title: 'Cue',
-    icon: APP_ICON,
-    webPreferences: {
-      contextIsolation: true,
-      nodeIntegration: false,
-      preload: path.join(__dirname, 'preload.cjs'),
-      // The popover is hidden most of the time; without this its renderer is throttled
-      // and paints late when shown again.
-      backgroundThrottling: name !== 'popover',
-    },
-  });
+  const win = buildWindow(name);
 
-  if (name === 'overlay') win.setIgnoreMouseEvents(true);
   if (showWhenReady) win.once('ready-to-show', () => win.show());
 
   // Lets the renderer square off its corners while maximised.
@@ -54,7 +33,6 @@ function createWindow(name, { showWhenReady = true } = {}) {
     if (windows[name] === win) windows[name] = undefined;
   });
 
-  loadRoute(win, name);
   return win;
 }
 
@@ -201,9 +179,19 @@ const pause = {
   set(value) {
     if (paused === value) return;
     paused = value;
+    if (paused) cursor.reset();
+    overlay.setVisible(!paused);
     broadcast('app:paused', paused);
   },
 };
+
+// ---------------------------------------------------------------- cursor
+
+// The one cursor state machine. Every window gets each snapshot; overlays draw it.
+const cursor = createCursorMachine((snap) => {
+  overlay.setState(snap);
+  broadcast('cursor:state', snap);
+});
 
 // ---------------------------------------------------------------- settings side effects
 
@@ -234,6 +222,7 @@ registerIpc({
   openMain,
   revealPopover,
   pause,
+  cursor,
 });
 
 app.whenReady().then(() => {
@@ -246,8 +235,12 @@ app.whenReady().then(() => {
     // Normal launch: main window in the taskbar; the tray icon appears once it's minimised.
     trayMode = true;
     getPopover();
+    overlay.createOverlays();
     if (startHidden) sendToTray();
     else getMainWindow();
+  } else if (route === 'overlay') {
+    // dev:overlay runs the real per-display overlays (pointer follow included).
+    overlay.createOverlays();
   } else {
     // dev:<route> scripts open a single surface on its own.
     createWindow(route);
