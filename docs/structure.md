@@ -2,10 +2,25 @@
 
 ```
 electron/
-  main.cjs          app entry; default launch = main window + hidden popover; sendToTray()/removeTray() switch between taskbar and tray (– button/✕ → tray, openMain → taskbar via showWhenPainted); --route=X opens one surface; IPC handlers
-  windows.cjs       per-route BrowserWindow presets (size, frame, transparency, theme-matched bg)
-  tray.cjs          createTray: click toggles popover, right-click menu; flicker-free showPopover + positionNearTray
-  preload.cjs       re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes (win-enter / win-exit / win-to-tray, --win-origin); window.cue = { window: {minimize, toggleMaximize, close, onMaximizedChange}, app: {openMain}, theme: {get, set}, popover: {hide, onOpening, ready} }
+  main.cjs          app entry: single-instance lock, first run (onboarding), main window + tray switching (sendToTray/removeTray/showWhenPainted), Pause flag, settings side effects (theme, login item), startCore() = overlays + audio + sidecar + talk key + updater
+  ipc.cjs           every ipcMain handler (window, theme, settings, history, pause, cursor, chat, guides, onboarding, updates, popover) + broadcast()
+  preload.cjs       window.cue bridge (see src/electron.d.ts) + re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes
+  windows.cjs       per-route BrowserWindow presets and buildWindow(name, overrides): preload, route loading, throttling
+  tray.cjs          createTray: click toggles popover, right-click menu (Open / Pause / Quit); flicker-free showPopover + positionNearTray
+  store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes), guides; debounced atomic writes
+  state.cjs         pure cursor state machine: TRANSITIONS table, to / patch / reset, seq per snapshot
+  pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; chat threads and follow-up context; replay
+  guide.cjs         multi-step guides: show step, re-target later steps, click-to-advance, confirm irreversible, save finished guides, run saved ones
+  hotkey.cjs        sidecar talk_down/talk_up → pipeline; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
+  sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
+  api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
+  audio.cjs         hidden audio window: mic start/stop, PCM chunks + levels, speak with Settings voice, testMic for onboarding, mic permission for that window only
+  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; interactive only over guide bubbles
+  coords.cjs        physical px ⇄ DIP via Electron's screen API (re-exports geometry)
+  geometry.cjs      pure: screenshot point → physical rect, hit test (unit-tested)
+  sse.cjs           pure: text/event-stream parser (unit-tested)
+  updater.cjs       electron-updater from GitHub Releases, packaged builds only
+  constants.cjs     values shared with src/constants/settings.ts (speech rates)
 assets/icons/       icon.png (512), icon.ico (window/app), tray.png + @1.5x/@2x (generated)
 assets/logo/        logo masters: symbol (accent/black/white/small cut), app icon, horizontal + stacked lockups (see docs/logo.md)
 scripts/generate-icons.py  the logo geometry; writes assets/logo symbol + app-icon SVGs and assets/icons (Pillow), prints the paths for brand.ts
@@ -13,13 +28,14 @@ index.html          Vite entry, mounts #root
 vite.config.ts      base './' so dist works over file://; dev server on 5173
 src/
   main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
-  App.tsx           hash router: main | popover | onboarding | overlay | gallery
+  App.tsx           hash router: main | popover | onboarding | overlay | audio | gallery
   electron.d.ts     typings for window.cue (undefined outside Electron)
-  hooks/useWindowMaximized.ts  tracks maximise state from the main process
-  hooks/useAppTheme.ts         Light/Dark/Auto shared by all windows (nativeTheme.themeSource via IPC)
-  types.ts          PageId, NavItem, ChatSummary, Message, HistoryItem/Group, GuideCard, GuideStep
+  hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useGuides, useUpdates, useVoices
+  lib/format.ts     pure view helpers: shortTime, groupHistory, recentChats, chatMessages, guideRows (unit-tested)
+  types.ts          view types (PageId, NavItem, Message, …) + IPC payloads (Settings, HistoryEntry, StoredGuide, CursorSnapshot, Answer, ChatThread, UpdateStatus)
   constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
-  data/             mock content, the only place UI strings for lists live
+  constants/settings.ts  DEFAULT_SETTINGS (mirror of store.cjs), talk key labels, speech rates, languages, cursor positions
+  data/             mock content for the gallery (and the browser fallback)
     navigation.ts   sidebar nav items
     chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
     history.ts      HISTORY groups, RECENT_QUESTIONS (popover)
@@ -44,16 +60,23 @@ src/
       pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
     popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
     guide/          GuideStepBubble (Step n of N + Next/Stop), ConfirmBanner (irreversible-step warning)
-    onboarding/     Onboarding (stepper window), steps/Welcome|Permissions|TryIt
-    overlay/        CursorOverlay (transparent full-screen host for a cursor state)
+    onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
+    overlay/        CursorOverlay (one per display: live cursor beside the pointer or at the target, captions, guide bubble)
+    audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
     sections/       Hero, CursorStates, MainWindow, Popover, Guide, FirstRun, SectionHeading
     mocks/          CutlineMock (hero editor), SheetMock (guide demo), Taskbar
 ```
 
+tests/              Vitest: state machine, geometry, SSE parser, format helpers (`npm test`)
+docs/protocol.md    the sidecar and server contract
+release/            installer output of `npm run dist` (git-ignored)
+
 ## Where to add things
 
 - New screen in the main window: add a `PageId` in `types.ts`, an item in `data/navigation.ts`, a page under `windows/main/pages/`, and a case in `MainWindow.tsx`.
 - New Electron window: add a preset in `electron/windows.cjs`, a route in `App.tsx`, a folder under `src/windows/`, and a `dev:<name>` script.
-- New cursor state: add a component in `components/cursor/states/` and an entry in `cursorStates.ts`. The gallery picks it up automatically.
+- New cursor state: add it to `CursorState` in `types.ts` and to `TRANSITIONS` in `electron/state.cjs`, render it in `windows/overlay/CursorOverlay.tsx`, and add a gallery demo in `components/cursor/states/` + `cursorStates.ts`.
+- New setting: add it to `Settings` in `types.ts`, `DEFAULT_SETTINGS` (+ `ENUMS` if it's a choice) in `electron/store.cjs` and in `src/constants/settings.ts`, then a row in `SettingsPage.tsx`.
+- New sidecar method or server field: change `docs/protocol.md` first, then `sidecar.cjs` / `api.cjs` callers.

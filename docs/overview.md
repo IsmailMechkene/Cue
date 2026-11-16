@@ -1,20 +1,25 @@
 # Cue overview
 
 **Start here.** What Cue is, what works today, and where everything lives.
-Last updated: 2026-10-24
+Last updated: 2026-11-16
 
 ## What Cue is
 A Windows desktop app that adds a second cursor, an accent triangle, beside yours. You hold Right Ctrl and ask "how do I…", and Cue points at the control to click and says what to do. It can also walk you through multi-step guides.
 
-Stack: Electron 45 · Vite 8 · React 19 · TypeScript · plain CSS. No backend yet.
+Stack: Electron 45 · Vite 8 · React 19 · TypeScript · plain CSS. The Electron side is complete; the Python sidecar and server are next (contract: `docs/protocol.md`).
 
 ## How it fits together
 ```
-electron/main.cjs ── creates windows, tray, IPC handlers
+electron/main.cjs ── windows, tray, pause, first run; ipc.cjs registers every handler
+   ├─ pipeline.cjs + guide.cjs ── the ask loop, driving state.cjs (cursor state machine)
+   ├─ sidecar.cjs ── stdio JSON lines ─► sidecar/ (Python, local: hotkey, mouse, screen, UIA)
+   ├─ api.cjs ───── HTTPS + WebSocket ─► server/  (Python, cloud: AI, speech-to-text)
+   ├─ overlay.cjs · audio.cjs ── per-display cursor windows · hidden mic/voice window
+   └─ store.cjs ── userData/{settings,state,history,guides}.json
    │  IPC (only through electron/preload.cjs → window.cue)
    ▼
 renderer (src/) ── one Vite bundle; App.tsx reads #/<route> and renders that surface
-   routes: main · popover · onboarding · overlay · gallery (design page, not shipped)
+   routes: main · popover · onboarding · overlay · audio · gallery (design page, not shipped)
 ```
 
 ## Status
@@ -22,33 +27,39 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 
 | Area | State | Where |
 |---|---|---|
-| Main window UI (Chat, History, Guides, Settings) | ✅ UI with mock data | `src/windows/main/` |
+| Main window (Chat, History, Guides, Settings) | ✅ live data; mock only in the gallery | `src/windows/main/` |
 | Frameless window, custom controls, maximise | ✅ working | `WindowControls`, `useWindowMaximized` |
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
-| Tray popover | ✅ UI; Pause is visual only | `src/windows/popover/` |
-| Appearance (Light/Dark/Auto) across windows | ✅ working | `useAppTheme`, `theme:set` IPC |
-| Onboarding | ✅ UI; permissions are fake | `src/windows/onboarding/` |
-| Cursor states (7) | ✅ visual demos | `src/components/cursor/` |
-| Cursor overlay following the pointer | ❌ not started | `src/windows/overlay/` |
-| Guide mode | ✅ UI demo only | `src/windows/guide/` |
-| Settings persistence | ❌ | roadmap Phase 1 |
-| Hotkey, mic, speech-to-text | ❌ | roadmap Phase 3 |
-| Screen capture, UI Automation | ❌ | roadmap Phase 4 |
-| AI targeting | ❌ | roadmap Phase 5 |
-| Text-to-speech, history store, packaging | ❌ | roadmap Phases 6–9 |
+| Tray popover | ✅ working: ask, talk, recents, Pause | `src/windows/popover/` |
+| Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
+| Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
+| Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
+| Cursor overlay | ✅ per display, follows the pointer, draws live state | `electron/overlay.cjs`, `src/windows/overlay/` |
+| Cursor state machine + ask pipeline | ✅ working, tested against fakes | `electron/state.cjs`, `pipeline.cjs` |
+| Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
+| Settings, history, guides persistence | ✅ working | `electron/store.cjs` |
+| Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
+| Talk key | ⏳ waits for the sidecar; Ctrl+Shift+Space fallback | `electron/hotkey.cjs` |
+| Sidecar client (hotkey, capture, UIA, redaction) | ✅ Electron side · ❌ Python `sidecar/` | `electron/sidecar.cjs`, `docs/protocol.md` |
+| Server client (auth, ask, speech-to-text) | ✅ Electron side · ❌ Python `server/` | `electron/api.cjs`, `docs/protocol.md` |
+| Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
+| Unit tests | ✅ Vitest (`npm test`) | `tests/` |
 
 ## Where to look (don't duplicate these)
 - `docs/structure.md`: every file and what it holds, plus where to add new things
 - `docs/screens.md`: what each screen shows
 - `docs/design-system.md`: tokens, type, spacing, motion
 - `docs/roadmap.md`: remaining backend and logic work, decisions, phases
+- `docs/protocol.md`: the exact sidecar and server contract Electron speaks
 - `CLAUDE.md`: commands, conventions, window behaviour rules
 
 ## Run it
-`npm install`, then `npm run dev` (main window) or `npm run dev:gallery` (every surface). `npm run build` typechecks and builds.
+`npm install`, then `npm run dev` (main window) or `npm run dev:gallery` (every surface). `npm run build` typechecks and builds. `npm test` runs the unit tests. `npm run dist` builds the Windows installer into `release/`.
+Dev env vars: `CUE_SERVER_URL` (default `http://127.0.0.1:8000`), `CUE_PYTHON`, `CUE_SIDECAR_CMD`, `CUE_USER_DATA` (see `docs/protocol.md` §3).
 
 ## Things that surprise newcomers
-- All list content is mock data in `src/data/*.ts`. `useState` only drives view state.
+- `src/data/*.ts` is mock data for the gallery only; in Electron everything comes from the main process over `window.cue`.
+- The main process owns all real state (cursor, chat, pause, settings). Renderers only display what they're sent.
 - Windows are transparent and frameless. Re-showing one goes through `showWhenPainted` to avoid flicker, so don't call `win.show()` directly.
 - Cue is in the taskbar **or** the tray, never both, and the popover and main window are never visible together.
 - Plain BEM-ish CSS with tokens from `src/styles/tokens.css`. No hard-coded theme colours.

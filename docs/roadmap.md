@@ -107,25 +107,25 @@ server/
 Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/schema.py` are the source of truth for payload shapes, and `electron/*.cjs` mirrors them in JSDoc.
 
 ## Phase 1: Foundations
-- [ ] `electron/` split into modules: `state.cjs` (cursor state machine), `ipc.cjs`, `store.cjs`
-- [ ] Settings store in `app.getPath('userData')/settings.json`, loaded at start and exposed via preload `cue.settings.get/set/onChange`
-- [ ] Wire the Settings page to the store (replace its `useState`)
-- [ ] Open at login → `app.setLoginItemSettings`
-- [ ] Pause/Resume (popover + tray menu) → one `paused` flag in main; the hotkey is ignored while paused
-- [ ] Shared types for IPC payloads in `src/types.ts`
+- [x] `electron/` split into modules: `state.cjs` (cursor state machine), `ipc.cjs`, `store.cjs`. The ask flow lives in `pipeline.cjs` (+ `guide.cjs`), not `state.cjs`, so the state machine stays pure and unit-tested
+- [x] Settings store in `app.getPath('userData')/settings.json`, loaded at start and exposed via preload `cue.settings.get/set/onChange`
+- [x] Wire the Settings page to the store (replace its `useState`)
+- [x] Open at login → `app.setLoginItemSettings`
+- [x] Pause/Resume (popover + tray menu) → one `paused` flag in main; the hotkey is ignored while paused
+- [x] Shared types for IPC payloads in `src/types.ts`
 
 ## Phase 2: Cursor overlay
-- [ ] One transparent, click-through, always-on-top (`screen-saver` level) overlay per display; handle display add/remove
-- [ ] Follow the real pointer (`screen.getCursorScreenPoint` at ~60 Hz, or hook mouse moves) with the Settings offset/position
-- [ ] DPI: convert between DIP and physical pixels per display (`scaleFactor`). Get this right before any targeting work
-- [ ] Main pushes state over IPC → overlay renders the existing `components/cursor/states`
-- [ ] Fly-to-point animation + `TargetRing` sized to the target rect; Reduce motion → fade
+- [x] One transparent, click-through, always-on-top (`screen-saver` level) overlay per display; handle display add/remove
+- [x] Follow the real pointer (`screen.getCursorScreenPoint` at ~60 Hz, or hook mouse moves) with the Settings offset/position
+- [x] DPI: convert between DIP and physical pixels per display (`scaleFactor`). Get this right before any targeting work
+- [x] Main pushes state over IPC → overlay renders the existing `components/cursor/states`
+- [x] Fly-to-point animation + `TargetRing` sized to the target rect; Reduce motion → fade
 
 ## Phase 3: Voice in
-- [ ] Global hold-to-talk on Right Ctrl (D3); "Tap to start" mode from Settings
-- [ ] Mic capture in a hidden renderer (`getUserMedia` + AudioWorklet); levels drive the Listening waveform
-- [ ] Speech-to-text (D4), streaming partial text into the caption
-- [ ] Typed questions (composer, popover) skip this step and use the same pipeline
+- [ ] Global hold-to-talk on Right Ctrl (D3); "Tap to start" mode from Settings. Electron side done (`hotkey.cjs` pushes `set_hotkey`); needs the sidecar's `hotkey.py`
+- [x] Mic capture in a hidden renderer (`getUserMedia` + AudioWorklet); levels drive the Listening waveform
+- [ ] Speech-to-text (D4), streaming partial text into the caption. Electron side done (`api.openTranscribe`); needs `server/routes/transcribe.py`
+- [x] Typed questions (composer, popover) skip this step and use the same pipeline
 
 ## Phase 4: Seeing the screen
 - [ ] Sidecar `capture.py`: display under the pointer at native resolution, downscaled for the model; keep the scale so coordinates map back. Capture lives in the sidecar so redaction happens before the image leaves it
@@ -137,32 +137,32 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 - [ ] Proxy backend (D6): auth, rate limits, forwards to the model, holds no screenshots
 - [ ] Prompt: question + screenshot + UIA list + recent turns → strict JSON:
       `{ say, target: { elementId | x,y } | null, irreversible, steps? }`
-- [ ] Validate the JSON; `target: null` → Not-found state with a grey bubble
-- [ ] Follow-ups use chat context ("And make it 1080p?")
+- [x] Validate the JSON; `target: null` → Not-found state with a grey bubble. Added optional `kind: "info"` for answers that need no pointing (`docs/protocol.md`)
+- [x] Follow-ups use chat context ("And make it 1080p?")
 - [ ] Latency budget: aim for under 2 s from key release to the cursor moving. Stream the `say` text while targeting runs
 
 ## Phase 6: Voice out and chat
-- [ ] TTS (D5) with the voice, speed and language from Settings; captions on or off
-- [ ] Chat page: real messages and the thinking row; "Show me again" replays the last pointing
-- [ ] Recent chats in the sidebar and popover come from the store
+- [x] TTS (D5) with the voice, speed and language from Settings; captions on or off
+- [x] Chat page: real messages and the thinking row; "Show me again" replays the last pointing
+- [x] Recent chats in the sidebar and popover come from the store
 
 ## Phase 7: Guides (multi-step)
-- [ ] The model returns `steps[]`; the guide window shows `GuideStepBubble` at each target
-- [ ] Advance when the user clicks inside the target rect (mouse hook), then re-capture and re-target the next step
-- [ ] `irreversible: true` → `ConfirmBanner` and wait for Continue
-- [ ] Save finished guides → Guides page, "Run guide" replays them (re-targets live, never replays stale coordinates)
+- [x] The model returns `steps[]`; the guide window shows `GuideStepBubble` at each target
+- [x] Advance when the user clicks inside the target rect (mouse hook), then re-capture and re-target the next step. Re-targeting is a `/v1/ask` with `guide: {steps, index}`
+- [x] `irreversible: true` → `ConfirmBanner` and wait for Continue
+- [x] Save finished guides → Guides page, "Run guide" replays them (re-targets live, never replays stale coordinates)
 
 ## Phase 8: History and privacy
-- [ ] History store (D7): question, answer, app, time; grouped Today / Earlier
-- [ ] Keep history off → nothing written; Clear history works
+- [x] History store (D7): question, answer, app, time; grouped Today / Earlier
+- [x] Keep history off → nothing written; Clear history works
 - [ ] Share anonymous usage: opt-in only, no screenshots or transcripts
-- [ ] Onboarding: real mic permission check, plus the Windows privacy setting for desktop-app mic access; first run only (flag in the store)
+- [x] Onboarding: real mic permission check, plus the Windows privacy setting for desktop-app mic access; first run only (flag in the store)
 
 ## Phase 9: Ship
-- [ ] `electron-builder` NSIS installer, app icon, code signing
-- [ ] Auto-update (`electron-updater`) behind Settings → Check now
-- [ ] Crash and error reporting (opt-in)
-- [ ] Tests: Vitest for the state machine, coordinate mapping and AI JSON parsing; Playwright smoke test for the windows
+- [ ] `electron-builder` NSIS installer, app icon, code signing. Installer and icon done (`npm run dist`); signing needs a certificate
+- [x] Auto-update (`electron-updater`) behind Settings → Check now
+- [ ] Crash and error reporting (opt-in). Needs an endpoint; decide alongside Share anonymous usage
+- [x] Tests: Vitest for the state machine, coordinate mapping, SSE parsing and chat formatting. Playwright smoke test still open
 
 ## Risks
 - **Targeting accuracy** decides whether the product is good or bad. Build a small eval set early: screenshots, questions and correct rects.
