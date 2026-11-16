@@ -1,12 +1,17 @@
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
+const { app, BrowserWindow, nativeTheme } = require('electron');
 const { windowPresets } = require('./windows.cjs');
 const { createTray, revealPopover } = require('./tray.cjs');
+const { registerIpc, broadcast } = require('./ipc.cjs');
+const store = require('./store.cjs');
 
 const isDev = process.argv.includes('--dev');
 const routeArg = process.argv.find((a) => a.startsWith('--route='));
 const route = routeArg ? routeArg.split('=')[1] : 'main';
 const APP_ICON = path.join(__dirname, '..', 'assets', 'icons', 'icon.ico');
+// Passed by the Windows login item: start in the tray instead of opening the window.
+const HIDDEN_FLAG = '--hidden';
+const startHidden = process.argv.includes(HIDDEN_FLAG);
 
 /** @type {Record<string, Electron.BrowserWindow | undefined>} */
 const windows = {};
@@ -61,7 +66,7 @@ function createWindow(name, { showWhenReady = true } = {}) {
  */
 function sendToTray({ animate = false } = {}) {
   // Tray first: it is where the window shrinks to.
-  if (!tray || tray.isDestroyed()) tray = createTray({ getPopover, openMain, quit });
+  if (!tray || tray.isDestroyed()) tray = createTray({ getPopover, openMain, quit, pause });
   const win = windows.main;
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   if (!animate || win.isMinimized()) {
@@ -186,50 +191,63 @@ function quit() {
   app.quit();
 }
 
-// Custom title-bar buttons (src/components/ui/WindowControls.tsx).
-ipcMain.on('window:minimize', (e) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  if (!win) return;
-  // The main window goes straight to the tray: hiding skips the minimise animation
-  // and the taskbar button disappears at once.
-  if (trayMode && win === windows.main) sendToTray({ animate: true });
-  else win.minimize();
-});
-ipcMain.on('window:hide-ready', (e) => finishHide(BrowserWindow.fromWebContents(e.sender)));
-ipcMain.on('window:painted', (e) => reveal(BrowserWindow.fromWebContents(e.sender)));
-ipcMain.on('window:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
-ipcMain.on('window:toggle-maximize', (e) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  if (!win) return;
-  if (win.isMaximized()) win.unmaximize();
-  else win.maximize();
-});
+// ---------------------------------------------------------------- pause
 
-// Appearance (Settings → Appearance, src/hooks/useAppTheme.ts). themeSource drives
-// prefers-color-scheme in every window, so the popover follows the main window.
-const THEME_SOURCES = ['system', 'light', 'dark'];
-ipcMain.handle('theme:get', () => nativeTheme.themeSource);
-ipcMain.on('theme:set', (_e, source) => {
-  if (!THEME_SOURCES.includes(source)) return;
+// One flag for the whole app. While paused the talk key is ignored (state.cjs) and the
+// tray menu and popover show "Resume".
+let paused = false;
+const pause = {
+  get: () => paused,
+  set(value) {
+    if (paused === value) return;
+    paused = value;
+    broadcast('app:paused', paused);
+  },
+};
+
+// ---------------------------------------------------------------- settings side effects
+
+function applyTheme(source) {
   nativeTheme.themeSource = source;
   // Keep the pre-paint background of opaque windows in step (avoids a light/dark flash).
   const card = nativeTheme.shouldUseDarkColors ? '#1E1E1E' : '#FFFFFF';
   windows.onboarding?.setBackgroundColor(card);
+}
+
+function applyLoginItem(openAtLogin) {
+  // In dev this would register electron.exe itself, so only the packaged app touches it.
+  if (!app.isPackaged) return;
+  app.setLoginItemSettings({ openAtLogin, args: [HIDDEN_FLAG] });
+}
+
+store.settings.onChange((s, changed) => {
+  if ('theme' in changed) applyTheme(s.theme);
+  if ('openAtLogin' in changed) applyLoginItem(s.openAtLogin);
 });
 
-// Taskbar popover (src/windows/popover/Popover.tsx).
-ipcMain.on('app:open-main', openMain);
-ipcMain.on('popover:hide', () => windows.popover?.hide());
-ipcMain.on('popover:ready', () => revealPopover(windows.popover));
+registerIpc({
+  windows,
+  isTrayMode: () => trayMode,
+  sendToTray,
+  finishHide,
+  reveal,
+  openMain,
+  revealPopover,
+  pause,
+});
 
 app.whenReady().then(() => {
   app.setAppUserModelId('app.cue');
+  const settings = store.settings.get();
+  applyTheme(settings.theme);
+  applyLoginItem(settings.openAtLogin);
 
   if (route === 'main') {
     // Normal launch: main window in the taskbar; the tray icon appears once it's minimised.
     trayMode = true;
     getPopover();
-    getMainWindow();
+    if (startHidden) sendToTray();
+    else getMainWindow();
   } else {
     // dev:<route> scripts open a single surface on its own.
     createWindow(route);
@@ -242,6 +260,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  store.flush();
 });
 
 app.on('window-all-closed', () => {
