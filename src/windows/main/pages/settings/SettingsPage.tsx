@@ -1,93 +1,130 @@
-import { useState } from 'react';
-import { Kbd, Segmented, Toggle } from '../../../../components/ui';
+import { useEffect, useState } from 'react';
+import { Segmented, Toggle } from '../../../../components/ui';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
 import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
+import { useSettings } from '../../../../hooks/useSettings';
+import { useHistory } from '../../../../hooks/useHistory';
+import { useVoices } from '../../../../hooks/useVoices';
+import { CURSOR_POSITIONS, LANGUAGES, TALK_KEY_LABELS } from '../../../../constants/settings';
+import type { Settings, TalkKey } from '../../../../types';
 import './settings.css';
 
+// Segmented controls show labels; the store keeps lower-case values.
+const MODES = { Hold: 'hold', 'Tap to start': 'tap' } as const;
+const SPEEDS = { Slower: 'slower', Normal: 'normal', Faster: 'faster' } as const;
+const SIZES = { Small: 'small', Medium: 'medium', Large: 'large' } as const;
 
-/** Settings form. Values are local view state only; nothing is persisted. */
+function labelOf<T extends Record<string, string>>(map: T, value: string) {
+  return (Object.keys(map) as (keyof T & string)[]).find((k) => map[k] === value) ?? (Object.keys(map)[0] as keyof T & string);
+}
+
+const TALK_KEYS = (Object.keys(TALK_KEY_LABELS) as TalkKey[]).map((value) => ({ value, label: TALK_KEY_LABELS[value] }));
+
+/** Settings form, backed by userData/settings.json through the main process. */
 export function SettingsPage() {
-  const [mode, setMode] = useState('Hold');
-  const [speed, setSpeed] = useState('Normal');
-  const [size, setSize] = useState('Medium');
+  const [settings, update] = useSettings();
   const [theme, setTheme] = useAppTheme();
-  const [toggles, setToggles] = useState({
-    reduceMotion: false,
-    captions: true,
-    openAtLogin: true,
-    keepHistory: true,
-    hideSensitive: true,
-    shareUsage: false,
-  });
+  const history = useHistory();
+  const voices = useVoices();
+  const [version, setVersion] = useState('');
 
-  const flip = (key: keyof typeof toggles) => () => setToggles((t) => ({ ...t, [key]: !t[key] }));
+  useEffect(() => {
+    window.cue?.app.getVersion().then(setVersion);
+  }, []);
 
+  const toggle = (key: keyof Settings) => () => update({ [key]: !settings[key] });
+
+  // Voices for the chosen language first; '' means "let Windows pick".
+  const lang = settings.language.split('-')[0];
+  const voiceOptions = [
+    { value: '', label: 'Default' },
+    ...voices.filter((v) => v.lang.startsWith(lang)).map((v) => ({ value: v.name, label: v.name.replace(/^Microsoft\s+/, '').replace(/\s+-.*$/, '') })),
+  ];
 
   return (
     <div className="page-body settings">
       <SettingsGroup title="Talking to Cue">
         <SettingsRow label="Talk shortcut">
-          <Kbd>Right Ctrl</Kbd>
+          <SettingsSelect label="Talk shortcut" value={settings.talkKey} options={TALK_KEYS} onChange={(talkKey) => update({ talkKey })} />
         </SettingsRow>
         <SettingsRow label="Shortcut mode">
-          <Segmented options={['Hold', 'Tap to start']} value={mode} onChange={setMode} label="Shortcut mode" />
+          <Segmented
+            options={Object.keys(MODES) as (keyof typeof MODES)[]}
+            value={labelOf(MODES, settings.talkMode)}
+            onChange={(v) => update({ talkMode: MODES[v] })}
+            label="Shortcut mode"
+          />
         </SettingsRow>
         <SettingsRow label="Voice">
-          <SettingsSelect value="Ava" />
+          <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
         </SettingsRow>
         <SettingsRow label="Speaking speed">
-          <Segmented options={['Slower', 'Normal', 'Faster']} value={speed} onChange={setSpeed} label="Speaking speed" />
+          <Segmented
+            options={Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]}
+            value={labelOf(SPEEDS, settings.speechRate)}
+            onChange={(v) => update({ speechRate: SPEEDS[v] })}
+            label="Speaking speed"
+          />
         </SettingsRow>
         <SettingsRow label="Language">
-          <SettingsSelect value="English (UK)" />
+          <SettingsSelect label="Language" value={settings.language} options={LANGUAGES} onChange={(language) => update({ language, voice: '' })} />
         </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="Cursor">
         <SettingsRow label="Size">
-          <Segmented options={['Small', 'Medium', 'Large']} value={size} onChange={setSize} label="Cursor size" />
+          <Segmented
+            options={Object.keys(SIZES) as (keyof typeof SIZES)[]}
+            value={labelOf(SIZES, settings.cursorSize)}
+            onChange={(v) => update({ cursorSize: SIZES[v] })}
+            label="Cursor size"
+          />
         </SettingsRow>
         <SettingsRow label="Appearance">
           <Segmented options={THEME_OPTIONS} value={theme} onChange={setTheme} label="Appearance" />
         </SettingsRow>
         <SettingsRow label="Position">
-          <SettingsSelect value="Beside pointer" />
+          <SettingsSelect
+            label="Cursor position"
+            value={settings.cursorPosition}
+            options={CURSOR_POSITIONS}
+            onChange={(cursorPosition) => update({ cursorPosition })}
+          />
         </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="Behaviour">
         <SettingsRow label="Reduce motion" sub="Cue fades instead of flying">
-          <Toggle label="Reduce motion" checked={toggles.reduceMotion} onChange={flip('reduceMotion')} />
+          <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
         </SettingsRow>
         <SettingsRow label="Show captions" sub="Display what Cue says in a bubble">
-          <Toggle label="Show captions" checked={toggles.captions} onChange={flip('captions')} />
+          <Toggle label="Show captions" checked={settings.captions} onChange={toggle('captions')} />
         </SettingsRow>
         <SettingsRow label="Open at login" sub="Start Cue with Windows">
-          <Toggle label="Open at login" checked={toggles.openAtLogin} onChange={flip('openAtLogin')} />
+          <Toggle label="Open at login" checked={settings.openAtLogin} onChange={toggle('openAtLogin')} />
         </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="Privacy">
         <SettingsRow label="Keep history" sub="Save your questions and answers">
-          <Toggle label="Keep history" checked={toggles.keepHistory} onChange={flip('keepHistory')} />
+          <Toggle label="Keep history" checked={settings.keepHistory} onChange={toggle('keepHistory')} />
         </SettingsRow>
         <SettingsRow label="Hide sensitive fields" sub="Cue ignores password and card fields">
-          <Toggle label="Hide sensitive fields" checked={toggles.hideSensitive} onChange={flip('hideSensitive')} />
+          <Toggle label="Hide sensitive fields" checked={settings.hideSensitive} onChange={toggle('hideSensitive')} />
         </SettingsRow>
         <SettingsRow label="Share anonymous usage" sub="Helps improve Cue">
-          <Toggle label="Share anonymous usage" checked={toggles.shareUsage} onChange={flip('shareUsage')} />
+          <Toggle label="Share anonymous usage" checked={settings.shareUsage} onChange={toggle('shareUsage')} />
         </SettingsRow>
-        <SettingsRow label="History" sub="Stored on this PC only">
-          <SettingsButton danger>Clear history</SettingsButton>
+        <SettingsRow label="History" sub={history.length ? `${history.length} saved on this PC only` : 'Stored on this PC only'}>
+          <SettingsButton danger disabled={!history.length} onClick={() => window.cue?.history.clear()}>
+            Clear history
+          </SettingsButton>
         </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="About">
         <SettingsRow label="Version">
-          <span className="settings-value">1.0.3</span>
-        </SettingsRow>
-        <SettingsRow label="Updates" sub="Checked today at 9:02">
-          <SettingsButton>Check now</SettingsButton>
+          <span className="settings-value">{version || '–'}</span>
         </SettingsRow>
       </SettingsGroup>
     </div>

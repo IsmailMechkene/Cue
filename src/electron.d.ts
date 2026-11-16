@@ -10,6 +10,20 @@ interface CueBridge {
   };
   app: {
     openMain: () => void;
+    getVersion: () => Promise<string>;
+    getPaused: () => Promise<boolean>;
+    setPaused: (paused: boolean) => void;
+    onPausedChange: (callback: (paused: boolean) => void) => () => void;
+  };
+  settings: {
+    get: () => Promise<import('./types').Settings>;
+    set: (patch: Partial<import('./types').Settings>) => Promise<import('./types').Settings>;
+    onChange: (callback: (settings: import('./types').Settings) => void) => () => void;
+  };
+  history: {
+    list: () => Promise<import('./types').HistoryEntry[]>;
+    clear: () => void;
+    onChange: (callback: (history: import('./types').HistoryEntry[]) => void) => () => void;
   };
   theme: {
     get: () => Promise<CueThemeSource>;

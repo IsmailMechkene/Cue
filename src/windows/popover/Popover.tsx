@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePaused } from '../../hooks/usePaused';
 import { RECENT_QUESTIONS } from '../../data/history';
 import { MicIcon } from '../../components/icons';
 import { StatusDot } from '../../components/ui';
@@ -6,7 +6,7 @@ import './Popover.css';
 
 /** Small panel that opens from the Cue taskbar icon. */
 export function Popover() {
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = usePaused();
 
   return (
     <div role="dialog" aria-label="Cue" className="popover">
@@ -30,7 +30,7 @@ export function Popover() {
           <StatusDot paused={paused} />
           {paused ? 'Paused' : 'Ready'}
         </span>
-        <button type="button" className="popover__button" onClick={() => setPaused((p) => !p)}>
+        <button type="button" className="popover__button" onClick={() => setPaused(!paused)}>
           {paused ? 'Resume' : 'Pause'}
         </button>
         <button type="button" className="popover__button popover__button--accent" onClick={() => window.cue?.app.openMain()}>
