@@ -2,6 +2,7 @@
 //   settings.json  user preferences (Settings page), with defaults filled in
 //   state.json     app bookkeeping (first run done, device token)
 //   history.json   questions and answers, written only while Keep history is on
+//   guides.json    finished multi-step guides (Guides page)
 // Writes are atomic (temp file + rename) and debounced, so a crash never leaves half a file.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -186,4 +187,39 @@ const historyStore = {
   },
 };
 
-module.exports = { settings: settingsStore, state: stateStore, history: historyStore, flush };
+// ---------------------------------------------------------------- guides
+
+/** @typedef {import('../src/types').StoredGuide} StoredGuide */
+
+/** @type {StoredGuide[] | undefined} */
+let guides;
+const guideListeners = new Set();
+
+const guideStore = {
+  /** Most recently run first. */
+  list: () => (guides ??= readJson('guides.json', [])),
+  /** Adds a guide, or bumps lastRun on one with the same title and app. */
+  save({ title, app: appName, steps }) {
+    const list = guideStore.list();
+    const existing = list.find((g) => g.title === title && g.app === appName);
+    const item = existing
+      ? { ...existing, steps, lastRun: Date.now() }
+      : { id: `g_${Date.now().toString(36)}`, title, app: appName, steps, lastRun: Date.now() };
+    guides = [item, ...list.filter((g) => g !== existing)];
+    writeJson('guides.json', guides);
+    for (const fn of guideListeners) fn(guides);
+    return item;
+  },
+  get: (id) => guideStore.list().find((g) => g.id === id),
+  remove(id) {
+    guides = guideStore.list().filter((g) => g.id !== id);
+    writeJson('guides.json', guides);
+    for (const fn of guideListeners) fn(guides);
+  },
+  onChange(fn) {
+    guideListeners.add(fn);
+    return () => guideListeners.delete(fn);
+  },
+};
+
+module.exports = { settings: settingsStore, state: stateStore, history: historyStore, guides: guideStore, flush };
