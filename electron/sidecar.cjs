@@ -31,6 +31,14 @@ let warnedMissing = false;
 
 /** Picks how to launch the sidecar: the packaged exe, or Python in dev. */
 function command() {
+  // Dev override: any script or exe that speaks the protocol (.py → python, .js/.cjs → node).
+  const custom = process.env.CUE_SIDECAR_CMD;
+  if (custom && !app.isPackaged) {
+    const cwd = path.dirname(custom);
+    if (/\.py$/i.test(custom)) return { cmd: process.env.CUE_PYTHON || 'python', args: ['-u', custom], cwd };
+    if (/\.c?js$/i.test(custom)) return { cmd: process.execPath, args: [custom], cwd, env: { ELECTRON_RUN_AS_NODE: '1' } };
+    return { cmd: custom, args: [], cwd };
+  }
   if (app.isPackaged) {
     const exe = path.join(process.resourcesPath, 'sidecar.exe');
     return fs.existsSync(exe) ? { cmd: exe, args: [], cwd: process.resourcesPath } : null;
@@ -98,7 +106,12 @@ function start() {
   }
   setStatus('starting');
   startedAt = Date.now();
-  const proc = spawn(launch.cmd, launch.args, { cwd: launch.cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  const proc = spawn(launch.cmd, launch.args, {
+    cwd: launch.cwd,
+    env: { ...process.env, ...launch.env },
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
   child = proc;
 
   let buffer = '';

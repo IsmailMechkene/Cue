@@ -63,6 +63,19 @@ export interface HistoryEntry {
   question: string;
   answer: string;
   app: string;
+  /** Entries with the same chatId form one chat (follow-ups). */
+  chatId: string;
+}
+
+/** A finished multi-step guide, kept so it can be run again (re-targeted live). */
+export interface StoredGuide {
+  id: string;
+  title: string;
+  app: string;
+  /** What Cue says at each step, in order. */
+  steps: string[];
+  /** Epoch ms of the last run. */
+  lastRun: number;
 }
 
 /** Rectangle in screen DIPs (Electron coordinates), unless a field says otherwise. */
@@ -106,11 +119,13 @@ export interface Answer {
 /** One past exchange sent with follow-up questions. */
 export interface Turn { question: string; answer: string; }
 
-/** A chat in the main window: a run of turns about one app. */
+/** The chat the main window shows (electron/pipeline.cjs broadcasts it on `chat:changed`). */
 export interface ChatThread {
   id: string;
-  title: string;
   app: string;
-  updatedAt: number;
   turns: Turn[];
+  /** A question still being answered: shown with the thinking row. */
+  pending?: string;
+  /** The last answer pointed at something, so "Show me again" can replay it. */
+  canReplay?: boolean;
 }

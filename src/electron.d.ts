@@ -42,6 +42,35 @@ interface CueBridge {
   guide: {
     action: (kind: 'next' | 'stop' | 'confirm') => void;
   };
+  chat: {
+    get: () => Promise<import('./types').ChatThread>;
+    onChange: (callback: (chat: import('./types').ChatThread) => void) => () => void;
+    ask: (question: string) => void;
+    talk: () => void;
+    newChat: () => void;
+    open: (chatId: string) => void;
+    replay: () => void;
+  };
+  guides: {
+    list: () => Promise<import('./types').StoredGuide[]>;
+    onChange: (callback: (guides: import('./types').StoredGuide[]) => void) => () => void;
+    run: (id: string) => void;
+    remove: (id: string) => void;
+  };
+  audio: {
+    onCommand: (
+      callback: (
+        cmd:
+          | { type: 'mic-start' }
+          | { type: 'mic-stop' }
+          | { type: 'speak'; text: string; voice: string; rate: number; lang: string }
+          | { type: 'speech-cancel' },
+      ) => void,
+    ) => () => void;
+    chunk: (pcm: ArrayBuffer) => void;
+    level: (level: number) => void;
+    event: (name: 'ready' | 'mic-error' | 'mic-stopped' | 'speech-end', data?: unknown) => void;
+  };
   popover: {
     hide: () => void;
     onOpening: (callback: () => void) => () => void;

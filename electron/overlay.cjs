@@ -93,6 +93,11 @@ function setState(snapshot) {
   lastSnapshot = snapshot;
 }
 
+/** Sends to every overlay (and nowhere else). */
+function send(channel, payload) {
+  for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
 /** Overlays ignore the mouse except while the pointer is over a guide bubble. */
 function setInteractive(win, interactive) {
   if (!isOverlay(win)) return;
@@ -126,4 +131,4 @@ function isOverlay(win) {
   return false;
 }
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverlay };
+module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverlay, send };
