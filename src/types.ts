@@ -55,6 +55,15 @@ export interface Settings {
   shareUsage: boolean;
 }
 
+/** Auto-update state (electron/updater.cjs). 'unsupported' in dev builds. */
+export interface UpdateStatus {
+  state: 'unsupported' | 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'error';
+  version?: string;
+  percent?: number;
+  /** Epoch ms of the last finished check. */
+  checkedAt?: number;
+}
+
 /** One answered question, newest first in userData/history.json. */
 export interface HistoryEntry {
   id: string;

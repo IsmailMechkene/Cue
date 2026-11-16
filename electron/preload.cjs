@@ -79,6 +79,12 @@ contextBridge.exposeInMainWorld('cue', {
     setPaused: (paused) => ipcRenderer.send('app:set-paused', paused),
     onPausedChange: (callback) => subscribe('app:paused', callback),
   },
+  updates: {
+    status: () => ipcRenderer.invoke('updates:status'),
+    onChange: (callback) => subscribe('updates:changed', callback),
+    check: () => ipcRenderer.send('updates:check'),
+    install: () => ipcRenderer.send('updates:install'),
+  },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     /** Merges a partial update; resolves with the full, validated settings. */

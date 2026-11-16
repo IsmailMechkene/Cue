@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
 const audio = require('./audio.cjs');
+const updater = require('./updater.cjs');
 
 /** Sends to every open window. */
 function broadcast(channel, payload) {
@@ -67,6 +68,11 @@ function registerIpc(ctx) {
   store.history.onChange((h) => broadcast('history:changed', h));
 
   ipcMain.handle('app:version', () => app.getVersion());
+
+  // Settings → About → Updates.
+  ipcMain.handle('updates:status', () => updater.getStatus());
+  ipcMain.on('updates:check', () => updater.check());
+  ipcMain.on('updates:install', () => updater.install());
 
   // Pause (popover footer, tray menu). The flag itself lives in main.cjs.
   ipcMain.handle('app:get-paused', () => ctx.pause.get());
