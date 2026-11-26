@@ -10,12 +10,12 @@ electron/
   store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes), guides; debounced atomic writes
   state.cjs         pure cursor state machine: TRANSITIONS table, to / patch / reset, seq per snapshot
   pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; chat threads and follow-up context; replay
-  guide.cjs         multi-step guides: show step, re-target later steps, click-to-advance, confirm irreversible, save finished guides, run saved ones
+  guide.cjs         multi-step guides: show step, look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible, save, run saved
   hotkey.cjs        sidecar talk_down/talk_up → pipeline; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
   audio.cjs         hidden audio window: mic start/stop, PCM chunks + levels, speak with Settings voice, testMic for onboarding, mic permission for that window only
-  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; interactive only over guide bubbles
+  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; interactive only over guide bubbles (isOverBubble)
   coords.cjs        physical px ⇄ DIP via Electron's screen API (re-exports geometry)
   geometry.cjs      pure: screenshot point → physical rect, hit test (unit-tested)
   sse.cjs           pure: text/event-stream parser (unit-tested)
@@ -59,9 +59,9 @@ src/
       pages/guides/     GuidesPage (list, one row open at a time, empty state), GuideRow (summary → steps + Run guide), guides.css
       pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
     popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
-    guide/          GuideStepBubble (Step n of N + Next/Stop), ConfirmBanner (irreversible-step warning)
+    guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
-    overlay/        CursorOverlay (one per display: live cursor beside the pointer or at the target, captions, guide bubble)
+    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target)
     audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
@@ -111,7 +111,7 @@ Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python 
 
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
 
-tests/              Vitest: state machine, geometry, SSE parser, format helpers (`npm test`)
+tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes (`npm test`)
 docs/protocol.md    the sidecar and server contract
 release/            installer output of `npm run dist` (git-ignored)
 
