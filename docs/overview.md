@@ -40,7 +40,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Settings, history, guides persistence | ✅ working | `electron/store.cjs` |
 | Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
 | Talk key | ✅ hold or tap Right Ctrl / Right Alt / Caps Lock / F8 via the sidecar hook; Ctrl+Shift+Space fallback without it | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py` |
-| Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 200–300 ms; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |
+| Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 300 ms, only the app and the taskbar (rest greyed, covered parts from the app's own rendering); `zoom` close-ups; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |
 | Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
 | Unit tests | ✅ Vitest (`npm test`), pytest (`npm run test:sidecar`, `npm run test:server`) | `tests/`, `sidecar/tests/`, `server/tests/` |
