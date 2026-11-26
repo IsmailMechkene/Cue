@@ -81,9 +81,10 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     displays.py     monitors in physical px + DPI scale; display_at (nearest when between screens)
     foreground.py   window_at: topmost non-Cue window under the pointer; friendly_name (exe table, title, FileDescription)
     uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, element_rect re-query)
-    capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes
+    capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes, print_window (PrintWindow, full content)
+    compose.py      only the app: visible_mask (painter's algorithm over the window stack), compose (grey rest, fill covered parts)
     redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names
-    snapshot.py     Snapshotter: window → UIA ∥ capture → downscale → redact → Snapshot
+    snapshot.py     Snapshotter: window → UIA ∥ capture → only the app → downscale → redact → Snapshot; zoom (full-res close-up)
   entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)
   tests/            pytest (`npm run test:sidecar`)
 ```
@@ -96,7 +97,7 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
     config.py       Settings (AI_MODEL, AI_EFFORT, AI_FALLBACKS, TOKEN_SECRET, RATE_LIMIT_PER_MIN, …)
     auth.py         POST /v1/device; HMAC device tokens; require_device dependency
     ratelimit.py    per-device token bucket; `limit` dependency → 429 + Retry-After
-    routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON),
+    routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON), refine.py (POST /v1/refine),
                     transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap)
     stt/client.py   the only file that knows the STT provider: Transcript (pure) + DeepgramSTT session
     ai/

@@ -20,16 +20,17 @@ move anything decided into `roadmap.md`.
 
 ## Accuracy and privacy
 
-4. [ ] **Send only the app, not the whole screen.** Snapshots are the full display today, so other
-   windows, chats and tabs go to the model too. Crop to the target app's windows (main window
-   plus open menus and dialogs): better privacy, less noise for the model, smaller and cheaper
-   requests.
-5. [ ] **Second pass for coordinate answers.** Apps that expose no UI Automation tree (Electron
-   apps such as Discord, games, canvas apps) rely on the model guessing x, y. Crop around the
-   guess at full resolution and ask again to fix near-misses.
-6. [ ] **Asking from Cue's main window.** The window covers the app in the screenshot, so the model
-   may see Cue's chat instead of the app. Either fill the covered part from the app's own window
-   image (`PrintWindow`), or send Cue to the tray while it answers.
+4. [x] **Send only the app, not the whole screen.** Snapshots keep only pixels whose topmost
+   window is the app (main window, open menus, dialogs) or the taskbar; the rest is grey.
+   Settings → Privacy → Share only the app (on by default). Invisible full-screen overlays such
+   as NVIDIA's are ignored.
+5. [x] **Second pass for coordinate answers.** When the target is a point rather than a known
+   control, the sidecar's `zoom` grabs a full-resolution close-up and `POST /v1/refine` places
+   the point (3 s budget, the first guess is kept otherwise). In a test, a guess 34 px off landed
+   exactly on the control. Not yet tried end to end in the running app.
+6. [x] **Asking from Cue's main window.** Parts of the app covered by other windows, Cue's own
+   included, are filled from the app's own rendering (`PrintWindow`), so the model sees the
+   whole app and nothing of what covers it.
 
 ## Speed and cost
 
