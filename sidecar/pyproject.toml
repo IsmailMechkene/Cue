@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Cue's local helper: talk key, mouse, screen capture, UI Automation and redaction"
 requires-python = ">=3.12"
 dependencies = [
-  "uiautomation>=2.0.20",
+  "comtypes>=1.4",
   "mss>=9.0",
   "pillow>=10.0",
   "pynput>=1.7.7",
