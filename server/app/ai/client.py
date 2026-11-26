@@ -1,4 +1,5 @@
-"""The only file that knows the AI provider: Claude through the Anthropic SDK."""
+"""The only file that knows the AI provider: Claude through the Anthropic SDK, on the Claude API
+or on Amazon Bedrock (AI_PROVIDER)."""
 
 from __future__ import annotations
 
@@ -36,29 +37,46 @@ class Done:
 
 
 @lru_cache
-def _client(api_key: str | None, timeout: float) -> anthropic.AsyncAnthropic:
+def _client(provider: str, api_key: str | None, region: str | None, profile: str | None, timeout: float):
     # One retry on 429 / 5xx / connection errors; the user is waiting.
+    if provider == "bedrock":
+        if not region:
+            raise AiError("upstream_config", "AWS_REGION is required for Bedrock")
+        return anthropic.AsyncAnthropicBedrockMantle(
+            aws_region=region, aws_profile=profile or None, timeout=timeout, max_retries=1
+        )
     if api_key:
         return anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout, max_retries=1)
     return anthropic.AsyncAnthropic(timeout=timeout, max_retries=1)
 
 
+def output_config(settings: Settings) -> dict:
+    config: dict = {"format": {"type": "json_schema", "schema": MODEL_SCHEMA}}
+    if settings.effort():
+        config["effort"] = settings.effort()
+    return config
+
+
 async def complete(system: str, messages: list[dict], settings: Settings) -> AsyncIterator[Delta | Done]:
     """Streams the JSON answer: Delta chunks of raw text, then one Done with all of it."""
-    client = _client(settings.anthropic_api_key or None, settings.ai_timeout_s)
-    extra: dict = {}
-    if settings.ai_fallbacks:
-        extra = {"betas": [FALLBACK_BETA], "fallbacks": "default"}
+    client = _client(
+        settings.ai_provider,
+        settings.anthropic_api_key or None,
+        settings.aws_region,
+        settings.aws_profile,
+        settings.ai_timeout_s,
+    )
+    if settings.use_fallbacks():
+        stream_fn, extra = client.beta.messages.stream, {"betas": [FALLBACK_BETA], "fallbacks": "default"}
+    else:
+        stream_fn, extra = client.messages.stream, {}
     try:
-        async with client.beta.messages.stream(
-            model=settings.ai_model,
+        async with stream_fn(
+            model=settings.model_id(),
             max_tokens=8000,
             system=system,
             messages=messages,
-            output_config={
-                "effort": settings.ai_effort,
-                "format": {"type": "json_schema", "schema": MODEL_SCHEMA},
-            },
+            output_config=output_config(settings),
             **extra,
         ) as stream:
             async for event in stream:
@@ -66,7 +84,7 @@ async def complete(system: str, messages: list[dict], settings: Settings) -> Asy
                     yield Delta(event.delta.text)
             final = await stream.get_final_message()
     except anthropic.AuthenticationError as exc:
-        log.error("Anthropic rejected the API key")
+        log.error("%s rejected the credentials", settings.ai_provider)
         raise AiError("upstream_auth", "the server's AI credentials were rejected") from exc
     except anthropic.RateLimitError as exc:
         raise AiError("upstream_busy", "the AI service is busy, try again in a moment") from exc
