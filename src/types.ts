@@ -52,6 +52,8 @@ export interface Settings {
   openAtLogin: boolean;
   keepHistory: boolean;
   hideSensitive: boolean;
+  /** Screenshots show only the app being asked about (and the taskbar); the rest is greyed out. */
+  shareOnlyApp: boolean;
   shareUsage: boolean;
 }
 

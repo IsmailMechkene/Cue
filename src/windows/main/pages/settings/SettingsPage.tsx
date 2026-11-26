@@ -132,6 +132,9 @@ export function SettingsPage() {
         <SettingsRow label="Hide sensitive fields" sub="Cue ignores password and card fields">
           <Toggle label="Hide sensitive fields" checked={settings.hideSensitive} onChange={toggle('hideSensitive')} />
         </SettingsRow>
+        <SettingsRow label="Share only the app" sub="Screenshots show the app you ask about, not your other windows">
+          <Toggle label="Share only the app" checked={settings.shareOnlyApp} onChange={toggle('shareOnlyApp')} />
+        </SettingsRow>
         <SettingsRow label="Share anonymous usage" sub="Helps improve Cue">
           <Toggle label="Share anonymous usage" checked={settings.shareUsage} onChange={toggle('shareUsage')} />
         </SettingsRow>

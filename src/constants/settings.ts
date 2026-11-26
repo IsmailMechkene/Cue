@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openAtLogin: true,
   keepHistory: true,
   hideSensitive: true,
+  shareOnlyApp: true,
   shareUsage: false,
 };
 
