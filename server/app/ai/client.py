@@ -39,6 +39,7 @@ class Done:
 @lru_cache
 def _client(
     provider: str,
+    bedrock_api: str,
     api_key: str | None,
     region: str | None,
     profile: str | None,
@@ -50,13 +51,10 @@ def _client(
     if provider == "bedrock":
         if not region:
             raise AiError("upstream_config", "AWS_REGION is required for Bedrock")
+        cls = anthropic.AsyncAnthropicBedrockMantle if bedrock_api == "mantle" else anthropic.AsyncAnthropicBedrock
         if access_key and secret_key:
-            return anthropic.AsyncAnthropicBedrockMantle(
-                aws_region=region, aws_access_key=access_key, aws_secret_key=secret_key, timeout=timeout, max_retries=1
-            )
-        return anthropic.AsyncAnthropicBedrockMantle(
-            aws_region=region, aws_profile=profile or None, timeout=timeout, max_retries=1
-        )
+            return cls(aws_region=region, aws_access_key=access_key, aws_secret_key=secret_key, timeout=timeout, max_retries=1)
+        return cls(aws_region=region, aws_profile=profile or None, timeout=timeout, max_retries=1)
     if api_key:
         return anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout, max_retries=1)
     return anthropic.AsyncAnthropic(timeout=timeout, max_retries=1)
@@ -73,6 +71,7 @@ async def complete(system: str, messages: list[dict], settings: Settings) -> Asy
     """Streams the JSON answer: Delta chunks of raw text, then one Done with all of it."""
     client = _client(
         settings.ai_provider,
+        settings.bedrock_api,
         settings.anthropic_api_key or None,
         settings.aws_region,
         settings.aws_profile,
