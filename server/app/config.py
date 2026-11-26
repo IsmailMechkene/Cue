@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     ai_fallbacks: bool = True
     ai_timeout_s: float = 30.0
 
+    # Speech-to-text (Deepgram live streaming). nova-2 is tried if the model refuses a language.
+    deepgram_api_key: str | None = None
+    stt_model: str = "nova-3"
+    stt_max_seconds: float = 30.0
+
     # Device tokens are HMAC-signed with this. Without one, a random secret is used and every
     # device re-registers after a restart (Electron does that on its own after a 401).
     token_secret: str = ""
