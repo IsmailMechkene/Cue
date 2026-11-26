@@ -126,6 +126,25 @@ async function ask(req, { onSay, signal } = {}) {
   throw new ApiError('bad_response', 'stream ended without an answer');
 }
 
+// ---------------------------------------------------------------- refine
+
+/**
+ * Second look at a guessed point: a close-up from the sidecar's `zoom` → where exactly the
+ * control is, in close-up px (docs/protocol.md, POST /v1/refine).
+ * @param {{ question: string, say: string, image_png: string, image_size: {width: number, height: number} }} req
+ * @param {{ signal?: AbortSignal }} [opts]
+ * @returns {Promise<{found: boolean, x: number | null, y: number | null}>}
+ */
+async function refine(req, { signal } = {}) {
+  const res = await authed('/v1/refine', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+  return res.json();
+}
+
 // ---------------------------------------------------------------- transcribe
 
 /**
@@ -208,4 +227,4 @@ async function openTranscribe({ language, onPartial }) {
   };
 }
 
-module.exports = { ask, openTranscribe, deviceToken, ApiError, baseUrl };
+module.exports = { ask, refine, openTranscribe, deviceToken, ApiError, baseUrl };
