@@ -6,7 +6,7 @@ Last updated: 2026-11-26
 ## What Cue is
 A Windows desktop app that adds a second cursor, an accent triangle, beside yours. You hold Right Ctrl and ask "how do I…", and Cue points at the control to click and says what to do. It can also walk you through multi-step guides.
 
-Stack: Electron 45 · Vite 8 · React 19 · TypeScript · plain CSS. The Electron side and the Python sidecar are complete; the server answers questions, speech-to-text is next (contract: `docs/protocol.md`).
+Stack: Electron 45 · Vite 8 · React 19 · TypeScript · plain CSS. The Electron side, the Python sidecar and the server are built; what's left is live testing with real keys, eval cases, and shipping (contract: `docs/protocol.md`).
 
 ## How it fits together
 ```
@@ -41,7 +41,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
 | Talk key | ✅ hold or tap Right Ctrl / Right Alt / Caps Lock / F8 via the sidecar hook; Ctrl+Shift+Space fallback without it | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py` |
 | Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 200–300 ms; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |
-| Server (auth, ask, speech-to-text) | ✅ Electron side · ✅ device tokens, rate limit, `/v1/ask` on Claude with SSE · ❌ `/v1/transcribe` | `electron/api.cjs`, `server/` |
+| Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
 | Unit tests | ✅ Vitest (`npm test`), pytest (`npm run test:sidecar`, `npm run test:server`) | `tests/`, `sidecar/tests/`, `server/tests/` |
 | Targeting evals | ✅ tooling (`capture_case.py`, `run_evals.py`) · ❌ no cases recorded yet | `server/evals/` |

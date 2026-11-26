@@ -157,6 +157,7 @@ server → {"partial": "how do I exp"}                   any number; the FULL te
 server → {"final": "How do I export this?"}           exactly one, after stop
 server → {"error": {"code": str, "message": str}}      instead of final
 ```
+Error codes: `unauthorized`, `bad_request`, `stt_unconfigured`, `stt_auth`, `stt_unreachable`, `stt_error`. Talking past `STT_MAX_SECONDS` (30) ends the take as if `stop` arrived.
 Electron closes the socket after `final` or `error`. Audio may start arriving within a few ms of `start`. An empty `final` ("") shows "I didn't catch that".
 
 ### `GET /health`
