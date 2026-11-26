@@ -142,6 +142,21 @@ if sys.platform == "win32":
             return None
         return Rect(x=r.left, y=r.top, width=r.right - r.left, height=r.bottom - r.top)
 
+    WS_EX_LAYERED = 0x80000
+    LWA_ALPHA = 0x2
+
+    def _invisible_layered(hwnd: int, exstyle: int) -> bool:
+        """Fully transparent layered windows (alpha 0): game and recording overlays such as
+        NVIDIA's, which sit over the whole screen showing nothing."""
+        if not exstyle & WS_EX_LAYERED:
+            return False
+        key, alpha, flags = wintypes.DWORD(), ctypes.c_ubyte(), wintypes.DWORD()
+        if not user32.GetLayeredWindowAttributes(
+            wintypes.HWND(hwnd), ctypes.byref(key), ctypes.byref(alpha), ctypes.byref(flags)
+        ):
+            return False  # per-pixel alpha (UpdateLayeredWindow): can't tell, keep it
+        return bool(flags.value & LWA_ALPHA) and alpha.value == 0
+
     def _cloaked(hwnd: int) -> bool:
         value = wintypes.DWORD()
         hr = dwmapi.DwmGetWindowAttribute(
@@ -220,7 +235,8 @@ if sys.platform == "win32":
         def visit(hwnd, _):
             if not user32.IsWindowVisible(hwnd) or user32.IsIconic(hwnd):
                 return True
-            if user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TRANSPARENT:
+            exstyle = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            if exstyle & WS_EX_TRANSPARENT or _invisible_layered(hwnd, exstyle):
                 return True
             if _cloaked(hwnd) or _pid(hwnd) in exclude:
                 return True
@@ -261,6 +277,13 @@ if sys.platform == "win32":
     def describe(hwnd: int, rect: Rect) -> Window:
         return _describe(hwnd, rect)
 
+    def stack(exclude_pids: list[int] | None = None) -> list[tuple[int, Rect, int, str]]:
+        """Every visible window as (hwnd, rect, pid, class), topmost first, for working out what
+        covers what. Unlike window_at, Cue's own windows are included (they cover the app)."""
+        exclude = set(exclude_pids or ())
+        exclude.add(kernel32.GetCurrentProcessId())
+        return [(h, r, _pid(h), _class(h)) for h, r in _candidates(exclude)]
+
 else:  # pragma: no cover - the sidecar only ships on Windows
 
     def window_at(x: int, y: int, exclude_pids: list[int] | None = None, within: Rect | None = None) -> Window | None:
@@ -271,3 +294,6 @@ else:  # pragma: no cover - the sidecar only ships on Windows
 
     def describe(hwnd: int, rect: Rect) -> Window:
         raise OSError("Windows only")
+
+    def stack(exclude_pids: list[int] | None = None) -> list[tuple[int, Rect, int, str]]:
+        return []
