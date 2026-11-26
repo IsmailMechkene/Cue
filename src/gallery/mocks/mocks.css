@@ -68,6 +68,7 @@
 .sheet__tool .target-ring { border-radius: 10px; }
 .sheet__tool-cursor { position: absolute; left: -8px; top: 32px; }
 .sheet__tool-bubble { position: absolute; left: 0; top: 56px; z-index: 2; }
+.sheet__tool-bubble .guide-bubble { border-top-left-radius: 4px; }
 .sheet__grid {
   height: 280px;
   display: grid;

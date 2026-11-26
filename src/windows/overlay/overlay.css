@@ -1,32 +1,32 @@
 /* Full-screen, transparent, click-through host for Cue's cursor (one per display). */
 .cursor-overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 
-/* Positioned with transform (computed in CursorOverlay); top-left is the triangle's box. */
+/* Positioned with transform (computed in CursorOverlay / placement.ts). */
 .cursor-overlay__cue,
-.cursor-overlay__ring { position: absolute; left: 0; top: 0; will-change: transform; }
+.cursor-overlay__ring,
+.cursor-overlay__placed { position: absolute; left: 0; top: 0; will-change: transform; }
 
 /* Flying to a target: the move itself is the animation. Following the pointer stays instant. */
 .cursor-overlay__cue--flying { transition: transform calc(520ms / var(--speed)) cubic-bezier(.5, 0, .2, 1); }
 .cursor-overlay__ring { animation: cueFadeIn calc(240ms / var(--speed)) ease-out calc(380ms / var(--speed)) backwards; }
+/* A bubble at a target appears once Cue has arrived, not before. */
+.cursor-overlay__placed--late { animation: cueFadeIn calc(200ms / var(--speed)) ease-out calc(420ms / var(--speed)) backwards; }
 
 /* Reduce motion: no flight, Cue fades in at the target. */
 .cursor-overlay--reduced .cursor-overlay__cue--flying { transition: none; animation: cueFadeIn 200ms ease-out; }
-.cursor-overlay--reduced .cursor-overlay__ring { animation: cueFadeIn 200ms ease-out; }
+.cursor-overlay--reduced .cursor-overlay__ring,
+.cursor-overlay--reduced .cursor-overlay__placed--late { animation: cueFadeIn 200ms ease-out; }
 .cursor-overlay--reduced .anim-drift,
 .cursor-overlay--reduced .anim-pulse { animation: none; }
 
 .cursor-overlay__shake { animation: cueShakeOnce calc(420ms / var(--speed)) ease-in-out; }
 
-/* Caption bubble under the triangle. Same look as .cue-bubble, but wraps long answers. */
+/* Caption bubble beside the triangle. Same look as .cue-bubble, but wraps long answers. */
 .cursor-overlay__bubble {
-  position: absolute;
-  left: 22px;
-  top: 22px;
   width: max-content;
-  max-width: 320px;
+  max-width: min(320px, calc(100vw - 16px));
   padding: 8px 12px;
   border-radius: 16px;
-  border-top-left-radius: 4px;
   background: var(--accent);
   color: #FFFFFF;
   font-size: 13px;
@@ -40,10 +40,13 @@
 /* Live transcript while listening: quieter than an answer. */
 .cursor-overlay__bubble--ghost { background: var(--overlay-surface); color: var(--overlay-ink2); font-weight: 400; }
 
+/* The small corner points at whatever the bubble is attached to. */
+.cursor-overlay__placed[data-side='below'] > .cursor-overlay__bubble,
+.cursor-overlay__placed[data-side='right'] > .cursor-overlay__bubble { border-top-left-radius: 4px; }
+.cursor-overlay__placed[data-side='above'] > .cursor-overlay__bubble { border-bottom-left-radius: 4px; }
+.cursor-overlay__placed[data-side='left'] > .cursor-overlay__bubble { border-top-right-radius: 4px; }
+
 .cursor-overlay__chip {
-  position: absolute;
-  left: 22px;
-  top: 20px;
   padding: 3px 8px;
   border-radius: 10px;
   white-space: nowrap;
@@ -54,4 +57,9 @@
 }
 
 /* Guide bubble / confirm banner: the one part of the overlay that takes clicks. */
-.cursor-overlay__interactive { position: absolute; left: 22px; top: 22px; pointer-events: auto; }
+.cursor-overlay__interactive { pointer-events: auto; }
+.cursor-overlay__placed[data-side='below'] .guide-bubble,
+.cursor-overlay__placed[data-side='right'] .guide-bubble { border-top-left-radius: 4px; }
+.cursor-overlay__placed[data-side='above'] .guide-bubble { border-bottom-left-radius: 4px; }
+.cursor-overlay__placed[data-side='left'] .guide-bubble { border-top-right-radius: 4px; }
+.cursor-overlay__interactive .confirm-banner { max-width: min(420px, calc(100vw - 16px)); }
