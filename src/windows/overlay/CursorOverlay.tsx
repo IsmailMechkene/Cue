@@ -5,6 +5,8 @@ import { GuideStepBubble } from '../guide/GuideStepBubble';
 import { ConfirmBanner } from '../guide/ConfirmBanner';
 import { useSettings } from '../../hooks/useSettings';
 import type { CursorSnapshot, Rect, Settings } from '../../types';
+import { Placed } from './Placed';
+import { clampPoint, type Box } from './placement';
 import './overlay.css';
 
 const SIZES: Record<Settings['cursorSize'], number> = { small: 16, medium: 20, large: 26 };
@@ -19,10 +21,14 @@ const OFFSETS: Record<Settings['cursorPosition'], { x: number; y: number }> = {
 type Point = { x: number; y: number };
 
 const local = (r: Rect, origin: Point): Rect => ({ ...r, x: r.x - origin.x, y: r.y - origin.y });
+const onArea = (r: Box, area: { width: number; height: number }) =>
+  r.x + r.width > 0 && r.y + r.height > 0 && r.x < area.width && r.y < area.height;
 
 /**
  * One per display (electron/overlay.cjs): transparent, click-through, full-screen.
  * Draws Cue's triangle beside the real pointer, and at the target while pointing or guiding.
+ * Bubbles are placed by `placeBubble` so they stay on this display and never cover the target.
+ * During a guide nothing follows the pointer: the bubble sits at the target, or at `park`.
  * Everything it shows comes from the main process; it holds no state of its own.
  */
 export function CursorOverlay() {
@@ -49,88 +55,113 @@ export function CursorOverlay() {
     return () => offs.forEach((off) => off());
   }, []);
 
+  if (!bounds) return null;
+  const area = { width: bounds.width, height: bounds.height };
   const size = SIZES[settings.cursorSize];
   const offset = OFFSETS[settings.cursorPosition];
   const reduce = settings.reduceMotion;
+  const guiding = snap.state === 'guide';
 
   // The target, if it's on this display.
   const target = snap.target ? local(snap.target, origin) : null;
-  const targetHere =
-    target && bounds ? target.x + target.width > 0 && target.y + target.height > 0 && target.x < bounds.width && target.y < bounds.height : false;
+  const targetHere = target ? onArea(target, area) : false;
+  const atTarget = (snap.state === 'pointing' || guiding) && targetHere && target ? target : null;
 
-  const atTarget = (snap.state === 'pointing' || snap.state === 'guide') && targetHere && target;
-  // Pointing elsewhere: this display shows nothing (the pointer may still be here).
-  const hiddenHere = (snap.state === 'pointing' || snap.state === 'guide') && snap.target && !targetHere;
+  // A guide step without a target stays where main parked it, on the display that holds that spot.
+  const park = guiding && !snap.target && snap.park ? { x: snap.park.x - origin.x, y: snap.park.y - origin.y } : null;
+  const parkHere = park ? onArea({ ...park, width: 1, height: 1 }, area) : false;
 
   let pos: Point | null = null;
   if (atTarget) {
     // Tip just under the control's bottom edge, a little in from the left: points up at it.
-    pos = { x: target.x + Math.min(target.width / 2, 24), y: target.y + target.height + 4 };
-  } else if (pointer && !hiddenHere) {
-    pos = { x: pointer.x + offset.x, y: pointer.y + offset.y };
+    pos = clampPoint({ x: atTarget.x + Math.min(atTarget.width / 2, 24), y: atTarget.y + atTarget.height + 4 }, size, area);
+  } else if (guiding) {
+    pos = parkHere && park ? clampPoint(park, size, area) : null;
+  } else if (snap.state === 'pointing' && snap.target) {
+    pos = null; // pointing at another display
+  } else if (pointer) {
+    pos = clampPoint({ x: pointer.x + offset.x, y: pointer.y + offset.y }, size, area);
   }
+  if (!pos) return <div className="cursor-overlay" data-state={snap.state} />;
+
+  // Bubbles sit beside the target and the triangle under it together, or beside the triangle.
+  const anchor: Box = atTarget
+    ? { x: atTarget.x, y: atTarget.y, width: Math.max(atTarget.width, size), height: pos.y + size - atTarget.y }
+    : { x: pos.x, y: pos.y, width: size, height: size };
 
   const caption = settings.captions ? snap.caption : undefined;
   const style = (p: Point) => ({ transform: `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)` }) as CSSProperties;
+  const flying = Boolean(atTarget);
+
+  let bubble: React.ReactNode = null;
+  if (guiding && snap.step) {
+    bubble = (
+      <div
+        className="cursor-overlay__interactive"
+        onMouseEnter={() => window.cue?.overlay.setInteractive(true)}
+        onMouseLeave={() => window.cue?.overlay.setInteractive(false)}
+      >
+        {snap.irreversible ? (
+          <ConfirmBanner
+            title={snap.caption ?? 'This step can’t be undone'}
+            detail="Cue will wait until you continue"
+            onAction={() => window.cue?.guide.action('confirm')}
+            onCancel={() => window.cue?.guide.action('stop')}
+          />
+        ) : (
+          <GuideStepBubble
+            step={snap.step.index + 1}
+            total={snap.step.total}
+            text={snap.caption ?? ''}
+            hint={snap.hint}
+            checking={snap.checking}
+            onNext={() => window.cue?.guide.action('next')}
+            onStop={() => window.cue?.guide.action('stop')}
+          />
+        )}
+      </div>
+    );
+  } else if (snap.state === 'listening' && snap.transcript) {
+    bubble = <div className="cursor-overlay__bubble cursor-overlay__bubble--ghost">{snap.transcript}</div>;
+  } else if (snap.state === 'thinking' && snap.app) {
+    bubble = <div className="cursor-overlay__chip">Looking at {snap.app}</div>;
+  } else if ((snap.state === 'speaking' || snap.state === 'pointing' || snap.state === 'notFound') && caption) {
+    bubble = <div className={`cursor-overlay__bubble ${snap.state === 'notFound' ? 'cursor-overlay__bubble--grey' : ''}`}>{caption}</div>;
+  }
 
   return (
     <div className={`cursor-overlay ${reduce ? 'cursor-overlay--reduced' : ''}`} data-state={snap.state}>
       {atTarget && (
-        <div className="cursor-overlay__ring" key={`ring-${snap.seq}`} style={{ ...style(target), width: target.width, height: target.height }}>
+        <div className="cursor-overlay__ring" key={`ring-${snap.seq}`} style={{ ...style(atTarget), width: atTarget.width, height: atTarget.height }}>
           <TargetRing />
         </div>
       )}
 
-      {pos && (
-        <div className={`cursor-overlay__cue ${atTarget ? 'cursor-overlay__cue--flying' : ''}`} style={style(pos)}>
-          {snap.state === 'listening' ? (
-            <Waveform level={level} />
-          ) : (
-            <CueTriangle
-              size={size}
-              outline={snap.state === 'thinking'}
-              className={
-                snap.state === 'idle'
-                  ? 'anim-drift'
-                  : snap.state === 'speaking'
-                    ? 'anim-pulse'
-                    : snap.state === 'notFound'
-                      ? 'cursor-overlay__shake'
-                      : ''
-              }
-            />
-          )}
+      <div className={`cursor-overlay__cue ${flying ? 'cursor-overlay__cue--flying' : ''}`} style={style(pos)}>
+        {snap.state === 'listening' ? (
+          <Waveform level={level} />
+        ) : (
+          <CueTriangle
+            size={size}
+            outline={snap.state === 'thinking' || (guiding && snap.checking)}
+            className={
+              snap.state === 'idle'
+                ? 'anim-drift'
+                : snap.state === 'speaking'
+                  ? 'anim-pulse'
+                  : snap.state === 'notFound'
+                    ? 'cursor-overlay__shake'
+                    : ''
+            }
+          />
+        )}
+      </div>
 
-          {snap.state === 'listening' && snap.transcript && <div className="cursor-overlay__bubble cursor-overlay__bubble--ghost">{snap.transcript}</div>}
-          {snap.state === 'thinking' && snap.app && <div className="cursor-overlay__chip">Looking at {snap.app}</div>}
-          {(snap.state === 'speaking' || snap.state === 'pointing' || snap.state === 'notFound') && caption && (
-            <div className={`cursor-overlay__bubble ${snap.state === 'notFound' ? 'cursor-overlay__bubble--grey' : ''}`}>{caption}</div>
-          )}
-          {snap.state === 'guide' && snap.step && (
-            <div
-              className="cursor-overlay__interactive"
-              onMouseEnter={() => window.cue?.overlay.setInteractive(true)}
-              onMouseLeave={() => window.cue?.overlay.setInteractive(false)}
-            >
-              {snap.irreversible ? (
-                <ConfirmBanner
-                  title={snap.caption ?? 'This step can’t be undone'}
-                  detail="Cue will wait until you continue"
-                  onAction={() => window.cue?.guide.action('confirm')}
-                  onCancel={() => window.cue?.guide.action('stop')}
-                />
-              ) : (
-                <GuideStepBubble
-                  step={snap.step.index + 1}
-                  total={snap.step.total}
-                  text={snap.caption ?? ''}
-                  onNext={() => window.cue?.guide.action('next')}
-                  onStop={() => window.cue?.guide.action('stop')}
-                />
-              )}
-            </div>
-          )}
-        </div>
+      {bubble && (
+        // Keyed per guide step / answer, so a new one is measured and placed afresh.
+        <Placed key={guiding ? `step-${snap.step?.index}` : snap.state} anchor={anchor} area={area} late={flying}>
+          {bubble}
+        </Placed>
       )}
     </div>
   );

@@ -9,6 +9,7 @@ const sidecar = require('./sidecar.cjs');
 const api = require('./api.cjs');
 const audio = require('./audio.cjs');
 const store = require('./store.cjs');
+const { screen } = require('electron');
 const coords = require('./coords.cjs');
 
 // Give the app time to react to the click (open the menu) before re-capturing.
@@ -56,10 +57,20 @@ function createGuide({ cursor, pipeline }) {
     }
   }
 
+  // Where the bubble waits while a step has no target: where the pointer was when the guide
+  // started, fixed for the whole guide, so it never runs away from the pointer.
+  function parkFor(g) {
+    if (!g.park) {
+      const p = screen.getCursorScreenPoint();
+      g.park = { x: p.x + 18, y: p.y + 16 };
+    }
+    return g.park;
+  }
+
   async function show(g) {
     const step = g.steps[g.index];
     // Keep the bubble up (without a ring) while the target is worked out.
-    cursor.to('guide', { caption: step.say, step: { index: g.index, total: g.steps.length } });
+    cursor.to('guide', { caption: step.say, step: { index: g.index, total: g.steps.length }, park: parkFor(g), checking: true });
     const { rect: target, irreversible } = await targetFor(g, g.index);
     if (active !== g || g.gen !== gen) return;
     g.physTarget = target ? coords.toPhysical(target) : null;
@@ -70,6 +81,7 @@ function createGuide({ cursor, pipeline }) {
       target: target ?? undefined,
       step: { index: g.index, total: g.steps.length },
       irreversible: !g.confirmed,
+      park: parkFor(g),
     });
     audio.speak(step.say);
   }

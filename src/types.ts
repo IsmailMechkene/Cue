@@ -110,6 +110,12 @@ export interface CursorSnapshot {
   step?: { index: number; total: number };
   /** guide: the current step deletes, sends or pays, so ConfirmBanner shows first. */
   irreversible?: boolean;
+  /** guide: where the bubble stays (screen DIPs) while the step has no target. Never follows the pointer. */
+  park?: { x: number; y: number };
+  /** guide: a second line under the step ("I can't see it yet…", "Re-planning from here…"). */
+  hint?: string;
+  /** guide: Cue is looking at the screen for this step. */
+  checking?: boolean;
 }
 
 // ---------------------------------------------------------------- server payloads
