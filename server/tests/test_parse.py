@@ -111,3 +111,54 @@ def test_say_stream_ignores_text_before_say():
     assert s.feed('"say": "Hi') == "Hi"
     assert s.feed('!"}') == "!"
     assert s.feed('{"say": "again"}') == ""
+
+
+def guide_req(index=1):
+    from .conftest import snapshot_dict
+
+    return AskRequest.model_validate(
+        {"question": "Export as PDF", "snapshot": snapshot_dict(), "guide": {"steps": ["Open File.", "Click Export."], "index": index}}
+    )
+
+
+def graw(**kw):
+    base = {"say": "Click Export.", "status": "ready", "element_id": None, "x": None, "y": None, "irreversible": False}
+    base.update(kw)
+    return json.dumps(base)
+
+
+def test_guide_ready_with_target():
+    a = answer(graw(element_id="e2"), guide_req())
+    assert a.guide_status == "ready" and a.target == Target(element_id="e2")
+    assert a.wire()["guide_status"] == "ready"
+
+
+def test_guide_done_and_off_track_carry_no_target():
+    for status in ("done", "off_track"):
+        a = answer(graw(status=status, element_id="e2", irreversible=True), guide_req())
+        assert a.guide_status == status and a.target is None and not a.irreversible
+
+
+def test_guide_garbage_is_ready_without_target():
+    a = answer("nope", guide_req())
+    assert a.guide_status == "ready" and a.target is None
+
+
+def test_plain_answers_have_no_guide_status(req):
+    assert "guide_status" not in answer(raw(element_id="e2"), req).wire()
+
+
+def test_points_snap_to_the_element_under_them(req):
+    s = req.snapshot.scale
+    # Inside e2 (Export, physical 300,200 90x28) → becomes e2.
+    assert answer(raw(x=320 * s, y=210 * s), req).target == Target(element_id="e2")
+    # Empty space stays a point.
+    assert answer(raw(x=1000, y=700), req).target == Target(x=1000, y=700)
+
+
+def test_points_dont_snap_to_containers():
+    from .conftest import snapshot_dict
+
+    big = {"id": "e9", "name": "Document", "role": "Document", "rect": {"x": 0, "y": 100, "width": 1920, "height": 900}}
+    r = AskRequest.model_validate({"question": "q", "snapshot": snapshot_dict([big])})
+    assert answer(raw(x=500, y=400), r).target == Target(x=500, y=400)

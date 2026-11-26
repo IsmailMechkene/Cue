@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..ai import client as ai
 from ..ai.parse import SayStream, answer
 from ..ai.prompts import SYSTEM_PROMPT, build_messages
-from ..ai.schema import Answer, AskRequest
+from ..ai.schema import GUIDE_SCHEMA, MODEL_SCHEMA, Answer, AskRequest
 from ..config import Settings, get_settings
 from ..ratelimit import limit
 
@@ -30,13 +30,15 @@ async def run(req: AskRequest, settings: Settings) -> AsyncIterator[tuple[str, d
     """Yields ("say", {text}) deltas, then exactly one ("answer", Answer) or ("error", {...})."""
     say = SayStream()
     try:
-        async for item in ai.complete(SYSTEM_PROMPT, build_messages(req), settings):
+        schema = GUIDE_SCHEMA if req.guide is not None else MODEL_SCHEMA
+        async for item in ai.complete(SYSTEM_PROMPT, build_messages(req), settings, schema):
             if isinstance(item, ai.Delta):
                 text = say.feed(item.text)
                 if text:
                     yield "say", {"text": text}
             elif item.refused:
-                yield "answer", Answer(say=REFUSED_SAY, kind="info").wire()
+                status = "ready" if req.guide is not None else None
+                yield "answer", Answer(say=REFUSED_SAY, kind="info", guide_status=status).wire()
             else:
                 yield "answer", answer(item.text, req).wire()
     except ai.AiError as exc:

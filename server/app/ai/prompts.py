@@ -31,7 +31,9 @@ what to open first or where it usually lives.
 easily be undone.
 - steps: empty when one click answers the question. When the task takes several clicks in a row \
 (open a menu, then pick an item, then confirm), list every step in order, each with its own say \
-and irreversible. Give a target only for the first step, which has to be on the current screen; \
+and irreversible. One action per step (one click, or typing into one field), naming the control \
+by the exact label the user will see; don't merge two clicks into one step, and don't add steps \
+for things already done on this screen. Give a target only for the first step, which has to be on the current screen; \
 later steps get null targets because the screen will have changed by then. The top-level say then \
 sums up the task in one sentence.
 
@@ -74,11 +76,21 @@ def _ask(req: AskRequest) -> str:
         return f"Question: {req.question}"
     g = req.guide
     plan = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(g.steps))
+    done = "none yet" if g.index == 0 else f"steps 1-{g.index}"
     return (
         f"The user is following a guide for: {req.question}\n{plan}\n\n"
-        f"They are on step {g.index + 1}: {g.steps[g.index]}\n"
-        "The screen may have changed since the guide was made. Find the control for this step on the "
-        "current screen only. Return it in element_id or x, y, with say repeating the step and steps empty."
+        f"Done so far: {done}. Current step {g.index + 1}: {g.steps[g.index]}\n\n"
+        "Look at the screen as it is now and answer for the current step only:\n"
+        '- status "ready": the screen is where this step expects. Put the control to click in '
+        "element_id (or x, y if it isn't in the list). If it belongs here but isn't visible (scrolled "
+        "away, collapsed), set element_id, x and y to null and say what to do to reveal it.\n"
+        '- status "done": the screen already shows the result of this step (the menu it opens is '
+        "open, the dialog it leads to is showing, the setting is already on). Targets null.\n"
+        '- status "off_track": the screen no longer fits this plan (another app or window, an '
+        "unexpected dialog, an error). Targets null; say in a few words what you see.\n"
+        "say: one short sentence for the user, in the question's language. For ready, the instruction "
+        "for this step, naming the control as it appears on screen. Never point at a control just "
+        "because its name is similar; if you aren't sure it's the right one, use null."
     )
 
 

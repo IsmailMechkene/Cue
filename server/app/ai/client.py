@@ -60,14 +60,16 @@ def _client(
     return anthropic.AsyncAnthropic(timeout=timeout, max_retries=1)
 
 
-def output_config(settings: Settings) -> dict:
-    config: dict = {"format": {"type": "json_schema", "schema": MODEL_SCHEMA}}
+def output_config(settings: Settings, schema: dict = MODEL_SCHEMA) -> dict:
+    config: dict = {"format": {"type": "json_schema", "schema": schema}}
     if settings.effort():
         config["effort"] = settings.effort()
     return config
 
 
-async def complete(system: str, messages: list[dict], settings: Settings) -> AsyncIterator[Delta | Done]:
+async def complete(
+    system: str, messages: list[dict], settings: Settings, schema: dict = MODEL_SCHEMA
+) -> AsyncIterator[Delta | Done]:
     """Streams the JSON answer: Delta chunks of raw text, then one Done with all of it."""
     client = _client(
         settings.ai_provider,
@@ -89,7 +91,7 @@ async def complete(system: str, messages: list[dict], settings: Settings) -> Asy
             max_tokens=8000,
             system=system,
             messages=messages,
-            output_config=output_config(settings),
+            output_config=output_config(settings, schema),
             **extra,
         ) as stream:
             async for event in stream:

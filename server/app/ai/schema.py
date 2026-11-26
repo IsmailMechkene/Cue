@@ -109,21 +109,30 @@ class Step(BaseModel):
         return {"say": self.say, "target": self.target.wire() if self.target else None, "irreversible": self.irreversible}
 
 
+GuideStatus = Literal["ready", "done", "off_track"]
+
+
 class Answer(BaseModel):
     say: str
     target: Target | None = None
     irreversible: bool = False
     steps: list[Step] = Field(default_factory=list)
     kind: Literal["point", "info"] = "point"
+    # Only on guide re-targeting replies: is the step's control here (ready), has the step
+    # already happened (done), or does the screen not fit the plan any more (off_track)?
+    guide_status: GuideStatus | None = None
 
     def wire(self) -> dict:
-        return {
+        out = {
             "say": self.say,
             "target": self.target.wire() if self.target else None,
             "irreversible": self.irreversible,
             "steps": [s.wire() for s in self.steps],
             "kind": self.kind,
         }
+        if self.guide_status is not None:
+            out["guide_status"] = self.guide_status
+        return out
 
 
 FALLBACK_SAY = "I couldn't find that on this screen."
@@ -162,6 +171,32 @@ MODEL_SCHEMA: dict = {
     "required": ["say", "kind", "element_id", "x", "y", "irreversible", "steps"],
     "additionalProperties": False,
 }
+
+
+# Guide re-targeting: one step on a fresh screen. `say` is a short hint for the user.
+GUIDE_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "say": {"type": "string"},
+        "status": {"type": "string", "enum": ["ready", "done", "off_track"]},
+        "element_id": _NULLABLE_STR,
+        "x": _NULLABLE_NUM,
+        "y": _NULLABLE_NUM,
+        "irreversible": {"type": "boolean"},
+    },
+    "required": ["say", "status", "element_id", "x", "y", "irreversible"],
+    "additionalProperties": False,
+}
+
+
+class ModelGuideAnswer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    say: str = ""
+    status: GuideStatus = "ready"
+    element_id: str | None = None
+    x: float | None = None
+    y: float | None = None
+    irreversible: bool = False
 
 
 class ModelStep(BaseModel):

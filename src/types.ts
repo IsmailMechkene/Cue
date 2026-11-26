@@ -123,6 +123,9 @@ export interface Answer {
   target: AnswerTarget | null;
   irreversible: boolean;
   steps: AnswerStep[];
+  kind?: 'point' | 'info';
+  /** Guide re-targeting replies only (docs/protocol.md). */
+  guide_status?: 'ready' | 'done' | 'off_track';
 }
 
 /** One past exchange sent with follow-up questions. */
