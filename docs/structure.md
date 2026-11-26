@@ -71,7 +71,7 @@ src/
 
 ```
 sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (setup: see README section below)
-  pyproject.toml    deps (uiautomation, mss, pillow, pynput, pydantic); dev extra: pytest, pyinstaller
+  pyproject.toml    deps (comtypes, mss, pillow, pynput, pydantic); dev extra: pytest, pyinstaller
   cue_sidecar/
     __main__.py     entry: DPI awareness, Sidecar class (owns hooks, registers methods), stdin loop, exits on EOF
     protocol.py     source of truth for payload shapes (Rect, Element, Display, Snapshot, *Params), Writer (locked JSON lines)
