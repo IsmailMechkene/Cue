@@ -47,14 +47,14 @@ An unknown method must return an `error` with code `unknown_method`. It must nev
 | Method | Params | Result | Electron's timeout |
 |---|---|---|---|
 | `ping` | `{}` | anything, e.g. `{"ok": true}` | 3 s |
-| `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool}` | `Snapshot` (below) | 4 s |
+| `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool, prefer_pid?: int}` | `Snapshot` (below) | 4 s |
 | `element_rect` | `{id: str}`, an id from the **latest** snapshot | `{rect: Rect}`, or error `not_found` | 0.8 s |
 | `set_hotkey` | `{key: "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
 | `set_paused` | `{paused: bool}` | `{"ok": true}` | 5 s |
-| `watch_clicks` | `{enabled: bool}` | `{"ok": true}` | 5 s |
+| `watch_clicks` | `{enabled: bool}` (also turns `key` events on and off) | `{"ok": true}` | 5 s |
 
 Notes:
-- **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
+- **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. With `prefer_pid` (guides), that app's windows are used wherever the pointer is, falling back to the pointer rule if it has none. Elements come from the app's main window **and** its windows above it (an open menu, a dropdown, a dialog), up to 4. The `captured` event is sent the moment the screen has been grabbed. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
 - **`element_rect`** re-queries one element so pointing uses fresh bounds (the window may have moved). Electron falls back to the snapshot rect on error or timeout.
 - **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `RightCtrl`, `hold`, not paused.
 - **`watch_clicks`** is enabled only while a guide is on screen. Keep the mouse hook off otherwise.
@@ -66,6 +66,8 @@ Notes:
 | `talk_down` | `{}` | Hold mode: talk key pressed. Tap mode: 1st, 3rd, … tap. Ignore key auto-repeat. Send nothing while paused |
 | `talk_up` | `{}` | Hold mode: talk key released. Tap mode: 2nd, 4th, … tap |
 | `click` | `{x, y, button: "left" \| "right" \| "middle"}` | Mouse **down**, only while `watch_clicks` is enabled |
+| `key` | `{}` | Any key down other than the talk key, only while `watch_clicks` is enabled, at most every 0.5 s. Never says which key |
+| `captured` | `{}` | During `snapshot`, right after the screen grab (Electron hides its overlays until then) |
 
 Electron treats a press shorter than 250 ms as accidental and drops it.
 
@@ -75,6 +77,7 @@ Rect     = {"x": int, "y": int, "width": int, "height": int}          // physica
 Element  = {"id": str, "name": str, "role": str, "rect": Rect, "enabled": bool, "is_password": bool}
 Snapshot = {
   "app_name":   str,                // friendly name: "Excel", not "EXCEL.EXE"
+  "pid":        int,                // the app's process id (0 if no window), for prefer_pid
   "display":    {"id": int, "bounds": Rect, "scale": float},   // bounds in physical px; scale = DPI factor (1.5 at 150 %)
   "image_png":  str,                // base64 PNG of that display, downscaled (longest side ≤ 1568), redacted
   "image_size": {"width": int, "height": int},

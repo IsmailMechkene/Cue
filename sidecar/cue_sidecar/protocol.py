@@ -66,6 +66,7 @@ class Display(Model):
 
 class Snapshot(Model):
     app_name: str
+    pid: int = 0
     display: Display
     image_png: str
     image_size: Size
@@ -87,6 +88,8 @@ class SnapshotParams(Model):
     pointer: Point
     exclude_pids: list[int] = Field(default_factory=list)
     hide_sensitive: bool = True
+    # During a guide: look at this app's windows wherever the pointer is.
+    prefer_pid: int | None = None
 
 
 class ElementRectParams(Model):

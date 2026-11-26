@@ -8,6 +8,7 @@ why Right Ctrl alone can be the talk key (Electron's globalShortcut can't do tha
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
 from typing import Callable
@@ -30,6 +31,10 @@ CHORD_WINDOW_S = 0.25
 
 WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP = 0x100, 0x101, 0x104, 0x105
 LLKHF_INJECTED = 0x10
+# Dev and test runs only: let synthetic keys (SendInput) count, so the app can be driven by a script.
+ALLOW_INJECTED = os.environ.get("CUE_SIDECAR_ALLOW_INJECTED") == "1"
+# While a guide runs, at most one "a key was pressed" event per this many seconds.
+ACTIVITY_EVERY_S = 0.5
 
 
 class TalkKey:
@@ -110,6 +115,12 @@ class HotkeyListener:
         self._machine = TalkKey()
         self._lock = threading.Lock()
         self._listener = None
+        self._activity = False
+        self._last_activity = 0.0
+
+    def set_activity(self, enabled: bool) -> None:
+        """Guides: emit `key` (no key identity) when any other key goes down."""
+        self._activity = enabled
 
     def start(self) -> None:
         from pynput import keyboard
@@ -136,7 +147,7 @@ class HotkeyListener:
 
     def _filter(self, msg: int, data) -> bool:
         # Runs on the hook thread for every key on the system: keep it short.
-        if data.flags & LLKHF_INJECTED:
+        if data.flags & LLKHF_INJECTED and not ALLOW_INJECTED:
             return False
         if msg in (WM_KEYDOWN, WM_SYSKEYDOWN):
             down = True
@@ -149,6 +160,11 @@ class HotkeyListener:
             suppress = self._machine.suppresses(data.vkCode)
         if name:
             self._emit(name)
+        elif down and self._activity and data.vkCode != self._machine.vk:
+            now = time.monotonic()
+            if now - self._last_activity >= ACTIVITY_EVERY_S:
+                self._last_activity = now
+                self._emit("key")
         if suppress and self._listener is not None:
             self._listener.suppress_event()  # raises; pynput swallows the key system-wide
         return False  # we never need pynput's on_press / on_release callbacks
