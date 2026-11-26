@@ -116,3 +116,15 @@ def test_process_answers_ping_and_exits_on_eof():
     assert by_id[1]["result"]["ok"] is True
     assert by_id[None]["error"]["code"] == "bad_request"
     assert by_id[2]["error"]["code"] == "unknown_method"
+
+
+def test_writer_survives_unserialisable_replies_and_dumps_nested_models():
+    from cue_sidecar.protocol import result
+
+    buf = io.BytesIO()
+    w = Writer(buf)
+    w.write({"id": 1, "result": object()})
+    w.write(result(2, {"rect": Rect(x=1, y=2, width=3, height=4)}))
+    first, second = (json.loads(line) for line in buf.getvalue().decode().splitlines())
+    assert first["id"] == 1 and first["error"]["code"] == "internal"
+    assert second == {"id": 2, "result": {"rect": {"x": 1, "y": 2, "width": 3, "height": 4}}}
