@@ -136,7 +136,7 @@ class _Worker(threading.Thread):
         self.jobs: queue.Queue[tuple[Callable[[], Any], Future]] = queue.Queue()
         self.uia = None
         self.mod = None
-        self.last = None  # IUIAutomationElementArray of the last collect
+        self.last: list = []  # IUIAutomationElement per RawElement.index of the last collect
         self.refs: dict[str, Any] = {}  # snapshot id → IUIAutomationElement
 
     def run(self) -> None:
@@ -166,45 +166,54 @@ class _Worker(threading.Thread):
 
     # These run on the worker thread.
 
-    def collect(self, hwnd: int, chromium: bool) -> list[RawElement]:
+    def collect(self, hwnds: list[int], chromium: bool) -> list[RawElement]:
+        """Elements of several windows (an app's open menu or dialog first, then its main
+        window), as one list with one index space."""
         if self.uia is None:
             return []
         cache = self.uia.CreateCacheRequest()
         for prop in (P_BOUNDS, P_TYPE, P_NAME, P_ENABLED, P_PASSWORD):
             cache.AddProperty(prop)
         on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
-        root = self.uia.ElementFromHandle(hwnd)
-        found = root.FindAllBuildCache(TREE_SCOPE_DESCENDANTS, on_screen, cache)
-        if chromium and found.Length < 30:
-            # Chromium builds its accessibility tree on the first query; ask again once.
-            time.sleep(0.25)
-            found = root.FindAllBuildCache(TREE_SCOPE_DESCENDANTS, on_screen, cache)
-        self.last = found
+        self.last = []
         self.refs = {}
         out: list[RawElement] = []
-        for i in range(found.Length):
-            el = found.GetElement(i)
+        for hwnd in hwnds:
             try:
-                r = el.CachedBoundingRectangle
-                out.append(
-                    RawElement(
-                        index=i,
-                        name=el.CachedName or "",
-                        role=ROLE.get(el.CachedControlType, "Custom"),
-                        rect=Rect(x=r.left, y=r.top, width=r.right - r.left, height=r.bottom - r.top),
-                        enabled=bool(el.CachedIsEnabled),
-                        is_password=bool(el.CachedIsPassword),
-                    )
-                )
-            except Exception:  # noqa: BLE001 - element vanished mid-read
+                root = self.uia.ElementFromHandle(hwnd)
+                found = root.FindAllBuildCache(TREE_SCOPE_DESCENDANTS, on_screen, cache)
+                if chromium and found.Length < 30:
+                    # Chromium builds its accessibility tree on the first query; ask again once.
+                    time.sleep(0.25)
+                    found = root.FindAllBuildCache(TREE_SCOPE_DESCENDANTS, on_screen, cache)
+            except Exception as exc:  # noqa: BLE001 - a pop-up can close mid-walk
+                log.debug("UIA failed for window %s: %s", hwnd, exc)
                 continue
+            for i in range(found.Length):
+                el = found.GetElement(i)
+                raw = self._raw(el, len(self.last))
+                if raw is not None:
+                    self.last.append(el)
+                    out.append(raw)
         return out
 
+    def _raw(self, el, index: int) -> RawElement | None:
+        try:
+            r = el.CachedBoundingRectangle
+            return RawElement(
+                index=index,
+                name=el.CachedName or "",
+                role=ROLE.get(el.CachedControlType, "Custom"),
+                rect=Rect(x=r.left, y=r.top, width=r.right - r.left, height=r.bottom - r.top),
+                enabled=bool(el.CachedIsEnabled),
+                is_password=bool(el.CachedIsPassword),
+            )
+        except Exception:  # noqa: BLE001 - element vanished mid-read
+            return None
+
     def keep(self, ids: dict[str, int]) -> None:
-        if self.last is None:
-            return
-        self.refs = {eid: self.last.GetElement(i) for eid, i in ids.items()}
-        self.last = None
+        self.refs = {eid: self.last[i] for eid, i in ids.items() if i < len(self.last)}
+        self.last = []
 
     def rect(self, eid: str) -> Rect | None:
         el = self.refs.get(eid)
@@ -247,8 +256,10 @@ class UiaClient:
             log.warning("UI Automation failed: %s", exc)
             return default
 
-    def collect(self, hwnd: int, display: Rect, pointer: Point | None, chromium: bool = False) -> list[Element]:
-        raw = self._run(lambda w: w.collect(hwnd, chromium), COLLECT_BUDGET_S, [])
+    def collect(self, hwnds: int | list[int], display: Rect, pointer: Point | None, chromium: bool = False) -> list[Element]:
+        """Elements of one window, or of several (topmost first) in one list."""
+        hwnd_list = [hwnds] if isinstance(hwnds, int) else list(hwnds)
+        raw = self._run(lambda w: w.collect(hwnd_list, chromium), COLLECT_BUDGET_S, [])
         picked = select(raw, display, pointer)
         ids = {el.id: index for el, index in picked}
         self._run(lambda w: w.keep(ids), RECT_BUDGET_S, None)

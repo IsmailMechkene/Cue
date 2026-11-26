@@ -109,7 +109,7 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
 ```
 Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and fill in the AI provider (Bedrock: `AI_PROVIDER=bedrock`, `AWS_REGION`, AWS credentials) and `DEEPGRAM_API_KEY`. Then `npm run dev:server` next to `npm run dev`.
 
-Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
+Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks. `CUE_SIDECAR_ALLOW_INJECTED=1` (tests only) lets synthetic clicks and keys count.
 
 tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes (`npm test`)
 docs/protocol.md    the sidecar and server contract

@@ -61,6 +61,17 @@ TITLE_HOSTS = {"applicationframehost", "javaw", "java", "python", "pythonw", "el
 CLASS_NAMES = {"Progman": "Desktop", "WorkerW": "Desktop", "Shell_TrayWnd": "Taskbar", "Shell_SecondaryTrayWnd": "Taskbar"}
 
 
+def app_windows(main: int, windows: list[tuple[int, Rect]], limit: int = 4) -> list[int]:
+    """The main window plus the app's windows above it (an open menu, a dropdown, a dialog),
+    topmost first. `windows` are one process's windows in Z order. Pure, so it's unit-tested."""
+    above: list[int] = []
+    for hwnd, _rect in windows:
+        if hwnd == main:
+            return [*above[: limit - 1], main]
+        above.append(hwnd)
+    return [main]  # main isn't among them (just closed?): look at it alone
+
+
 @dataclass(frozen=True)
 class Window:
     hwnd: int
@@ -239,7 +250,24 @@ if sys.platform == "win32":
                 return _describe(hwnd, rect)
         return None
 
+    def windows_of(pid: int, exclude_pids: list[int] | None = None) -> list[tuple[int, Rect]]:
+        """Every eligible top-level window of one process, topmost first."""
+        exclude = set(exclude_pids or ())
+        exclude.add(kernel32.GetCurrentProcessId())
+        if pid in exclude:
+            return []
+        return [(h, r) for h, r in _candidates(exclude) if _pid(h) == pid]
+
+    def describe(hwnd: int, rect: Rect) -> Window:
+        return _describe(hwnd, rect)
+
 else:  # pragma: no cover - the sidecar only ships on Windows
 
     def window_at(x: int, y: int, exclude_pids: list[int] | None = None, within: Rect | None = None) -> Window | None:
         return None
+
+    def windows_of(pid: int, exclude_pids: list[int] | None = None) -> list[tuple[int, Rect]]:
+        return []
+
+    def describe(hwnd: int, rect: Rect) -> Window:
+        raise OSError("Windows only")

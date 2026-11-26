@@ -56,7 +56,7 @@ class Sidecar:
         self.writer = writer
         self.hotkey = HotkeyListener(writer.emit)
         self.clicks = ClickListener(writer.emit)
-        self.snapshots = Snapshotter()
+        self.snapshots = Snapshotter(on_captured=lambda: writer.emit("captured"))
         self.dispatcher = d = Dispatcher()
         self._hooks = hooks
 
@@ -86,6 +86,8 @@ class Sidecar:
         def watch_clicks(p: WatchClicksParams) -> dict:
             if self._hooks:
                 self.clicks.set(p.enabled)
+            # Guides also want to know that a key was pressed (never which one).
+            self.hotkey.set_activity(p.enabled)
             return {"ok": True}
 
     def start(self) -> None:
