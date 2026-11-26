@@ -50,9 +50,11 @@ function setup() {
     cancel: vi.fn(),
   };
   const guide = createGuide({ cursor, pipeline });
-  const start = (steps: Answer[]) => pipelineEvents.emit('guide', { question: 'Export as PDF', app: 'Writer', steps, snapshot: { elements: [] } });
+  const start = (steps: Answer[]) =>
+    pipelineEvents.emit('guide', { question: 'Export as PDF', app: 'Writer', steps, snapshot: { elements: [], pid: 4242 } });
   const click = (x: number, y: number) => sidecarEvents.emit('click', { x, y, button: 'left' });
-  return { fakes, cursor, guide, start, click, pipeline };
+  const key = () => sidecarEvents.emit('key', {});
+  return { fakes, cursor, guide, start, click, key, pipeline };
 }
 
 const STEPS = [
@@ -188,5 +190,54 @@ describe('guide', () => {
     guide.action('stop');
     expect(cursor.get().state).toBe('idle');
     expect(fakes.store.guides.save).not.toHaveBeenCalled();
+  });
+
+  it('looks again once typing pauses, using the guide app and naming it', async () => {
+    const { start, key, fakes, pipeline } = setup();
+    start(STEPS);
+    await flush();
+    fakes.api.ask.mockResolvedValue(ready('e1'));
+    key();
+    await vi.advanceTimersByTimeAsync(600);
+    key(); // still typing: the timer restarts
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fakes.api.ask).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(300);
+    await flush();
+    expect(fakes.api.ask).toHaveBeenCalledTimes(1);
+    expect(pipeline.takeSnapshot).toHaveBeenLastCalledWith({ preferPid: 4242 });
+    expect(fakes.api.ask.mock.calls[0][0]).toMatchObject({ app: 'Writer', guide: { index: 0 } });
+  });
+
+  it('re-plans for the original app', async () => {
+    const { start, click, fakes } = setup();
+    start(STEPS);
+    await flush();
+    fakes.api.ask.mockResolvedValueOnce({ say: '', target: null, guide_status: 'off_track', steps: [] }).mockResolvedValueOnce({ say: 'x', target: null, steps: [] });
+    click(900, 900);
+    await vi.advanceTimersByTimeAsync(800);
+    await flush();
+    await flush();
+    expect(fakes.api.ask.mock.calls[1][0]).toMatchObject({ app: 'Writer' });
+    expect(fakes.api.ask.mock.calls[1][0]).not.toHaveProperty('guide');
+  });
+
+  it('drops a hint that only repeats the step', async () => {
+    const { cursor, start, fakes } = setup();
+    fakes.api.ask.mockResolvedValue(ready(null, 'Press Ctrl+comma to open the Settings dialog.'));
+    start([{ say: 'Press Ctrl+comma to open Settings.', target: null }, ...STEPS.slice(1)]);
+    await flush();
+    await flush();
+    expect(cursor.get().hint).toMatch(/can't see it yet/);
+  });
+});
+
+describe('repeats', () => {
+  it('spots hints that restate the step', () => {
+    setup(); // installs the fakes guide.cjs needs
+    const { repeats } = require('../electron/guide.cjs');
+    expect(repeats('Press Ctrl+comma to open the Settings dialog.', 'Press Ctrl+comma to open Settings.')).toBe(true);
+    expect(repeats('Scroll down to the Export section.', 'Click Export.')).toBe(false);
+    expect(repeats('', 'Click Export.')).toBe(true);
   });
 });

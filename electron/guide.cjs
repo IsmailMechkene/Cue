@@ -25,6 +25,8 @@ const IDLE_CHECK_MS = [15000, 35000];
 const MIN_CHECK_GAP_MS = 1500;
 // Re-planning from the current screen, at most this many times per guide.
 const MAX_REPLANS = 2;
+// After the user types or presses a shortcut, look again once they've paused this long.
+const KEY_QUIET_MS = 1200;
 
 const HINTS = {
   notVisible: "I can't see it yet. Do this step yourself and press Next.",
@@ -39,6 +41,17 @@ const HINTS = {
  *   pipeline: ReturnType<import('./pipeline.cjs')['createPipeline']>,
  * }} deps
  */
+/** True when a hint mostly says the same as the step, so showing both would be noise. */
+function repeats(hint, step) {
+  const words = (s) => new Set(String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  const a = words(hint);
+  const b = words(step);
+  if (a.size === 0) return true;
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared / Math.min(a.size, b.size || 1) >= 0.6;
+}
+
 function createGuide({ cursor, pipeline }) {
   /**
    * @typedef {{
@@ -47,6 +60,7 @@ function createGuide({ cursor, pipeline }) {
    *   target: import('../src/types').Rect | null, hint?: string, checking: boolean,
    *   confirmed: boolean, advancing: boolean, park?: {x: number, y: number},
    *   replans: number, spoken: string, lastCheck: number, idleTimers: NodeJS.Timeout[],
+   *   pid?: number, keyTimer?: NodeJS.Timeout,
    * }} Guide
    */
   /** @type {Guide | null} */
@@ -96,14 +110,17 @@ function createGuide({ cursor, pipeline }) {
    * @returns {Promise<{status: 'ready'|'done'|'off_track'|'error', rect: any, irreversible?: boolean, say?: string}>}
    */
   async function look(g) {
-    const snapshot = await pipeline.takeSnapshot();
+    // Look at the guide's own app (and its open menus), not whatever the pointer rests on.
+    const snapshot = await pipeline.takeSnapshot({ preferPid: g.pid });
     if (!snapshot) return { status: 'error', rect: null };
+    if (!g.pid && snapshot.pid) g.pid = snapshot.pid;
     try {
       const answer = await api.ask({
         question: g.question,
         snapshot,
         turns: [],
         guide: { steps: g.steps.map((s) => s.say), index: g.index },
+        app: g.app || undefined,
       });
       const status = answer?.guide_status ?? 'ready';
       const rect = status === 'ready' ? await pipeline.resolveTarget(answer?.target, snapshot) : null;
@@ -178,7 +195,7 @@ function createGuide({ cursor, pipeline }) {
     } else {
       // Nothing found this time. Keep an earlier target if there was one; otherwise say what to do.
       if (!g.target) {
-        const own = result.say && result.say !== g.steps[index].say ? result.say : '';
+        const own = result.say && !repeats(result.say, g.steps[index].say) ? result.say : '';
         g.hint = result.status === 'error' ? HINTS.noScreen : own || HINTS.notVisible;
       }
       render(g);
@@ -202,11 +219,13 @@ function createGuide({ cursor, pipeline }) {
     g.checking = true;
     render(g);
 
-    const snapshot = await pipeline.takeSnapshot();
+    const snapshot = await pipeline.takeSnapshot({ preferPid: g.pid });
     let answer = null;
     if (snapshot) {
       try {
-        answer = await api.ask({ question: g.question, snapshot, turns: [] });
+        // Name the app, so a re-plan gets the user back to it instead of answering for
+        // whichever app happens to be in front now.
+        answer = await api.ask({ question: g.question, snapshot, turns: [], app: g.app || undefined });
       } catch (err) {
         console.warn('[guide] re-plan failed:', err.code ?? err.message);
       }
@@ -235,6 +254,7 @@ function createGuide({ cursor, pipeline }) {
   function clearIdle(g) {
     for (const t of g.idleTimers) clearTimeout(t);
     g.idleTimers = [];
+    clearTimeout(g.keyTimer);
   }
 
   /** Looks again after a while without progress (the user may have done it by keyboard). */
@@ -280,6 +300,7 @@ function createGuide({ cursor, pipeline }) {
       steps,
       index: 0,
       snapshot,
+      pid: snapshot?.pid || undefined,
       physTarget: null,
       target: null,
       checking: false,
@@ -318,6 +339,18 @@ function createGuide({ cursor, pipeline }) {
     }, SETTLE_MS);
   });
 
+  // A key press may have done the step (Alt+O, Enter, a shortcut): look again once typing pauses.
+  sidecar.on('key', () => {
+    const g = active;
+    if (!g || g.advancing) return;
+    const myGen = g.gen;
+    const index = g.index;
+    clearTimeout(g.keyTimer);
+    g.keyTimer = setTimeout(() => {
+      if (live(g, myGen) && g.index === index && !g.advancing) check(g);
+    }, KEY_QUIET_MS);
+  });
+
   pipeline.on('guide', start);
   // Talking or typing a new question ends the guide.
   pipeline.on('cancel', () => {
@@ -350,4 +383,4 @@ function createGuide({ cursor, pipeline }) {
   };
 }
 
-module.exports = { createGuide };
+module.exports = { createGuide, repeats };
