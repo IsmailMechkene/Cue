@@ -87,6 +87,26 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
   entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)
   tests/            pytest (`npm run test:sidecar`)
 ```
+```
+server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at CUE_SERVER_URL (default :8000)
+  pyproject.toml    deps (fastapi, uvicorn, anthropic, pydantic-settings); .env.example lists every setting
+  Dockerfile        slim image running uvicorn; settings from the environment only
+  app/
+    main.py         create_app(): routers, body-size limit, logs method/path/status/latency only
+    config.py       Settings (AI_MODEL, AI_EFFORT, AI_FALLBACKS, TOKEN_SECRET, RATE_LIMIT_PER_MIN, …)
+    auth.py         POST /v1/device; HMAC device tokens; require_device dependency
+    ratelimit.py    per-device token bucket; `limit` dependency → 429 + Retry-After
+    routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON)
+    ai/
+      schema.py     source of truth for AskRequest / Answer / Target, plus MODEL_SCHEMA (what the model fills)
+      prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting)
+      client.py     the only file that knows the provider: Claude streaming with structured outputs, typed errors
+      parse.py      answer(): validate and resolve targets against the snapshot; SayStream: say out of partial JSON
+  tests/            pytest (`npm run test:server`), provider mocked
+  evals/            capture_case.py (record a case from your screen), run_evals.py (hit rate, p50/p95), cases/
+```
+Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (or log in with `ant auth login`). Then `npm run dev:server` next to `npm run dev`.
+
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
 
 tests/              Vitest: state machine, geometry, SSE parser, format helpers (`npm test`)
