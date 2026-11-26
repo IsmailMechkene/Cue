@@ -37,11 +37,23 @@ class Done:
 
 
 @lru_cache
-def _client(provider: str, api_key: str | None, region: str | None, profile: str | None, timeout: float):
+def _client(
+    provider: str,
+    api_key: str | None,
+    region: str | None,
+    profile: str | None,
+    access_key: str | None,
+    secret_key: str | None,
+    timeout: float,
+):
     # One retry on 429 / 5xx / connection errors; the user is waiting.
     if provider == "bedrock":
         if not region:
             raise AiError("upstream_config", "AWS_REGION is required for Bedrock")
+        if access_key and secret_key:
+            return anthropic.AsyncAnthropicBedrockMantle(
+                aws_region=region, aws_access_key=access_key, aws_secret_key=secret_key, timeout=timeout, max_retries=1
+            )
         return anthropic.AsyncAnthropicBedrockMantle(
             aws_region=region, aws_profile=profile or None, timeout=timeout, max_retries=1
         )
@@ -64,6 +76,8 @@ async def complete(system: str, messages: list[dict], settings: Settings) -> Asy
         settings.anthropic_api_key or None,
         settings.aws_region,
         settings.aws_profile,
+        settings.aws_access_key_id,
+        settings.aws_secret_access_key,
         settings.ai_timeout_s,
     )
     if settings.use_fallbacks():
