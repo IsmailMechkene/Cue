@@ -1,0 +1,126 @@
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.ai import client as ai
+from app.ai.prompts import build_messages, element_lines
+from app.ai.schema import AskRequest
+from app.config import Settings, get_settings
+from app.main import create_app
+from app.routes import ask as ask_route
+
+from .conftest import snapshot_dict
+
+REPLY = json.dumps(
+    {"say": "Click Export.", "kind": "point", "element_id": "e2", "x": None, "y": None, "irreversible": False, "steps": []}
+)
+
+
+def fake_complete(chunks, refused=False, error=None):
+    async def complete(system, messages, settings):
+        complete.calls.append((system, messages))
+        if error:
+            raise error
+        for c in chunks:
+            yield ai.Delta(c)
+        yield ai.Done(text="".join(chunks), refused=refused)
+
+    complete.calls = []
+    return complete
+
+
+@pytest.fixture
+def client():
+    app = create_app()
+    app.dependency_overrides[get_settings] = lambda: Settings(token_secret="t", rate_limit_per_min=100)
+    c = TestClient(app)
+    token = c.post("/v1/device", json={}).json()["token"]
+    c.headers.update({"authorization": f"Bearer {token}"})
+    return c
+
+
+def events(text: str):
+    out = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+BODY = {"question": "How do I export this?", "snapshot": snapshot_dict()}
+
+
+def test_sse_streams_say_then_one_answer(client, monkeypatch):
+    chunks = [REPLY[i : i + 5] for i in range(0, len(REPLY), 5)]
+    fake = fake_complete(chunks)
+    monkeypatch.setattr(ask_route.ai, "complete", fake)
+    res = client.post("/v1/ask", json=BODY, headers={"accept": "text/event-stream"})
+    assert res.status_code == 200 and res.headers["content-type"].startswith("text/event-stream")
+    evs = events(res.text)
+    says = [d["text"] for e, d in evs if e == "say"]
+    assert "".join(says) == "Click Export." and len(says) > 1
+    assert [e for e, _ in evs][-1] == "answer" and [e for e, _ in evs].count("answer") == 1
+    assert evs[-1][1]["target"] == {"element_id": "e2"}
+    # The image goes before the text, and the element list is in screenshot pixels.
+    content = fake.calls[0][1][-1]["content"]
+    assert content[0]["type"] == "image" and 'e2 Button "Export"' in content[1]["text"]
+
+
+def test_plain_json_reply(client, monkeypatch):
+    monkeypatch.setattr(ask_route.ai, "complete", fake_complete([REPLY]))
+    res = client.post("/v1/ask", json=BODY)
+    assert res.status_code == 200 and res.json()["say"] == "Click Export."
+
+
+def test_upstream_error_becomes_error_event(client, monkeypatch):
+    monkeypatch.setattr(ask_route.ai, "complete", fake_complete([], error=ai.AiError("upstream_busy", "busy")))
+    evs = events(client.post("/v1/ask", json=BODY, headers={"accept": "text/event-stream"}).text)
+    assert evs == [("error", {"code": "upstream_busy", "message": "busy"})]
+    assert client.post("/v1/ask", json=BODY).status_code == 502
+
+
+def test_refusal_is_a_spoken_info_answer(client, monkeypatch):
+    monkeypatch.setattr(ask_route.ai, "complete", fake_complete([""], refused=True))
+    a = client.post("/v1/ask", json=BODY).json()
+    assert a["kind"] == "info" and a["target"] is None
+
+
+def test_needs_a_token_and_a_valid_body(client, monkeypatch):
+    monkeypatch.setattr(ask_route.ai, "complete", fake_complete([REPLY]))
+    assert client.post("/v1/ask", json=BODY, headers={"authorization": "Bearer bad"}).status_code == 401
+    assert client.post("/v1/ask", json={"question": ""}).status_code == 422
+
+
+def test_turns_and_guide_shape_the_messages():
+    req = AskRequest.model_validate(
+        {
+            **BODY,
+            "turns": [{"question": "Where is export?", "answer": "In File."}],
+            "guide": {"steps": ["Open File.", "Click Export."], "index": 1},
+        }
+    )
+    msgs = build_messages(req)
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user"]
+    assert "step 2: Click Export." in msgs[-1]["content"][-1]["text"]
+
+
+def test_no_snapshot_sends_text_only():
+    msgs = build_messages(AskRequest(question="What does Ctrl+Z do?"))
+    assert [c["type"] for c in msgs[-1]["content"]] == ["text"]
+
+
+def test_element_lines_are_in_image_pixels():
+    snap = AskRequest.model_validate(
+        {
+            "question": "q",
+            "snapshot": {
+                **snapshot_dict(
+                    [{"id": "e1", "name": "Save", "role": "Button", "enabled": False, "rect": {"x": -1820, "y": 100, "width": 200, "height": 50}}]
+                ),
+                "display": {"id": 2, "bounds": {"x": -1920, "y": 0, "width": 1920, "height": 1080}, "scale": 1.0},
+                "scale": 0.5,
+            },
+        }
+    ).snapshot
+    assert element_lines(snap) == ['e1 Button "Save" [50, 50, 100, 25] (disabled)']

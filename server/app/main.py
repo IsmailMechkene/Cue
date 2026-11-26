@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from . import auth
 from .config import get_settings
-from .routes import health
+from .routes import ask, health
 
 log = logging.getLogger("cue_server")
 
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(ask.router)
     return app
 
 
