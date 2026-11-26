@@ -75,3 +75,15 @@ def test_effort_is_left_out_where_unsupported():
 
     assert output_config(Settings(ai_model="claude-haiku-4-5")).keys() == {"format"}
     assert output_config(Settings(ai_model="claude-opus-5-5"))["effort"] == "low"
+
+
+def test_bedrock_clients():
+    import anthropic
+
+    from app.ai.client import _client
+
+    invoke = _client("bedrock", "invoke", None, "eu-north-1", None, "AKIA", "secret", 5.0)
+    mantle = _client("bedrock", "mantle", None, "eu-north-1", None, "AKIA", "secret", 5.0)
+    assert isinstance(invoke, anthropic.AsyncAnthropicBedrock)
+    assert isinstance(mantle, anthropic.AsyncAnthropicBedrockMantle)
+    assert Settings(ai_provider="bedrock", ai_model="eu.anthropic.claude-haiku-4-5-20251001-v1:0").effort() is None

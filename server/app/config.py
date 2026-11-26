@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # Or an IAM access key pair straight from .env (takes precedence over the profile).
     aws_access_key_id: str | None = None
     aws_secret_access_key: str | None = None
+    # Which Bedrock endpoint: "invoke" (bedrock-runtime InvokeModel; takes inference-profile ids
+    # such as eu.anthropic.claude-haiku-4-5-20251001-v1:0, works in every region) or "mantle"
+    # (the Messages-API endpoint; only some models and regions).
+    bedrock_api: Literal["invoke", "mantle"] = "invoke"
     # A bare id like claude-haiku-5-5 gets Bedrock's "anthropic." prefix automatically.
     ai_model: str = "claude-opus-5-5"
     # Thinking can't be turned off on Claude Opus 5.5; effort is the latency lever. Left out for

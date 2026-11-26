@@ -22,7 +22,7 @@ The main process owns the cursor **state machine**: `idle → listening → thin
 | D3 | Talk-key hook | `globalShortcut` (no key-up, can't bind Right Ctrl alone) · `uiohook-napi` · sidecar low-level hook | Sidecar hook (`pynput`) |
 | D4 | Speech-to-text | cloud streaming (Deepgram, Azure, OpenAI) · local whisper.cpp | **Deepgram** (decided). Local later as a privacy option |
 | D5 | Text-to-speech | Chromium `speechSynthesis` (Windows voices) · cloud TTS | `speechSynthesis` first: free and offline |
-| D6 | AI provider and API key | ship a key (unsafe) · user brings their own key · **small proxy backend** that holds the key | Proxy (built). Runs Claude on **Amazon Bedrock** (`AI_PROVIDER=bedrock`); budget model Claude Haiku 4.5, step up to Sonnet 5 / Opus 5.5 if evals miss |
+| D6 | AI provider and API key | ship a key (unsafe) · user brings their own key · **small proxy backend** that holds the key | Proxy (built). Runs Claude on **Amazon Bedrock** (`AI_PROVIDER=bedrock`, InvokeModel with inference-profile ids, eu-north-1); budget model Claude Haiku 4.5 (`eu.anthropic.claude-haiku-4-5-20251001-v1:0`), step up to Sonnet 5 / Opus 5.5 if evals miss. Mantle (`BEDROCK_API=mantle`) serves fewer models |
 | D7 | Storage | JSON files in `userData` · SQLite (`better-sqlite3`) | JSON for settings; SQLite once history needs search |
 
 ## Python backend: file tree
