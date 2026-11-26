@@ -96,16 +96,18 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
     config.py       Settings (AI_MODEL, AI_EFFORT, AI_FALLBACKS, TOKEN_SECRET, RATE_LIMIT_PER_MIN, …)
     auth.py         POST /v1/device; HMAC device tokens; require_device dependency
     ratelimit.py    per-device token bucket; `limit` dependency → 429 + Retry-After
-    routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON)
+    routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON),
+                    transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap)
+    stt/client.py   the only file that knows the STT provider: Transcript (pure) + DeepgramSTT session
     ai/
       schema.py     source of truth for AskRequest / Answer / Target, plus MODEL_SCHEMA (what the model fills)
       prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting)
-      client.py     the only file that knows the provider: Claude streaming with structured outputs, typed errors
+      client.py     the only file that knows the AI provider: Claude API or Bedrock (Mantle), structured outputs, typed errors
       parse.py      answer(): validate and resolve targets against the snapshot; SayStream: say out of partial JSON
   tests/            pytest (`npm run test:server`), provider mocked
   evals/            capture_case.py (record a case from your screen), run_evals.py (hit rate, p50/p95), cases/
 ```
-Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (or log in with `ant auth login`). Then `npm run dev:server` next to `npm run dev`.
+Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and fill in the AI provider (Bedrock: `AI_PROVIDER=bedrock`, `AWS_REGION`, AWS credentials) and `DEEPGRAM_API_KEY`. Then `npm run dev:server` next to `npm run dev`.
 
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
 

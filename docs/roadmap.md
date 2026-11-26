@@ -20,9 +20,9 @@ The main process owns the cursor **state machine**: `idle → listening → thin
 | D1 | How to find the target | screenshot only (vision model guesses pixels) · **Windows UI Automation** tree (exact element bounds) plus screenshot | UIA + screenshot. The model picks an element id, and coordinates are the fallback for apps without UIA (games, canvas apps) |
 | D2 | Native helper | Node native addons · C# sidecar · **Python sidecar** talking JSON lines over stdio | Python sidecar (`uiautomation`, `mss`, `pynput`), packaged as `sidecar.exe` with PyInstaller. Keeps Electron free of native rebuilds |
 | D3 | Talk-key hook | `globalShortcut` (no key-up, can't bind Right Ctrl alone) · `uiohook-napi` · sidecar low-level hook | Sidecar hook (`pynput`) |
-| D4 | Speech-to-text | cloud streaming (Deepgram, Azure, OpenAI) · local whisper.cpp | Cloud for latency first, local later as a privacy option |
+| D4 | Speech-to-text | cloud streaming (Deepgram, Azure, OpenAI) · local whisper.cpp | **Deepgram** (decided). Local later as a privacy option |
 | D5 | Text-to-speech | Chromium `speechSynthesis` (Windows voices) · cloud TTS | `speechSynthesis` first: free and offline |
-| D6 | AI provider and API key | ship a key (unsafe) · user brings their own key · **small proxy backend** that holds the key | Proxy. Needed anyway for accounts, rate limits and usage |
+| D6 | AI provider and API key | ship a key (unsafe) · user brings their own key · **small proxy backend** that holds the key | Proxy (built). Runs Claude on **Amazon Bedrock** (`AI_PROVIDER=bedrock`); budget model Claude Haiku 4.5, step up to Sonnet 5 / Opus 5.5 if evals miss |
 | D7 | Storage | JSON files in `userData` · SQLite (`better-sqlite3`) | JSON for settings; SQLite once history needs search |
 
 ## Python backend: file tree
@@ -124,7 +124,7 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 ## Phase 3: Voice in
 - [x] Global hold-to-talk on Right Ctrl (D3); "Tap to start" mode from Settings. Sidecar `hotkey.py`; a key pressed within 250 ms of the talk key counts as a shortcut and ends the press
 - [x] Mic capture in a hidden renderer (`getUserMedia` + AudioWorklet); levels drive the Listening waveform
-- [ ] Speech-to-text (D4), streaming partial text into the caption. Electron side done (`api.openTranscribe`); needs `server/routes/transcribe.py`
+- [x] Speech-to-text (D4), streaming partial text into the caption. Deepgram live streaming (`nova-3`, falls back to `nova-2` for a language it refuses) behind `server/app/stt/client.py`
 - [x] Typed questions (composer, popover) skip this step and use the same pipeline
 
 ## Phase 4: Seeing the screen
