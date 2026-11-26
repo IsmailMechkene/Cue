@@ -1,7 +1,7 @@
 # Cue overview
 
 **Start here.** What Cue is, what works today, and where everything lives.
-Last updated: 2026-11-16
+Last updated: 2026-11-26
 
 ## What Cue is
 A Windows desktop app that adds a second cursor, an accent triangle, beside yours. You hold Right Ctrl and ask "how do I…", and Cue points at the control to click and says what to do. It can also walk you through multi-step guides.
@@ -39,8 +39,8 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
 | Settings, history, guides persistence | ✅ working | `electron/store.cjs` |
 | Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
-| Talk key | ⏳ waits for the sidecar; Ctrl+Shift+Space fallback | `electron/hotkey.cjs` |
-| Sidecar client (hotkey, capture, UIA, redaction) | ✅ Electron side · ❌ Python `sidecar/` | `electron/sidecar.cjs`, `docs/protocol.md` |
+| Talk key | ✅ hold or tap Right Ctrl / Right Alt / Caps Lock / F8 via the sidecar hook; Ctrl+Shift+Space fallback without it | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py` |
+| Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ Electron side · ✅ Python loop, talk key, click hook · ❌ snapshot, element_rect | `electron/sidecar.cjs`, `sidecar/` |
 | Server client (auth, ask, speech-to-text) | ✅ Electron side · ❌ Python `server/` | `electron/api.cjs`, `docs/protocol.md` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
 | Unit tests | ✅ Vitest (`npm test`) | `tests/` |
