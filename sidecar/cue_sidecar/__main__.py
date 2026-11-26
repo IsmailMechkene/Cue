@@ -7,12 +7,14 @@ Exits when stdin closes, which is how Electron says goodbye.
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from typing import BinaryIO
 
 from . import __version__
 from .dispatcher import Dispatcher
-from .protocol import NoParams, Writer, error, parse_line
+from .hotkey import HotkeyListener
+from .protocol import NoParams, SetHotkeyParams, SetPausedParams, Writer, error, parse_line
 
 log = logging.getLogger("cue_sidecar")
 
@@ -35,15 +37,35 @@ def set_dpi_awareness() -> None:
         log.warning("could not set DPI awareness; coordinates may be scaled")
 
 
-def build(writer: Writer) -> Dispatcher:
-    """Creates the components and registers every method."""
-    d = Dispatcher()
+class Sidecar:
+    """Owns the hooks and registers every method on a dispatcher."""
 
-    @d.method("ping", NoParams)
-    def ping(_: NoParams) -> dict:
-        return {"ok": True, "version": __version__}
+    def __init__(self, writer: Writer, hooks: bool = True) -> None:
+        self.writer = writer
+        self.hotkey = HotkeyListener(writer.emit)
+        self.dispatcher = d = Dispatcher()
+        self._hooks = hooks
 
-    return d
+        @d.method("ping", NoParams)
+        def ping(_: NoParams) -> dict:
+            return {"ok": True, "version": __version__}
+
+        @d.method("set_hotkey", SetHotkeyParams)
+        def set_hotkey(p: SetHotkeyParams) -> dict:
+            self.hotkey.set_key(p.key, p.mode)
+            return {"ok": True}
+
+        @d.method("set_paused", SetPausedParams)
+        def set_paused(p: SetPausedParams) -> dict:
+            self.hotkey.set_paused(p.paused)
+            return {"ok": True}
+
+    def start(self) -> None:
+        if self._hooks:
+            self.hotkey.start()
+
+    def stop(self) -> None:
+        self.hotkey.stop()
 
 
 def run(stdin: BinaryIO, writer: Writer, dispatcher: Dispatcher) -> None:
@@ -75,13 +97,17 @@ def main() -> None:
     sys.stdout = sys.stderr
 
     writer = Writer(stdout)
-    dispatcher = build(writer)
+    # CUE_SIDECAR_NO_HOOKS=1 runs the protocol without system hooks (tests, CI).
+    sidecar = Sidecar(writer, hooks=os.environ.get("CUE_SIDECAR_NO_HOOKS") != "1")
+    sidecar.start()
     writer.emit("ready")
     log.info("ready (v%s)", __version__)
     try:
-        run(stdin, writer, dispatcher)
+        run(stdin, writer, sidecar.dispatcher)
     except KeyboardInterrupt:
         pass
+    finally:
+        sidecar.stop()
     log.info("stdin closed, exiting")
 
 
