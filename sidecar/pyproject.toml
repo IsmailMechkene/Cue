@@ -1,0 +1,28 @@
+[project]
+name = "cue-sidecar"
+version = "0.1.0"
+description = "Cue's local helper: talk key, mouse, screen capture, UI Automation and redaction"
+requires-python = ">=3.12"
+dependencies = [
+  "uiautomation>=2.0.20",
+  "mss>=9.0",
+  "pillow>=10.0",
+  "pynput>=1.7.7",
+  "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6.10"]
+
+[project.scripts]
+cue-sidecar = "cue_sidecar.__main__:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["cue_sidecar"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
