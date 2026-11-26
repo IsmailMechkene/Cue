@@ -122,7 +122,7 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 - [x] Fly-to-point animation + `TargetRing` sized to the target rect; Reduce motion → fade
 
 ## Phase 3: Voice in
-- [ ] Global hold-to-talk on Right Ctrl (D3); "Tap to start" mode from Settings. Electron side done (`hotkey.cjs` pushes `set_hotkey`); needs the sidecar's `hotkey.py`
+- [x] Global hold-to-talk on Right Ctrl (D3); "Tap to start" mode from Settings. Sidecar `hotkey.py`; a key pressed within 250 ms of the talk key counts as a shortcut and ends the press
 - [x] Mic capture in a hidden renderer (`getUserMedia` + AudioWorklet); levels drive the Listening waveform
 - [ ] Speech-to-text (D4), streaming partial text into the caption. Electron side done (`api.openTranscribe`); needs `server/routes/transcribe.py`
 - [x] Typed questions (composer, popover) skip this step and use the same pipeline

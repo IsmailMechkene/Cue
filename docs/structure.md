@@ -69,6 +69,19 @@ src/
     mocks/          CutlineMock (hero editor), SheetMock (guide demo), Taskbar
 ```
 
+```
+sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (setup: see README section below)
+  pyproject.toml    deps (uiautomation, mss, pillow, pynput, pydantic); dev extra: pytest, pyinstaller
+  cue_sidecar/
+    __main__.py     entry: DPI awareness, Sidecar class (owns hooks, registers methods), stdin loop, exits on EOF
+    protocol.py     source of truth for payload shapes (Rect, Element, Display, Snapshot, *Params), Writer (locked JSON lines)
+    dispatcher.py   method → (params model, handler); validation and error replies, never raises into the loop
+    hotkey.py       TalkKey (pure hold/tap state machine) + HotkeyListener (low-level keyboard hook, swallows Caps Lock)
+    mouse.py        ClickListener: mouse hook that exists only while watch_clicks is on
+  tests/            pytest (`sidecar/.venv/Scripts/python -m pytest`)
+```
+Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
+
 tests/              Vitest: state machine, geometry, SSE parser, format helpers (`npm test`)
 docs/protocol.md    the sidecar and server contract
 release/            installer output of `npm run dist` (git-ignored)
