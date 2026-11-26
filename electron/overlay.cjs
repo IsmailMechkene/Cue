@@ -18,8 +18,18 @@ let lastDisplayId = null;
 let lastSnapshot = null;
 let visible = true;
 
+/** @type {WeakMap<Electron.BrowserWindow, {displayId: number, bounds: Electron.Rectangle}>} */
+const inits = new WeakMap();
+
 function sendInit(win, display) {
-  win.webContents.send('overlay:init', { displayId: display.id, bounds: display.bounds });
+  const info = { displayId: display.id, bounds: display.bounds };
+  inits.set(win, info);
+  win.webContents.send('overlay:init', info);
+}
+
+/** The display an overlay covers, for an overlay that asks (it may have missed overlay:init). */
+function initFor(win) {
+  return inits.get(win) ?? null;
 }
 
 /**
@@ -147,4 +157,4 @@ function isOverlay(win) {
 /** True while the pointer is over Cue's guide bubble: clicks there are Cue's, not the app's. */
 const isOverBubble = () => overBubble;
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, send };
+module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, initFor, send };
