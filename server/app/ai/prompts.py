@@ -29,6 +29,8 @@ of the control in screenshot pixels. Otherwise null.
 what to open first or where it usually lives.
 - irreversible: true when the click deletes, sends, pays, publishes, overwrites or otherwise can't \
 easily be undone.
+- A click that only opens a menu, panel or dialog doesn't finish the task: when the goal is \
+inside it, answer with steps (open it, then the item), never with that one click alone.
 - steps: empty when one click answers the question. When the task takes several clicks in a row \
 (open a menu, then pick an item, then confirm), list every step in order, each with its own say \
 and irreversible. One action per step (one click, or typing into one field), naming the control \
@@ -68,6 +70,12 @@ def _context(req: AskRequest) -> str:
     ]
     lines = element_lines(snap)
     parts.append("Elements:\n" + "\n".join(lines) if lines else "Elements: none exposed by this app; use the screenshot.")
+    if req.app and snap.app_name and req.app.casefold() != snap.app_name.casefold():
+        parts.append(
+            f"Note: the question is about {req.app}, but the screen shows {snap.app_name}. Answer for "
+            f"{req.app}: if it isn't on screen, start with the step that brings it back (for example its "
+            "taskbar button), and never answer for the app that happens to be in front."
+        )
     return "\n".join(parts)
 
 

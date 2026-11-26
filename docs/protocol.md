@@ -110,6 +110,7 @@ AskRequest = {
   "snapshot": Snapshot | null,           // exactly what the sidecar returned; null if the sidecar is down
   "turns":    [{"question": str, "answer": str}],   // ≤ 4, oldest first: same chat, same app, < 10 min apart
   "guide":    {"steps": [str], "index": int}         // only when re-targeting step `index` of a guide (see below)
+  "app":      str                                    // optional: the app the question is about (guides), when another may be in front
 }
 ```
 **Reply A, preferred:** `Content-Type: text/event-stream`

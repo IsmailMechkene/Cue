@@ -76,6 +76,9 @@ class AskRequest(BaseModel):
     snapshot: Snapshot | None = None
     turns: list[Turn] = Field(default_factory=list, max_length=4)
     guide: GuideRef | None = None
+    # The app the question is about, when that's known and may not be the one on screen
+    # (a guide re-checking or re-planning after the user switched windows).
+    app: str | None = Field(default=None, max_length=80)
 
 
 # --- answer -------------------------------------------------------------------------------------

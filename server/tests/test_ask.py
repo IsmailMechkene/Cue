@@ -141,3 +141,12 @@ def test_guide_requests_use_the_guide_schema(client, monkeypatch):
     client.post("/v1/ask", json=BODY)
     assert fake.schemas[-1] is MODEL_SCHEMA
     assert "Done so far: steps 1-1" in fake.calls[0][1][-1]["content"][-1]["text"]
+
+
+def test_app_context_when_another_app_is_in_front():
+    snap = snapshot_dict()  # app_name Excel
+    msgs = build_messages(AskRequest.model_validate({"question": "Change the font", "snapshot": snap, "app": "Notepad"}))
+    text = msgs[-1]["content"][-1]["text"]
+    assert "the question is about Notepad, but the screen shows Excel" in text
+    same = build_messages(AskRequest.model_validate({"question": "Change the font", "snapshot": snap, "app": "excel"}))
+    assert "the question is about" not in same[-1]["content"][-1]["text"]
