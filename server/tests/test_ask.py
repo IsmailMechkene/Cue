@@ -18,8 +18,9 @@ REPLY = json.dumps(
 
 
 def fake_complete(chunks, refused=False, error=None):
-    async def complete(system, messages, settings):
+    async def complete(system, messages, settings, schema=None):
         complete.calls.append((system, messages))
+        complete.schemas.append(schema)
         if error:
             raise error
         for c in chunks:
@@ -27,6 +28,7 @@ def fake_complete(chunks, refused=False, error=None):
         yield ai.Done(text="".join(chunks), refused=refused)
 
     complete.calls = []
+    complete.schemas = []
     return complete
 
 
@@ -124,3 +126,18 @@ def test_element_lines_are_in_image_pixels():
         }
     ).snapshot
     assert element_lines(snap) == ['e1 Button "Save" [50, 50, 100, 25] (disabled)']
+
+
+def test_guide_requests_use_the_guide_schema(client, monkeypatch):
+    from app.ai.schema import GUIDE_SCHEMA, MODEL_SCHEMA
+
+    reply = json.dumps({"say": "Click Export.", "status": "ready", "element_id": "e2", "x": None, "y": None, "irreversible": False})
+    fake = fake_complete([reply])
+    monkeypatch.setattr(ask_route.ai, "complete", fake)
+    body = {**BODY, "guide": {"steps": ["Open File.", "Click Export."], "index": 1}}
+    a = client.post("/v1/ask", json=body).json()
+    assert a["guide_status"] == "ready" and a["target"] == {"element_id": "e2"}
+    assert fake.schemas[-1] is GUIDE_SCHEMA
+    client.post("/v1/ask", json=BODY)
+    assert fake.schemas[-1] is MODEL_SCHEMA
+    assert "Done so far: steps 1-1" in fake.calls[0][1][-1]["content"][-1]["text"]

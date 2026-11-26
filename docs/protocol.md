@@ -146,7 +146,15 @@ How Electron reacts:
 
 An `element_id` that isn't in the snapshot counts as not found, so validate on the server first.
 
-**Guide re-targeting.** For steps 2…n (and every step of a saved guide being re-run), Electron takes a fresh snapshot and sends the original `question`, `turns: []`, and `guide: {steps, index}`. Answer with `target` (and `irreversible`) for `steps[index]` on the **new** screen. `say` and `steps` are ignored in that reply.
+**Guide re-targeting.** For steps 2…n (every step of a saved guide being re-run, and any re-check while a step is showing), Electron takes a fresh snapshot and sends the original `question`, `turns: []`, and `guide: {steps, index}`. The reply is an `Answer` for `steps[index]` on the **new** screen, plus `guide_status`:
+
+| `guide_status` | Meaning | Electron |
+|---|---|---|
+| `ready` | the screen is where this step expects; `target` is the control, or null if it has to be revealed first | points at it; `say` (a hint) shows under the step when there's no target |
+| `done` | the screen already shows this step's result | moves on to the next step |
+| `off_track` | the screen no longer fits the plan | re-plans: a normal ask on the current screen, whose steps replace the rest of the guide |
+
+`steps` is empty in that reply. A point (x, y) that lands on a control-sized element is returned as that element's `element_id`, so the ring fits it exactly.
 
 ### `WS /v1/transcribe?token=…`
 ```
