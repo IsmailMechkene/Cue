@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from . import capture, compose, displays, foreground, redact
-from .protocol import SidecarError, Size, Snapshot, SnapshotParams
+from .protocol import Rect, SidecarError, Size, Snapshot, SnapshotParams, Zoom, ZoomParams
 from .uia import UiaClient
 
 log = logging.getLogger(__name__)
@@ -73,8 +73,10 @@ class Snapshotter:
             img = self._only_app(img, display.bounds, window, hwnds, stack)
         small, scale = capture.for_model(img)
 
+        # Remembered for zoom(), which redacts the same fields in its close-up.
+        self._sensitive = redact.sensitive_rects(elements)
         if p.hide_sensitive:
-            small = redact.apply(small, redact.sensitive_rects(elements), display.bounds, scale)
+            small = redact.apply(small, self._sensitive, display.bounds, scale)
             elements = redact.scrub(elements)
 
         png = capture.png_bytes(small)
@@ -112,6 +114,47 @@ class Snapshotter:
             if printed is not None:
                 patch = (printed[0], printed[1], window.rect)
         return compose.compose(img, area, mask, patch)
+
+    def zoom(self, p: ZoomParams) -> Zoom:
+        """A full-resolution close-up around a point, for placing a guessed target precisely.
+        Same privacy as snapshots: only the app (and taskbar) and no sensitive fields."""
+        try:
+            display = displays.display_at(displays.list_displays(), p.center.x, p.center.y)
+        except (OSError, ValueError) as exc:
+            raise SidecarError("capture_failed", f"no display: {exc}") from exc
+        half = p.size // 2
+        wanted = Rect(x=p.center.x - half, y=p.center.y - half, width=p.size, height=p.size)
+        region = wanted.intersect(display.bounds)
+        if region is None:
+            raise SidecarError("bad_params", "center is off screen")
+        shot = self._capture.submit(capture.grab, region)
+        if self.on_captured is not None:
+            shot.add_done_callback(lambda _f: self.on_captured())
+        stack = foreground.stack() if p.only_app else []
+        try:
+            img = shot.result(timeout=2.0)
+        except Exception as exc:  # noqa: BLE001
+            raise SidecarError("capture_failed", f"screen capture failed: {exc}") from exc
+        if stack:
+            pid = p.prefer_pid or self._pid_at(stack, p.center.x, p.center.y)
+            keep = {h for h, _r, wpid, _c in stack if wpid == pid}
+            mask = compose.visible_mask(region, compose.layers_for(stack, keep))
+            img = compose.compose(img, region, mask)
+        if p.hide_sensitive:
+            img = redact.apply(img, getattr(self, "_sensitive", []), region, 1.0)
+        return Zoom(
+            image_png=base64.b64encode(capture.png_bytes(img)).decode("ascii"),
+            image_size=Size(width=img.size[0], height=img.size[1]),
+            region=region,
+            scale=1.0,
+        )
+
+    @staticmethod
+    def _pid_at(stack, x: int, y: int) -> int | None:
+        for _h, r, pid, _c in stack:
+            if r.contains(x, y):
+                return pid
+        return None
 
     def element_rect(self, eid: str):
         rect = self.uia.element_rect(eid)

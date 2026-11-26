@@ -69,3 +69,17 @@ def window_at_center():
     win = window_at(d.x + d.width // 2, d.y + d.height // 2)
     assert win is not None
     return win
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_zoom_returns_a_full_resolution_close_up():
+    import base64
+
+    from cue_sidecar.protocol import Point, ZoomParams
+    from cue_sidecar.snapshot import Snapshotter
+
+    z = Snapshotter().zoom(ZoomParams(center=Point(x=200, y=200), size=300))
+    assert z.region.width == 300 and z.image_size.width == 300 and z.scale == 1.0
+    assert base64.b64decode(z.image_png).startswith(b"\x89PNG")
+    edge = Snapshotter().zoom(ZoomParams(center=Point(x=5, y=5), size=300))
+    assert edge.region.x == 0 and edge.region.width == 155  # clipped to the display

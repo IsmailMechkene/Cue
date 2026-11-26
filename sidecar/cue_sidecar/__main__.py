@@ -23,6 +23,7 @@ from .protocol import (
     SetPausedParams,
     SnapshotParams,
     WatchClicksParams,
+    ZoomParams,
     Writer,
     error,
     parse_line,
@@ -67,6 +68,10 @@ class Sidecar:
         @d.method("snapshot", SnapshotParams)
         def snapshot(p: SnapshotParams):
             return self.snapshots.take(p)
+
+        @d.method("zoom", ZoomParams)
+        def zoom(p: ZoomParams):
+            return self.snapshots.zoom(p)
 
         @d.method("element_rect", ElementRectParams)
         def element_rect(p: ElementRectParams):

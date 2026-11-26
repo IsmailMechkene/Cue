@@ -94,6 +94,21 @@ class SnapshotParams(Model):
     only_app: bool = True
 
 
+class ZoomParams(Model):
+    center: Point
+    size: int = Field(default=400, ge=64, le=1200)  # physical px per side
+    prefer_pid: int | None = None
+    only_app: bool = True
+    hide_sensitive: bool = True
+
+
+class Zoom(Model):
+    image_png: str
+    image_size: Size
+    region: Rect  # the physical area the image shows
+    scale: float  # image px per physical px
+
+
 class ElementRectParams(Model):
     id: str
 

@@ -48,6 +48,7 @@ An unknown method must return an `error` with code `unknown_method`. It must nev
 |---|---|---|---|
 | `ping` | `{}` | anything, e.g. `{"ok": true}` | 3 s |
 | `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool, prefer_pid?: int, only_app?: bool}` | `Snapshot` (below) | 4 s |
+| `zoom` | `{center: {x, y}, size?: int (400), prefer_pid?: int, only_app?: bool, hide_sensitive?: bool}` | `{image_png, image_size, region: Rect, scale}`: a full-resolution close-up around `center`, clipped to its display; same greying and redaction as `snapshot` (fields from the latest snapshot). Sends `captured` too | 4 s |
 | `element_rect` | `{id: str}`, an id from the **latest** snapshot | `{rect: Rect}`, or error `not_found` | 0.8 s |
 | `set_hotkey` | `{key: "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
 | `set_paused` | `{paused: bool}` | `{"ok": true}` | 5 s |
