@@ -108,9 +108,12 @@ function send(channel, payload) {
   for (const win of overlays.values()) if (!win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
+let overBubble = false;
+
 /** Overlays ignore the mouse except while the pointer is over a guide bubble. */
 function setInteractive(win, interactive) {
   if (!isOverlay(win)) return;
+  overBubble = Boolean(interactive);
   // forward: true keeps mousemove flowing to the page, so it can see the pointer enter the bubble.
   win.setIgnoreMouseEvents(!interactive, { forward: true });
 }
@@ -141,4 +144,7 @@ function isOverlay(win) {
   return false;
 }
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverlay, send };
+/** True while the pointer is over Cue's guide bubble: clicks there are Cue's, not the app's. */
+const isOverBubble = () => overBubble;
+
+module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, send };

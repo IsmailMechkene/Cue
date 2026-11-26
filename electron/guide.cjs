@@ -1,19 +1,37 @@
 // Multi-step guides. The pipeline hands over an answer with several steps; this walks them:
-//   1. point at the step's target (step 1 from the original snapshot, later steps re-targeted
-//      on a fresh snapshot, because the screen changed when the user clicked)
-//   2. irreversible step → ConfirmBanner first, nothing advances until Continue
-//   3. advance when the user clicks inside the target (sidecar mouse hook) or presses Next
-// Finished guides are saved (store.guides) and can be run again; a re-run re-targets every
-// step live and never reuses old coordinates.
+//   1. find the step's target: step 1 from the original snapshot, every later step (and every
+//      re-check) on a fresh snapshot, because the screen changes as the user works
+//   2. the server says whether the step is ready (here's the control), done (the screen already
+//      shows its result: skip ahead) or off_track (the screen no longer fits the plan: re-plan
+//      from what's on screen now)
+//   3. irreversible step → ConfirmBanner first, nothing advances until Continue
+//   4. advance when the user clicks inside the target (sidecar mouse hook) or presses Next
+// The user doesn't always follow along, so the screen is checked again after a click outside
+// the target and after a while without progress. Finished guides are saved (store.guides) and
+// can be run again; a re-run re-targets every step live and never reuses old coordinates.
+const { screen } = require('electron');
 const sidecar = require('./sidecar.cjs');
 const api = require('./api.cjs');
 const audio = require('./audio.cjs');
 const store = require('./store.cjs');
-const { screen } = require('electron');
 const coords = require('./coords.cjs');
+const overlay = require('./overlay.cjs');
 
-// Give the app time to react to the click (open the menu) before re-capturing.
-const SETTLE_MS = 600;
+// Give the app time to react to a click (open the menu) before looking again.
+const SETTLE_MS = 700;
+// Without progress for this long, look at the screen again (twice at most per step).
+const IDLE_CHECK_MS = [15000, 35000];
+// Re-checks closer together than this are merged.
+const MIN_CHECK_GAP_MS = 1500;
+// Re-planning from the current screen, at most this many times per guide.
+const MAX_REPLANS = 2;
+
+const HINTS = {
+  notVisible: "I can't see it yet. Do this step yourself and press Next.",
+  noScreen: "I can't check the screen right now. Do this step and press Next.",
+  replanning: 'That went differently. Working out the steps from here…',
+  lost: "This doesn't match the steps any more. Press Stop and ask again.",
+};
 
 /**
  * @param {{
@@ -23,38 +41,22 @@ const SETTLE_MS = 600;
  */
 function createGuide({ cursor, pipeline }) {
   /**
-   * @type {null | {
+   * @typedef {{
    *   gen: number, question: string, app: string, steps: import('../src/types').AnswerStep[],
    *   index: number, snapshot: any, physTarget: import('../src/types').Rect | null,
-   *   confirmed: boolean, advancing: boolean, savedId?: string,
-   * }}
+   *   target: import('../src/types').Rect | null, hint?: string, checking: boolean,
+   *   confirmed: boolean, advancing: boolean, park?: {x: number, y: number},
+   *   replans: number, spoken: string, lastCheck: number, idleTimers: NodeJS.Timeout[],
+   * }} Guide
    */
+  /** @type {Guide | null} */
   let active = null;
   let gen = 0;
 
+  const live = (g, myGen) => active === g && g.gen === myGen;
+
   function watchClicks(enabled) {
     sidecar.notify('watch_clicks', { enabled });
-  }
-
-  async function targetFor(g, index) {
-    const step = g.steps[index];
-    if (index === 0 && g.snapshot && step.target) return { rect: await pipeline.resolveTarget(step.target, g.snapshot) };
-    // Later steps (and every step of a re-run): ask again on what's on screen now.
-    const snapshot = await pipeline.takeSnapshot();
-    if (!snapshot) return { rect: null };
-    try {
-      const answer = await api.ask({
-        question: g.question,
-        snapshot,
-        turns: [],
-        guide: { steps: g.steps.map((s) => s.say), index },
-      });
-      // Saved guides only keep the text, so the server's flag is what marks a risky step there.
-      return { rect: await pipeline.resolveTarget(answer?.target, snapshot), irreversible: Boolean(answer?.irreversible) };
-    } catch (err) {
-      console.warn('[guide] re-target failed:', err.code ?? err.message);
-      return { rect: null };
-    }
   }
 
   // Where the bubble waits while a step has no target: where the pointer was when the guide
@@ -67,28 +69,190 @@ function createGuide({ cursor, pipeline }) {
     return g.park;
   }
 
-  async function show(g) {
+  /** Pushes the guide's current look to the overlay. */
+  function render(g) {
     const step = g.steps[g.index];
-    // Keep the bubble up (without a ring) while the target is worked out.
-    cursor.to('guide', { caption: step.say, step: { index: g.index, total: g.steps.length }, park: parkFor(g), checking: true });
-    const { rect: target, irreversible } = await targetFor(g, g.index);
-    if (active !== g || g.gen !== gen) return;
-    g.physTarget = target ? coords.toPhysical(target) : null;
-    g.confirmed = !(step.irreversible || irreversible);
-    g.advancing = false;
     cursor.to('guide', {
       caption: step.say,
-      target: target ?? undefined,
+      target: g.target ?? undefined,
       step: { index: g.index, total: g.steps.length },
-      irreversible: !g.confirmed,
+      irreversible: Boolean(g.target) && !g.confirmed,
       park: parkFor(g),
+      hint: g.hint,
+      checking: g.checking,
     });
-    audio.speak(step.say);
+  }
+
+  /** Says a step out loud once, not again on every re-check. */
+  function speakOnce(g) {
+    const key = `${g.gen}:${g.index}:${g.steps[g.index].say}`;
+    if (g.spoken === key) return;
+    g.spoken = key;
+    audio.speak(g.steps[g.index].say);
+  }
+
+  /**
+   * Asks the server about the current step on a fresh snapshot.
+   * @returns {Promise<{status: 'ready'|'done'|'off_track'|'error', rect: any, irreversible?: boolean, say?: string}>}
+   */
+  async function look(g) {
+    const snapshot = await pipeline.takeSnapshot();
+    if (!snapshot) return { status: 'error', rect: null };
+    try {
+      const answer = await api.ask({
+        question: g.question,
+        snapshot,
+        turns: [],
+        guide: { steps: g.steps.map((s) => s.say), index: g.index },
+      });
+      const status = answer?.guide_status ?? 'ready';
+      const rect = status === 'ready' ? await pipeline.resolveTarget(answer?.target, snapshot) : null;
+      return { status, rect, irreversible: Boolean(answer?.irreversible), say: String(answer?.say ?? '').trim() };
+    } catch (err) {
+      console.warn('[guide] check failed:', err.code ?? err.message);
+      return { status: 'error', rect: null };
+    }
+  }
+
+  function setTarget(g, rect, irreversible) {
+    g.target = rect;
+    g.physTarget = rect ? coords.toPhysical(rect) : null;
+    g.confirmed = !irreversible;
+    g.checking = false;
+    if (rect) g.hint = undefined;
+    render(g);
+  }
+
+  function clearTarget(g) {
+    g.target = null;
+    g.physTarget = null;
+  }
+
+  /** Shows step g.index: from the original snapshot when possible, otherwise by looking. */
+  async function show(g) {
+    const myGen = g.gen;
+    const index = g.index;
+    const step = g.steps[index];
+    clearIdle(g);
+    g.advancing = false;
+
+    if (index === 0 && g.snapshot && step.target) {
+      const snapshot = g.snapshot;
+      g.snapshot = null; // later looks use fresh screens
+      const rect = await pipeline.resolveTarget(step.target, snapshot);
+      if (!live(g, myGen) || g.index !== index) return;
+      if (rect) {
+        setTarget(g, rect, Boolean(step.irreversible));
+        speakOnce(g);
+        armIdle(g);
+        return;
+      }
+    }
+    await check(g, { first: true });
+  }
+
+  /**
+   * Looks at the screen for the current step and reacts to what the server says.
+   * `first`: the step is new, so the bubble shows "looking…" without a stale target.
+   */
+  async function check(g, { first = false } = {}) {
+    const myGen = g.gen;
+    const index = g.index;
+    if (!first && (g.checking || Date.now() - g.lastCheck < MIN_CHECK_GAP_MS)) return;
+    g.lastCheck = Date.now();
+    g.checking = true;
+    if (first) {
+      clearTarget(g);
+      g.hint = undefined;
+    }
+    render(g);
+
+    const result = await look(g);
+    if (!live(g, myGen) || g.index !== index) return;
+    g.checking = false;
+
+    if (result.status === 'done') return advance(g);
+    if (result.status === 'off_track') return replan(g);
+    if (result.status === 'ready' && result.rect) {
+      setTarget(g, result.rect, Boolean(g.steps[index].irreversible || result.irreversible));
+    } else {
+      // Nothing found this time. Keep an earlier target if there was one; otherwise say what to do.
+      if (!g.target) {
+        const own = result.say && result.say !== g.steps[index].say ? result.say : '';
+        g.hint = result.status === 'error' ? HINTS.noScreen : own || HINTS.notVisible;
+      }
+      render(g);
+    }
+    speakOnce(g);
+    armIdle(g);
+  }
+
+  /** The screen doesn't fit the plan: ask again from here and continue with the new steps. */
+  async function replan(g) {
+    const myGen = g.gen;
+    clearTarget(g);
+    if (g.replans >= MAX_REPLANS) {
+      g.hint = HINTS.lost;
+      g.checking = false;
+      render(g);
+      return;
+    }
+    g.replans++;
+    g.hint = HINTS.replanning;
+    g.checking = true;
+    render(g);
+
+    const snapshot = await pipeline.takeSnapshot();
+    let answer = null;
+    if (snapshot) {
+      try {
+        answer = await api.ask({ question: g.question, snapshot, turns: [] });
+      } catch (err) {
+        console.warn('[guide] re-plan failed:', err.code ?? err.message);
+      }
+    }
+    if (!live(g, myGen)) return;
+
+    const steps = Array.isArray(answer?.steps) ? answer.steps.filter((s) => s?.say) : [];
+    if (steps.length >= 2) {
+      g.steps = steps;
+    } else if (answer?.target) {
+      // One click left: finish with it as the last step.
+      g.steps = [{ say: answer.say, target: answer.target, irreversible: Boolean(answer.irreversible) }];
+    } else {
+      g.checking = false;
+      g.hint = answer?.say || HINTS.lost;
+      render(g);
+      return;
+    }
+    g.index = 0;
+    g.snapshot = snapshot;
+    g.hint = undefined;
+    g.checking = false;
+    show(g);
+  }
+
+  function clearIdle(g) {
+    for (const t of g.idleTimers) clearTimeout(t);
+    g.idleTimers = [];
+  }
+
+  /** Looks again after a while without progress (the user may have done it by keyboard). */
+  function armIdle(g) {
+    clearIdle(g);
+    const myGen = g.gen;
+    const index = g.index;
+    g.idleTimers = IDLE_CHECK_MS.map((ms) =>
+      setTimeout(() => {
+        if (live(g, myGen) && g.index === index && !g.advancing && (g.confirmed || !g.target)) check(g);
+      }, ms),
+    );
   }
 
   function finish(completed) {
     const g = active;
     if (!g) return;
+    clearIdle(g);
     active = null;
     gen++;
     watchClicks(false);
@@ -97,31 +261,60 @@ function createGuide({ cursor, pipeline }) {
     if (cursor.get().state === 'guide') cursor.to('idle');
   }
 
-  function next() {
-    const g = active;
-    if (!g || !g.confirmed) return;
+  /** On to the next step (or done). */
+  function advance(g) {
     if (g.index + 1 >= g.steps.length) return finish(true);
     g.index++;
+    clearTarget(g);
+    g.hint = undefined;
     show(g);
   }
 
   function start({ question, app, steps, snapshot }) {
     finish(false);
     gen++;
-    active = { gen, question, app, steps, index: 0, snapshot, physTarget: null, confirmed: false, advancing: false };
+    active = {
+      gen,
+      question,
+      app,
+      steps,
+      index: 0,
+      snapshot,
+      physTarget: null,
+      target: null,
+      checking: false,
+      confirmed: false,
+      advancing: false,
+      replans: 0,
+      spoken: '',
+      lastCheck: 0,
+      idleTimers: [],
+    };
     watchClicks(true);
     show(active);
   }
 
-  // The click that completes a step: inside the target, while not waiting for a confirm.
   sidecar.on('click', ({ x, y }) => {
     const g = active;
-    if (!g || !g.physTarget || !g.confirmed || g.advancing) return;
-    if (!coords.hit({ x, y }, g.physTarget)) return;
-    g.advancing = true;
+    if (!g || g.advancing) return;
+    // Clicks on Cue's own bubble (Next, Stop, Continue) are not the user working the app.
+    if (overlay.isOverBubble()) return;
     const myGen = g.gen;
+    const index = g.index;
+
+    if (g.physTarget && g.confirmed && coords.hit({ x, y }, g.physTarget)) {
+      // The click that completes the step.
+      g.advancing = true;
+      clearIdle(g);
+      setTimeout(() => {
+        if (live(g, myGen) && g.index === index) advance(g);
+      }, SETTLE_MS);
+      return;
+    }
+    // Anywhere else: the user went their own way. Once the app has reacted, look again; the
+    // server says whether the step is still ready, already done, or the plan no longer fits.
     setTimeout(() => {
-      if (active === g && g.gen === myGen) next();
+      if (live(g, myGen) && g.index === index && !g.advancing) check(g);
     }, SETTLE_MS);
   });
 
@@ -137,10 +330,13 @@ function createGuide({ cursor, pipeline }) {
       const g = active;
       if (!g) return;
       if (kind === 'stop') finish(false);
-      else if (kind === 'next') next();
-      else if (kind === 'confirm' && !g.confirmed) {
+      else if (kind === 'next') {
+        if (g.target && !g.confirmed) return;
+        advance(g);
+      } else if (kind === 'confirm' && !g.confirmed) {
         g.confirmed = true;
-        cursor.patch({ irreversible: false });
+        render(g);
+        armIdle(g);
       }
     },
     /** Guides page → Run guide. */
