@@ -1,0 +1,184 @@
+"""Payload shapes. Source of truth for docs/protocol.md section 2.
+
+`AskRequest` and `Answer` are what Electron sends and receives. `MODEL_SCHEMA` is the flat
+shape the model fills in (structured outputs); `parse.answer()` turns it into an `Answer`.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# --- from the sidecar (docs/protocol.md section 1) ---------------------------------------------
+
+
+class Rect(BaseModel):
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+class Size(BaseModel):
+    width: int
+    height: int
+
+
+class Element(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    name: str = ""
+    role: str = ""
+    rect: Rect
+    enabled: bool = True
+    is_password: bool = False
+
+
+class Display(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: int = 0
+    bounds: Rect
+    scale: float = 1.0
+
+
+class Snapshot(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    app_name: str = ""
+    display: Display
+    image_png: str = Field(repr=False)
+    image_size: Size
+    scale: float = Field(gt=0)
+    elements: list[Element] = Field(default_factory=list, max_length=400)
+
+
+# --- request ------------------------------------------------------------------------------------
+
+
+class Turn(BaseModel):
+    question: str = Field(max_length=2000)
+    answer: str = Field(max_length=2000)
+
+
+class GuideRef(BaseModel):
+    steps: list[str] = Field(min_length=1, max_length=20)
+    index: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def index_in_range(self) -> GuideRef:
+        if self.index >= len(self.steps):
+            raise ValueError("guide.index is past the last step")
+        return self
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    snapshot: Snapshot | None = None
+    turns: list[Turn] = Field(default_factory=list, max_length=4)
+    guide: GuideRef | None = None
+
+
+# --- answer -------------------------------------------------------------------------------------
+
+
+class Target(BaseModel):
+    """Exactly one form: {"element_id"} or {"x", "y"} (screenshot image px)."""
+
+    element_id: str | None = None
+    x: float | None = None
+    y: float | None = None
+
+    @model_validator(mode="after")
+    def one_form(self) -> Target:
+        by_id = self.element_id is not None
+        by_point = self.x is not None and self.y is not None
+        if by_id == by_point or (not by_id and (self.x is None) != (self.y is None)):
+            raise ValueError("target needs either element_id or both x and y")
+        return self
+
+    def wire(self) -> dict:
+        return {"element_id": self.element_id} if self.element_id is not None else {"x": self.x, "y": self.y}
+
+
+class Step(BaseModel):
+    say: str
+    target: Target | None = None
+    irreversible: bool = False
+
+    def wire(self) -> dict:
+        return {"say": self.say, "target": self.target.wire() if self.target else None, "irreversible": self.irreversible}
+
+
+class Answer(BaseModel):
+    say: str
+    target: Target | None = None
+    irreversible: bool = False
+    steps: list[Step] = Field(default_factory=list)
+    kind: Literal["point", "info"] = "point"
+
+    def wire(self) -> dict:
+        return {
+            "say": self.say,
+            "target": self.target.wire() if self.target else None,
+            "irreversible": self.irreversible,
+            "steps": [s.wire() for s in self.steps],
+            "kind": self.kind,
+        }
+
+
+FALLBACK_SAY = "I couldn't find that on this screen."
+
+# --- what the model returns ---------------------------------------------------------------------
+
+_NULLABLE_STR = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+_NULLABLE_NUM = {"anyOf": [{"type": "number"}, {"type": "null"}]}
+
+# `say` comes first so it streams first: the caption can start before targeting is done.
+MODEL_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "say": {"type": "string"},
+        "kind": {"type": "string", "enum": ["point", "info"]},
+        "element_id": _NULLABLE_STR,
+        "x": _NULLABLE_NUM,
+        "y": _NULLABLE_NUM,
+        "irreversible": {"type": "boolean"},
+        "steps": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "say": {"type": "string"},
+                    "element_id": _NULLABLE_STR,
+                    "x": _NULLABLE_NUM,
+                    "y": _NULLABLE_NUM,
+                    "irreversible": {"type": "boolean"},
+                },
+                "required": ["say", "element_id", "x", "y", "irreversible"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["say", "kind", "element_id", "x", "y", "irreversible", "steps"],
+    "additionalProperties": False,
+}
+
+
+class ModelStep(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    say: str = ""
+    element_id: str | None = None
+    x: float | None = None
+    y: float | None = None
+    irreversible: bool = False
+
+
+class ModelAnswer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    say: str = ""
+    kind: Literal["point", "info"] = "point"
+    element_id: str | None = None
+    x: float | None = None
+    y: float | None = None
+    irreversible: bool = False
+    steps: list[ModelStep] = Field(default_factory=list)
