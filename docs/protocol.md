@@ -123,6 +123,8 @@ data: <Answer>                    ← exactly one, last
 event: error                      ← instead of answer, if it failed
 data: {"code": "...", "message": "..."}
 ```
+Error codes: `upstream_auth` (the server's AI key was rejected), `upstream_busy`, `upstream_rejected`, `upstream_error`, `upstream_unreachable`. A model refusal is not an error: it comes back as an `info` answer that says so.
+Bodies over `MAX_BODY_BYTES` get `413`; a malformed body gets FastAPI's `422`.
 **Reply B:** plain `application/json` `<Answer>`. Accepted too, which is handy before streaming works.
 
 ```jsonc

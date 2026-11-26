@@ -134,12 +134,12 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 - [x] **Hide sensitive fields**: blur rects of password fields (UIA `IsPassword`) and known card fields before anything leaves the PC
 
 ## Phase 5: AI
-- [ ] Proxy backend (D6): auth, rate limits, forwards to the model, holds no screenshots
-- [ ] Prompt: question + screenshot + UIA list + recent turns → strict JSON:
-      `{ say, target: { elementId | x,y } | null, irreversible, steps? }`
+- [x] Proxy backend (D6): auth, rate limits, forwards to the model, holds no screenshots. `server/`: HMAC device tokens, in-memory token bucket, Claude Opus 5.5 via the Anthropic SDK with server-side refusal fallbacks
+- [x] Prompt: question + screenshot + UIA list + recent turns → strict JSON:
+      `{ say, target: { elementId | x,y } | null, irreversible, steps? }`. Structured outputs fill a flat schema (`MODEL_SCHEMA`); `parse.py` resolves it against the snapshot
 - [x] Validate the JSON; `target: null` → Not-found state with a grey bubble. Added optional `kind: "info"` for answers that need no pointing (`docs/protocol.md`)
 - [x] Follow-ups use chat context ("And make it 1080p?")
-- [ ] Latency budget: aim for under 2 s from key release to the cursor moving. Stream the `say` text while targeting runs
+- [ ] Latency budget: aim for under 2 s from key release to the cursor moving. Stream the `say` text while targeting runs. Streaming done (`say` comes first in the schema and is forwarded as it arrives); effort `low`. Measure with `evals/run_evals.py` once there are cases and an API key
 
 ## Phase 6: Voice out and chat
 - [x] TTS (D5) with the voice, speed and language from Settings; captions on or off
