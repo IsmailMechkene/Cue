@@ -8,7 +8,18 @@ import re
 
 from pydantic import ValidationError
 
-from .schema import FALLBACK_SAY, Answer, AskRequest, ModelAnswer, ModelGuideAnswer, Snapshot, Step, Target
+from .schema import (
+    FALLBACK_SAY,
+    Answer,
+    AskRequest,
+    ModelAnswer,
+    ModelGuideAnswer,
+    RefineAnswer,
+    RefineRequest,
+    Snapshot,
+    Step,
+    Target,
+)
 
 log = logging.getLogger(__name__)
 
@@ -149,3 +160,15 @@ class SayStream:
             i += 1
         self.pos = i
         return "".join(out)
+
+
+def refine_answer(raw: str, req: RefineRequest) -> RefineAnswer:
+    """A point inside the close-up, or found=False. Never raises."""
+    try:
+        a = RefineAnswer.model_validate(json.loads(_FENCE.sub("", raw)))
+    except (ValueError, ValidationError):
+        return RefineAnswer()
+    w, h = req.image_size.width, req.image_size.height
+    if not a.found or a.x is None or a.y is None or not (0 <= a.x < w and 0 <= a.y < h):
+        return RefineAnswer()
+    return RefineAnswer(found=True, x=round(a.x, 1), y=round(a.y, 1))

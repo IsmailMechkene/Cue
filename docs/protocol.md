@@ -173,6 +173,16 @@ server → {"error": {"code": str, "message": str}}      instead of final
 Error codes: `unauthorized`, `bad_request`, `stt_unconfigured`, `stt_auth`, `stt_unreachable`, `stt_error`. Talking past `STT_MAX_SECONDS` (30) ends the take as if `stop` arrived.
 Electron closes the socket after `final` or `error`. Audio may start arriving within a few ms of `start`. An empty `final` ("") shows "I didn't catch that".
 
+### `POST /v1/refine`
+A second look when an answer's target is a point (x, y) rather than an element: Electron sends a
+full-resolution close-up from the sidecar's `zoom`.
+```jsonc
+RefineRequest = {"question": str, "say": str, "image_png": str, "image_size": {"width": int, "height": int}}
+RefineAnswer  = {"found": bool, "x": num | null, "y": num | null}   // close-up px, inside the image
+```
+Plain JSON. Errors: `502 {"error": {code, message}}` with the same codes as `/v1/ask`. Electron
+keeps the first guess when this fails, says `found: false`, or takes longer than 3 s.
+
 ### `GET /health`
 `{"ok": true, "version": str}`. Not called by Electron yet.
 

@@ -220,3 +220,27 @@ class ModelAnswer(BaseModel):
     y: float | None = None
     irreversible: bool = False
     steps: list[ModelStep] = Field(default_factory=list)
+
+
+# --- refine: a close-up around a guessed point -------------------------------------------------
+
+
+class RefineRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    say: str = Field(default="", max_length=500)  # the instruction Cue is about to give
+    image_png: str = Field(repr=False)
+    image_size: Size
+
+
+REFINE_SCHEMA: dict = {
+    "type": "object",
+    "properties": {"found": {"type": "boolean"}, "x": _NULLABLE_NUM, "y": _NULLABLE_NUM},
+    "required": ["found", "x", "y"],
+    "additionalProperties": False,
+}
+
+
+class RefineAnswer(BaseModel):
+    found: bool = False
+    x: float | None = None
+    y: float | None = None
