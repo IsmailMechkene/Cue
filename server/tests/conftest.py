@@ -1,6 +1,10 @@
 import pytest
 
 from app.ai.schema import AskRequest
+from app.config import Settings
+
+# Tests never read server/.env: results must not depend on (or load) a developer's real keys.
+Settings.model_config["env_file"] = None
 
 
 def snapshot_dict(elements=None):
