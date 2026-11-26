@@ -14,7 +14,16 @@ from typing import BinaryIO
 from . import __version__
 from .dispatcher import Dispatcher
 from .hotkey import HotkeyListener
-from .protocol import NoParams, SetHotkeyParams, SetPausedParams, Writer, error, parse_line
+from .mouse import ClickListener
+from .protocol import (
+    NoParams,
+    SetHotkeyParams,
+    SetPausedParams,
+    WatchClicksParams,
+    Writer,
+    error,
+    parse_line,
+)
 
 log = logging.getLogger("cue_sidecar")
 
@@ -43,6 +52,7 @@ class Sidecar:
     def __init__(self, writer: Writer, hooks: bool = True) -> None:
         self.writer = writer
         self.hotkey = HotkeyListener(writer.emit)
+        self.clicks = ClickListener(writer.emit)
         self.dispatcher = d = Dispatcher()
         self._hooks = hooks
 
@@ -60,12 +70,19 @@ class Sidecar:
             self.hotkey.set_paused(p.paused)
             return {"ok": True}
 
+        @d.method("watch_clicks", WatchClicksParams)
+        def watch_clicks(p: WatchClicksParams) -> dict:
+            if self._hooks:
+                self.clicks.set(p.enabled)
+            return {"ok": True}
+
     def start(self) -> None:
         if self._hooks:
             self.hotkey.start()
 
     def stop(self) -> None:
         self.hotkey.stop()
+        self.clicks.disable()
 
 
 def run(stdin: BinaryIO, writer: Writer, dispatcher: Dispatcher) -> None:
