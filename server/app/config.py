@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # required. AWS_PROFILE picks a named profile.
     aws_region: str | None = None
     aws_profile: str | None = None
+    # Or an IAM access key pair straight from .env (takes precedence over the profile).
+    aws_access_key_id: str | None = None
+    aws_secret_access_key: str | None = None
     # A bare id like claude-haiku-5-5 gets Bedrock's "anthropic." prefix automatically.
     ai_model: str = "claude-opus-5-5"
     # Thinking can't be turned off on Claude Opus 5.5; effort is the latency lever. Left out for
