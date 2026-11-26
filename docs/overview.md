@@ -52,6 +52,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 - `docs/design-system.md`: tokens, type, spacing, motion
 - `docs/roadmap.md`: remaining backend and logic work, decisions, phases
 - `docs/protocol.md`: the exact sidecar and server contract Electron speaks
+- `docs/improvements.md`: ranked list of what to fix or build next
 
 ## Run it
 `npm install`, then `npm run dev` (main window) or `npm run dev:gallery` (every surface). `npm run build` typechecks and builds. `npm test` runs the unit tests. `npm run dist` builds the Windows installer into `release/`.
