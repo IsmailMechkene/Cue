@@ -16,7 +16,7 @@
     "test": "vitest run",
     "test:sidecar": "cd sidecar && .venv\\Scripts\\python -m pytest -q",
     "test:server": "cd server && .venv\\Scripts\\python -m pytest -q",
-    "dev:server": "cd server && .venv\\Scripts\\python -m uvicorn app.main:app --port 8000 --reload",
+    "dev:server": "cd server && .venv\\Scripts\\python -m uvicorn app.main:app --port 8000 --reload --no-access-log",
     "build:sidecar": "cd sidecar && .venv\\Scripts\\pyinstaller sidecar.spec --noconfirm --log-level WARN",
     "dist": "npm run build && npm run build:sidecar && electron-builder --win",
     "dist:dir": "npm run build && npm run build:sidecar && electron-builder --win --dir"
