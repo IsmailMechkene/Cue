@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from . import capture, displays, foreground, redact
+from . import capture, compose, displays, foreground, redact
 from .protocol import SidecarError, Size, Snapshot, SnapshotParams
 from .uia import UiaClient
 
@@ -55,16 +55,22 @@ class Snapshotter:
         shot = self._capture.submit(capture.grab, display.bounds)
         if self.on_captured is not None:
             shot.add_done_callback(lambda _f: self.on_captured())
+        # What covers what, taken with the screenshot. Cue's own windows count as covers.
+        stack = foreground.stack() if (p.only_app and window is not None) else []
+        taskbars = [h for h, r, _pid, cls in stack if cls in compose.TASKBAR_CLASSES and r.intersect(display.bounds)]
         elements = []
         if window is not None:
             chromium = window.class_name.startswith("Chrome_WidgetWin")
-            elements = self.uia.collect(hwnds, display.bounds, p.pointer, chromium=chromium)
+            read = [*hwnds, *(h for h in taskbars if h not in hwnds)]
+            elements = self.uia.collect(read, display.bounds, p.pointer, chromium=chromium)
         t_uia = time.perf_counter()
 
         try:
             img = shot.result(timeout=2.0)
         except Exception as exc:  # noqa: BLE001
             raise SidecarError("capture_failed", f"screen capture failed: {exc}") from exc
+        if stack:
+            img = self._only_app(img, display.bounds, window, hwnds, stack)
         small, scale = capture.for_model(img)
 
         if p.hide_sensitive:
@@ -91,6 +97,21 @@ class Snapshotter:
             scale=scale,
             elements=elements,
         )
+
+    def _only_app(self, img, area, window, hwnds, stack):
+        """Greys out everything but the app and the taskbar; fills covered parts of the app's main
+        window with its own rendering."""
+        mask = compose.visible_mask(area, compose.layers_for(stack, set(hwnds)))
+        patch = None
+        if compose.covered(mask, area, window.rect):
+            try:
+                printed = capture.print_window(window.hwnd)
+            except Exception as exc:  # noqa: BLE001 - a missing patch only means more grey
+                log.warning("PrintWindow failed: %s", exc)
+                printed = None
+            if printed is not None:
+                patch = (printed[0], printed[1], window.rect)
+        return compose.compose(img, area, mask, patch)
 
     def element_rect(self, eid: str):
         rect = self.uia.element_rect(eid)

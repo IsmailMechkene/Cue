@@ -90,6 +90,8 @@ class SnapshotParams(Model):
     hide_sensitive: bool = True
     # During a guide: look at this app's windows wherever the pointer is.
     prefer_pid: int | None = None
+    # Grey out everything that isn't the app (and the taskbar). Off = the whole display.
+    only_app: bool = True
 
 
 class ElementRectParams(Model):
