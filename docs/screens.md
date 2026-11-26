@@ -14,7 +14,7 @@ Frameless and transparent, 1120×680. Minimise or close hides it to the tray (no
   - Talking to Cue: shortcut key (Right Ctrl / Right Alt / Caps Lock / F8), mode (Hold / Tap to start), voice (installed Windows voices for the language, or Default), speaking speed, language
   - Cursor: size, appearance (Light/Dark/Auto), position (beside / below / above pointer)
   - Behaviour: reduce motion, captions, open at login
-  - Privacy: keep history, hide sensitive fields, share usage, Clear history ("N saved on this PC only", disabled when empty)
+  - Privacy: keep history, hide sensitive fields, share only the app, share usage, Clear history ("N saved on this PC only", disabled when empty)
   - About: version (`app.getVersion()`); Updates row with Check now / Restart to update, packaged builds only
 
 ## Taskbar popover (route `popover`, `windows/popover/`, opened by `electron/tray.cjs`)

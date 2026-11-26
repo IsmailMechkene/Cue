@@ -115,7 +115,8 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   async function takeSnapshot({ preferPid } = {}) {
     const p = screen.getCursorScreenPoint();
     const pointer = coords.pointToPhysical(p);
-    const params = { pointer, exclude_pids: cuePids(), hide_sensitive: store.settings.get().hideSensitive };
+    const s = store.settings.get();
+    const params = { pointer, exclude_pids: cuePids(), hide_sensitive: s.hideSensitive, only_app: s.shareOnlyApp !== false };
     if (preferPid) params.prefer_pid = preferPid;
     if (sidecar.status() !== 'ready') return null;
     const restore = await overlay.hideForCapture();
