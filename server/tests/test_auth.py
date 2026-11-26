@@ -59,3 +59,19 @@ def test_health_device_auth_and_limits():
 def test_large_bodies_are_refused():
     client = make_client()
     assert client.post("/v1/device", content=b"x" * 2000, headers={"content-type": "application/json"}).status_code == 413
+
+
+def test_provider_settings():
+    s = Settings(ai_provider="bedrock", ai_model="claude-haiku-5-5", ai_fallbacks=True)
+    assert s.model_id() == "anthropic.claude-haiku-5-5" and not s.use_fallbacks()
+    assert Settings(ai_provider="bedrock", ai_model="us.anthropic.claude-haiku-5-5").model_id() == "us.anthropic.claude-haiku-5-5"
+    assert Settings(ai_model="claude-opus-5-5").model_id() == "claude-opus-5-5"
+    assert Settings(ai_model="claude-opus-5-5").use_fallbacks()
+    assert not Settings(ai_model="claude-haiku-5-5").use_fallbacks()
+
+
+def test_effort_is_left_out_where_unsupported():
+    from app.ai.client import output_config
+
+    assert output_config(Settings(ai_model="claude-haiku-4-5")).keys() == {"format"}
+    assert output_config(Settings(ai_model="claude-opus-5-5"))["effort"] == "low"
