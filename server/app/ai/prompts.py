@@ -120,3 +120,29 @@ def build_messages(req: AskRequest) -> list[dict]:
     messages.append({"role": "user", "content": content})
     return messages
 
+
+
+REFINE_SYSTEM = """\
+You place Cue's pointer precisely. You get a close-up of the user's screen around the spot where \
+a control was roughly located, the user's question, and the instruction Cue will give. Find the \
+control the instruction refers to in this close-up and return the centre of it in this image's \
+pixels (x to the right, y down, from the top-left corner). If it isn't in the close-up, or you \
+aren't sure which control it is, return found false with x and y null. Answer with JSON only.\
+"""
+
+
+def build_refine_messages(req) -> list[dict]:
+    text = (
+        f"Question: {req.question}\n"
+        f"Instruction: {req.say or '(none)'}\n"
+        f"Close-up: {req.image_size.width}x{req.image_size.height} px; the rough guess was its centre."
+    )
+    return [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": req.image_png}},
+                {"type": "text", "text": text},
+            ],
+        }
+    ]
