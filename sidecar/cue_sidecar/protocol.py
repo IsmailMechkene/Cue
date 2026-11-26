@@ -139,6 +139,10 @@ def event(name: str, data: Any = None) -> dict[str, Any]:
 def _dump(value: Any) -> Any:
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json")
+    if isinstance(value, dict):
+        return {k: _dump(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_dump(v) for v in value]
     return value
 
 
@@ -150,7 +154,12 @@ class Writer:
         self._lock = threading.Lock()
 
     def write(self, msg: dict[str, Any]) -> None:
-        line = json.dumps(msg, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
+        try:
+            text = json.dumps(msg, ensure_ascii=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            # A handler returned something JSON can't hold; answer with an error, don't die.
+            text = json.dumps(error(msg.get("id"), "internal", f"unserialisable reply: {exc}"))
+        line = text.encode("utf-8") + b"\n"
         with self._lock:
             try:
                 self._stream.write(line)

@@ -15,10 +15,13 @@ from . import __version__
 from .dispatcher import Dispatcher
 from .hotkey import HotkeyListener
 from .mouse import ClickListener
+from .snapshot import Snapshotter
 from .protocol import (
+    ElementRectParams,
     NoParams,
     SetHotkeyParams,
     SetPausedParams,
+    SnapshotParams,
     WatchClicksParams,
     Writer,
     error,
@@ -53,12 +56,21 @@ class Sidecar:
         self.writer = writer
         self.hotkey = HotkeyListener(writer.emit)
         self.clicks = ClickListener(writer.emit)
+        self.snapshots = Snapshotter()
         self.dispatcher = d = Dispatcher()
         self._hooks = hooks
 
         @d.method("ping", NoParams)
         def ping(_: NoParams) -> dict:
             return {"ok": True, "version": __version__}
+
+        @d.method("snapshot", SnapshotParams)
+        def snapshot(p: SnapshotParams):
+            return self.snapshots.take(p)
+
+        @d.method("element_rect", ElementRectParams)
+        def element_rect(p: ElementRectParams):
+            return self.snapshots.element_rect(p.id)
 
         @d.method("set_hotkey", SetHotkeyParams)
         def set_hotkey(p: SetHotkeyParams) -> dict:
