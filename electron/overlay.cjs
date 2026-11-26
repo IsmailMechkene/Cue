@@ -22,6 +22,16 @@ function sendInit(win, display) {
   win.webContents.send('overlay:init', { displayId: display.id, bounds: display.bounds });
 }
 
+/**
+ * Shows an overlay and keeps it out of screenshots (WDA_EXCLUDEFROMCAPTURE), so the sidecar's
+ * snapshot shows the app, not Cue's cursor and captions. Windows only honours the display
+ * affinity on a shown window, so it is set again after every show.
+ */
+function showOverlay(win) {
+  win.showInactive();
+  win.setContentProtection(true);
+}
+
 function createFor(display) {
   const { x, y, width, height } = display.bounds;
   const win = buildWindow('overlay', { x, y, width, height });
@@ -35,7 +45,7 @@ function createFor(display) {
     sendInit(win, display);
     if (lastSnapshot) win.webContents.send('cursor:state', lastSnapshot);
     last = { x: NaN, y: NaN };
-    if (visible) win.showInactive();
+    if (visible) showOverlay(win);
   });
   overlays.set(display.id, win);
   return win;
@@ -110,7 +120,7 @@ function setVisible(show) {
   visible = show;
   for (const win of overlays.values()) {
     if (win.isDestroyed()) continue;
-    if (show) win.showInactive();
+    if (show) showOverlay(win);
     else win.hide();
   }
   if (show) last = { x: NaN, y: NaN };
