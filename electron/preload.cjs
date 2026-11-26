@@ -112,6 +112,9 @@ contextBridge.exposeInMainWorld('cue', {
     onInit: (callback) => subscribe('overlay:init', callback),
     /** The same info, asked for: overlay:init may be sent before the page subscribes. */
     getInit: () => ipcRenderer.invoke('overlay:get-init'),
+    /** true: hide everything for a screenshot, then call captureReady(); false: show again. */
+    onCapture: (callback) => subscribe('overlay:capture', callback),
+    captureReady: () => ipcRenderer.send('overlay:capture-ready'),
     /** Pointer position in this overlay's local DIPs, or null when it's on another display. */
     onPointer: (callback) => subscribe('overlay:pointer', callback),
     /** Lets the overlay take clicks while the pointer is over a guide bubble. */

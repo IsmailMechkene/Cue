@@ -38,6 +38,8 @@ export function CursorOverlay() {
   const [pointer, setPointer] = useState<Point | null>(null);
   const [snap, setSnap] = useState<CursorSnapshot>({ state: 'idle', seq: 0 });
   const [level, setLevel] = useState(0);
+  // Hidden for the instant the sidecar grabs the screen, so the model never sees Cue itself.
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
     const api = window.cue;
@@ -55,9 +57,23 @@ export function CursorOverlay() {
       api.overlay.onPointer(setPointer),
       api.cursor.onState((s) => setSnap((prev) => (s.seq >= prev.seq ? s : prev))),
       api.cursor.onLevel(setLevel),
+      api.overlay.onCapture(setCapturing),
     ];
     return () => offs.forEach((off) => off());
   }, []);
+
+  // Once a blank frame has been painted, tell main the screen can be grabbed.
+  useEffect(() => {
+    if (!capturing) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => window.cue?.overlay.captureReady());
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [capturing]);
 
   // Until the display's bounds arrive, the window's own size is the same thing.
   const area = bounds ? { width: bounds.width, height: bounds.height } : { width: window.innerWidth, height: window.innerHeight };
@@ -77,8 +93,13 @@ export function CursorOverlay() {
 
   let pos: Point | null = null;
   if (atTarget) {
-    // Tip just under the control's bottom edge, a little in from the left: points up at it.
-    pos = clampPoint({ x: atTarget.x + Math.min(atTarget.width / 2, 24), y: atTarget.y + atTarget.height + 4 }, size, area);
+    const below = atTarget.y + atTarget.height + 4;
+    pos =
+      below + size <= area.height
+        ? // Tip just under the control's bottom edge, a little in from the left: points up at it.
+          clampPoint({ x: atTarget.x + Math.min(atTarget.width / 2, 24), y: below }, size, area)
+        : // No room below (taskbar, bottom edge): the tip rests on the control's centre, like a hover.
+          clampPoint({ x: atTarget.x + atTarget.width / 2, y: atTarget.y + atTarget.height / 2 }, size, area);
   } else if (guiding) {
     pos = parkHere && park ? clampPoint(park, size, area) : null;
   } else if (snap.state === 'pointing' && snap.target) {
@@ -134,7 +155,10 @@ export function CursorOverlay() {
   }
 
   return (
-    <div className={`cursor-overlay ${reduce ? 'cursor-overlay--reduced' : ''}`} data-state={snap.state}>
+    <div
+      className={`cursor-overlay ${reduce ? 'cursor-overlay--reduced' : ''} ${capturing ? 'cursor-overlay--capture' : ''}`}
+      data-state={snap.state}
+    >
       {atTarget && (
         <div className="cursor-overlay__ring" key={`ring-${snap.seq}`} style={{ ...style(atTarget), width: atTarget.width, height: atTarget.height }}>
           <TargetRing />
