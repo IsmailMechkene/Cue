@@ -54,7 +54,7 @@ sidecar/
 | File | Contains |
 |---|---|
 | `pyproject.toml` | Python 3.12. Deps: `uiautomation`, `mss`, `pillow`, `pynput`, `pydantic`. Dev: `pytest`, `pyinstaller`. Script entry `cue-sidecar = cue_sidecar.__main__:main` |
-| `sidecar.spec` | PyInstaller one-file, windowed (no console), output `dist/sidecar.exe`. Electron's installer copies it into `resources/` |
+| `sidecar.spec` | PyInstaller one-file, console subsystem (a windowed build has no stdio; Electron hides the console), output `dist/sidecar.exe`. Electron's installer copies it into `resources/` |
 | `__main__.py` | `main()`: calls `SetProcessDpiAwarenessContext(PER_MONITOR_AWARE_V2)` first, starts the hooks, then loops reading stdin lines → `dispatcher.handle` → stdout. Clean exit on EOF (Electron gone) |
 | `protocol.py` | Pydantic models: `Request {id, method, params}`, `Response {id, result \| error}`, `Event {event, data}`. Payloads: `Rect`, `Element`, `Display`, `Snapshot`. `read_line()` and `write(msg)`: one JSON object per line, flushed, with writes locked across threads |
 | `dispatcher.py` | `HANDLERS` maps `ping`, `snapshot`, `element_rect`, `set_hotkey`, `set_paused` → functions. `handle(req)` validates params and catches exceptions → `{id, error: {code, message}}`. Never crashes the loop |
@@ -128,10 +128,10 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 - [x] Typed questions (composer, popover) skip this step and use the same pipeline
 
 ## Phase 4: Seeing the screen
-- [ ] Sidecar `capture.py`: display under the pointer at native resolution, downscaled for the model; keep the scale so coordinates map back. Capture lives in the sidecar so redaction happens before the image leaves it
-- [ ] Sidecar `uia.py`: UIA tree of the foreground window → compact list `{id, name, role, rect, enabled}`
-- [ ] Foreground app name for the "Looking at …" chip and history
-- [ ] **Hide sensitive fields**: blur rects of password fields (UIA `IsPassword`) and known card fields before anything leaves the PC
+- [x] Sidecar `capture.py`: display under the pointer at native resolution, downscaled for the model; keep the scale so coordinates map back. Capture lives in the sidecar so redaction happens before the image leaves it. The overlay uses `setContentProtection` so Cue's own cursor isn't in the shot
+- [x] Sidecar `uia.py`: UIA tree of the window under the pointer → compact list `{id, name, role, rect, enabled}`. Uses `comtypes` directly (cached `FindAll` on a COM worker), not the `uiautomation` package. Electron apps that don't expose accessibility return few elements; the model falls back to x,y
+- [x] Foreground app name for the "Looking at …" chip and history
+- [x] **Hide sensitive fields**: blur rects of password fields (UIA `IsPassword`) and known card fields before anything leaves the PC
 
 ## Phase 5: AI
 - [ ] Proxy backend (D6): auth, rate limits, forwards to the model, holds no screenshots
