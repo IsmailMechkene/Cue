@@ -15,7 +15,7 @@ electron/
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
   audio.cjs         hidden audio window: mic start/stop, PCM chunks + levels, speak with Settings voice, testMic for onboarding, mic permission for that window only
-  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; interactive only over guide bubbles (isOverBubble)
+  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; re-claims the top every 400 ms; interactive only over guide bubbles (isOverBubble); hideForCapture (blank frame while the sidecar grabs the screen)
   coords.cjs        physical px ⇄ DIP via Electron's screen API (re-exports geometry)
   geometry.cjs      pure: screenshot point → physical rect, hit test (unit-tested)
   sse.cjs           pure: text/event-stream parser (unit-tested)
