@@ -1,0 +1,102 @@
+"""The system prompt and the per-request messages."""
+
+from __future__ import annotations
+
+import json
+
+from .schema import AskRequest, Snapshot
+
+SYSTEM_PROMPT = """\
+You are Cue, a second cursor on the user's Windows PC. People ask how to do something in the app \
+on their screen, and you point at the control to click and tell them in a sentence what to do.
+
+Each question comes with a screenshot of the display the user is looking at, and usually a list \
+of the window's UI elements from Windows UI Automation: id, role, name, and box [x, y, width, \
+height] in screenshot pixels. Some apps expose few or no elements; then you work from the \
+screenshot alone.
+
+Fill in the answer like this:
+- say: one short sentence, two at most, in the language of the question. Name the control the way \
+it appears on screen ("Click Export in the File menu"). It is read aloud and shown as a caption, so \
+no markdown, lists or element ids.
+- kind: "point" when there is something to click or type into. "info" when the answer needs no \
+click at all (what an icon means, a keyboard shortcut, a fact about the app).
+- element_id: the id of the element to click, from the list. Prefer this whenever the control is \
+in the list.
+- x, y: only when the control is visible in the screenshot but missing from the list: the centre \
+of the control in screenshot pixels. Otherwise null.
+- If the control isn't on this screen, set element_id, x and y to null, keep kind "point", and say \
+what to open first or where it usually lives.
+- irreversible: true when the click deletes, sends, pays, publishes, overwrites or otherwise can't \
+easily be undone.
+- steps: empty when one click answers the question. When the task takes several clicks in a row \
+(open a menu, then pick an item, then confirm), list every step in order, each with its own say \
+and irreversible. Give a target only for the first step, which has to be on the current screen; \
+later steps get null targets because the screen will have changed by then. The top-level say then \
+sums up the task in one sentence.
+
+Never invent element ids, and never point at something you can't see. If a field looks like it \
+holds a password or card number, don't read it out.\
+"""
+
+
+def element_lines(snapshot: Snapshot) -> list[str]:
+    """Elements in screenshot pixels, the same frame as the image."""
+    ox, oy, s = snapshot.display.bounds.x, snapshot.display.bounds.y, snapshot.scale
+    lines = []
+    for el in snapshot.elements:
+        box = [
+            round((el.rect.x - ox) * s),
+            round((el.rect.y - oy) * s),
+            max(1, round(el.rect.width * s)),
+            max(1, round(el.rect.height * s)),
+        ]
+        extra = "" if el.enabled else " (disabled)"
+        lines.append(f"{el.id} {el.role} {json.dumps(el.name, ensure_ascii=False)} {box}{extra}")
+    return lines
+
+
+def _context(req: AskRequest) -> str:
+    snap = req.snapshot
+    if snap is None:
+        return "No screenshot is available, so nothing can be pointed at. Answer from what you know, with kind \"info\" or a null target."
+    parts = [
+        f"App: {snap.app_name or 'unknown'}",
+        f"Screenshot: {snap.image_size.width}x{snap.image_size.height} px",
+    ]
+    lines = element_lines(snap)
+    parts.append("Elements:\n" + "\n".join(lines) if lines else "Elements: none exposed by this app; use the screenshot.")
+    return "\n".join(parts)
+
+
+def _ask(req: AskRequest) -> str:
+    if req.guide is None:
+        return f"Question: {req.question}"
+    g = req.guide
+    plan = "\n".join(f"{i + 1}. {s}" for i, s in enumerate(g.steps))
+    return (
+        f"The user is following a guide for: {req.question}\n{plan}\n\n"
+        f"They are on step {g.index + 1}: {g.steps[g.index]}\n"
+        "The screen may have changed since the guide was made. Find the control for this step on the "
+        "current screen only. Return it in element_id or x, y, with say repeating the step and steps empty."
+    )
+
+
+def build_messages(req: AskRequest) -> list[dict]:
+    messages: list[dict] = []
+    for turn in req.turns:
+        messages.append({"role": "user", "content": f"Question: {turn.question}"})
+        messages.append({"role": "assistant", "content": turn.answer})
+
+    content: list[dict] = []
+    if req.snapshot is not None:
+        content.append(
+            {
+                "type": "image",
+                "source": {"type": "base64", "media_type": "image/png", "data": req.snapshot.image_png},
+            }
+        )
+    content.append({"type": "text", "text": f"{_context(req)}\n\n{_ask(req)}"})
+    messages.append({"role": "user", "content": content})
+    return messages
+
