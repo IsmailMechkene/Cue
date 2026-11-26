@@ -43,11 +43,15 @@ export function CursorOverlay() {
     const api = window.cue;
     if (!api) return;
     api.cursor.get().then(setSnap);
+    const init = (info: { bounds: Rect } | null) => {
+      if (!info) return;
+      setBounds(info.bounds);
+      setOrigin({ x: info.bounds.x, y: info.bounds.y });
+    };
+    // Ask as well as listen: overlay:init can arrive before this effect subscribes.
+    api.overlay.getInit().then(init);
     const offs = [
-      api.overlay.onInit(({ bounds: b }) => {
-        setBounds(b);
-        setOrigin({ x: b.x, y: b.y });
-      }),
+      api.overlay.onInit(init),
       api.overlay.onPointer(setPointer),
       api.cursor.onState((s) => setSnap((prev) => (s.seq >= prev.seq ? s : prev))),
       api.cursor.onLevel(setLevel),
@@ -55,8 +59,8 @@ export function CursorOverlay() {
     return () => offs.forEach((off) => off());
   }, []);
 
-  if (!bounds) return null;
-  const area = { width: bounds.width, height: bounds.height };
+  // Until the display's bounds arrive, the window's own size is the same thing.
+  const area = bounds ? { width: bounds.width, height: bounds.height } : { width: window.innerWidth, height: window.innerHeight };
   const size = SIZES[settings.cursorSize];
   const offset = OFFSETS[settings.cursorPosition];
   const reduce = settings.reduceMotion;
