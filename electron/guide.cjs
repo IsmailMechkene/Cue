@@ -123,7 +123,8 @@ function createGuide({ cursor, pipeline }) {
         app: g.app || undefined,
       });
       const status = answer?.guide_status ?? 'ready';
-      const rect = status === 'ready' ? await pipeline.resolveTarget(answer?.target, snapshot) : null;
+      const say = String(answer?.say ?? '').trim() || g.steps[g.index].say;
+      const rect = status === 'ready' ? await pipeline.resolveTarget(answer?.target, snapshot, { question: g.question, say }) : null;
       return { status, rect, irreversible: Boolean(answer?.irreversible), say: String(answer?.say ?? '').trim() };
     } catch (err) {
       console.warn('[guide] check failed:', err.code ?? err.message);
@@ -156,7 +157,7 @@ function createGuide({ cursor, pipeline }) {
     if (index === 0 && g.snapshot && step.target) {
       const snapshot = g.snapshot;
       g.snapshot = null; // later looks use fresh screens
-      const rect = await pipeline.resolveTarget(step.target, snapshot);
+      const rect = await pipeline.resolveTarget(step.target, snapshot, { question: g.question, say: step.say });
       if (!live(g, myGen) || g.index !== index) return;
       if (rect) {
         setTarget(g, rect, Boolean(step.irreversible));

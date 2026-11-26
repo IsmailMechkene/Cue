@@ -39,3 +39,12 @@ describe('hit', () => {
     expect(hit({ x: 200, y: 110 }, rect)).toBe(false);
   });
 });
+
+describe('close-up (zoom) points', () => {
+  it('map back through the close-up region, including on a left-hand monitor', () => {
+    const zoom = { display: { bounds: { x: -1500, y: 200, width: 400, height: 400 } }, scale: 1 };
+    // Centre of a 32 px square around (120, 40) in the close-up.
+    const r = imagePointToPhysical({ x: 120, y: 40 }, zoom);
+    expect({ x: r.x + r.width / 2, y: r.y + r.height / 2 }).toEqual({ x: -1380, y: 240 });
+  });
+});

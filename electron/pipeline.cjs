@@ -24,6 +24,9 @@ const MIN_TALK_MS = 250;
 const CHAT_IDLE_MS = 10 * 60 * 1000;
 const MAX_CONTEXT_TURNS = 4;
 const SNAPSHOT_TIMEOUT_MS = 4000;
+// Second look at guessed points: close-up side (physical px) and total time allowed.
+const ZOOM_SIZE = 400;
+const REFINE_BUDGET_MS = 3000;
 
 const ERROR_CAPTIONS = {
   offline: "I can't reach Cue's server right now.",
@@ -115,17 +118,26 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   async function takeSnapshot({ preferPid } = {}) {
     const p = screen.getCursorScreenPoint();
     const pointer = coords.pointToPhysical(p);
-    const s = store.settings.get();
-    const params = { pointer, exclude_pids: cuePids(), hide_sensitive: s.hideSensitive, only_app: s.shareOnlyApp !== false };
+    const params = { pointer, exclude_pids: cuePids(), ...privacy() };
     if (preferPid) params.prefer_pid = preferPid;
+    return capture('snapshot', params, SNAPSHOT_TIMEOUT_MS);
+  }
+
+  function privacy() {
+    const s = store.settings.get();
+    return { hide_sensitive: s.hideSensitive, only_app: s.shareOnlyApp !== false };
+  }
+
+  /** A sidecar call that grabs the screen, with Cue's overlays blanked until it has. */
+  async function capture(method, params, timeout) {
     if (sidecar.status() !== 'ready') return null;
     const restore = await overlay.hideForCapture();
     const off = sidecar.on('captured', restore);
     const safety = setTimeout(restore, 1500);
     try {
-      return await sidecar.call('snapshot', params, { timeout: SNAPSHOT_TIMEOUT_MS });
+      return await sidecar.call(method, params, { timeout });
     } catch (err) {
-      console.warn('[pipeline] snapshot failed:', err.code ?? err.message);
+      console.warn(`[pipeline] ${method} failed:`, err.code ?? err.message);
       return null;
     } finally {
       off();
@@ -135,11 +147,42 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   }
 
   /**
+   * A second look at a guessed point: a full-resolution close-up around it, and the model
+   * says where exactly the control is. Null (keep the guess) on any failure or after 3 s.
+   * @param {{x: number, y: number}} center physical px
+   * @param {{ question?: string, say?: string }} ctx
+   */
+  async function refinePoint(center, snapshot, ctx) {
+    if (!ctx?.question) return null;
+    const work = (async () => {
+      const zoom = await capture(
+        'zoom',
+        { center: { x: Math.round(center.x), y: Math.round(center.y) }, size: ZOOM_SIZE, prefer_pid: snapshot.pid || undefined, ...privacy() },
+        2000,
+      );
+      if (!zoom) return null;
+      const answer = await api.refine(
+        { question: ctx.question, say: ctx.say ?? '', image_png: zoom.image_png, image_size: zoom.image_size },
+        { signal: AbortSignal.timeout(REFINE_BUDGET_MS) },
+      );
+      if (!answer?.found) return null;
+      return coords.imagePointToPhysical({ x: answer.x, y: answer.y }, { display: { bounds: zoom.region }, scale: zoom.scale });
+    })().catch((err) => {
+      console.warn('[pipeline] refine failed:', err.code ?? err.message);
+      return null;
+    });
+    const timeout = new Promise((resolve) => setTimeout(() => resolve(null), REFINE_BUDGET_MS));
+    return Promise.race([work, timeout]);
+  }
+
+  /**
    * Answer target → rect in screen DIPs, or null.
    * element_id is re-queried through the sidecar so the rect is fresh; the snapshot's rect is
-   * the fallback. A bare point becomes a small square around it.
+   * the fallback. A bare point gets a second look on a close-up (with `ctx`), then becomes a
+   * small square around it.
+   * @param {{ question?: string, say?: string }} [ctx] what the user asked and Cue will say
    */
-  async function resolveTarget(target, snapshot) {
+  async function resolveTarget(target, snapshot, ctx) {
     if (!target || !snapshot) return null;
     if (target.element_id) {
       const el = snapshot.elements?.find((e) => e.id === target.element_id);
@@ -148,7 +191,10 @@ function createPipeline({ cursor, isPaused, cuePids }) {
       return coords.toDip(fresh?.rect ?? el.rect);
     }
     if (typeof target.x === 'number' && typeof target.y === 'number') {
-      return coords.toDip(coords.imagePointToPhysical({ x: target.x, y: target.y }, snapshot));
+      const guess = coords.imagePointToPhysical({ x: target.x, y: target.y }, snapshot);
+      const center = { x: guess.x + guess.width / 2, y: guess.y + guess.height / 2 };
+      const refined = await refinePoint(center, snapshot, ctx);
+      return coords.toDip(refined ?? guess);
     }
     return null;
   }
@@ -291,7 +337,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
       return;
     }
 
-    const rect = await resolveTarget(result?.target ?? steps[0]?.target, snapshot);
+    const rect = await resolveTarget(result?.target ?? steps[0]?.target, snapshot, { question, say });
     if (token !== run) return;
     if (rect) {
       lastPointing = { caption: say, target: rect };
