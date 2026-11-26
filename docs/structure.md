@@ -78,7 +78,14 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     dispatcher.py   method → (params model, handler); validation and error replies, never raises into the loop
     hotkey.py       TalkKey (pure hold/tap state machine) + HotkeyListener (low-level keyboard hook, swallows Caps Lock)
     mouse.py        ClickListener: mouse hook that exists only while watch_clicks is on
-  tests/            pytest (`sidecar/.venv/Scripts/python -m pytest`)
+    displays.py     monitors in physical px + DPI scale; display_at (nearest when between screens)
+    foreground.py   window_at: topmost non-Cue window under the pointer; friendly_name (exe table, title, FileDescription)
+    uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, element_rect re-query)
+    capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes
+    redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names
+    snapshot.py     Snapshotter: window → UIA ∥ capture → downscale → redact → Snapshot
+  entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)
+  tests/            pytest (`npm run test:sidecar`)
 ```
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks.
 
