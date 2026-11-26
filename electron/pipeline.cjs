@@ -14,6 +14,7 @@ const api = require('./api.cjs');
 const audio = require('./audio.cjs');
 const store = require('./store.cjs');
 const coords = require('./coords.cjs');
+const overlay = require('./overlay.cjs');
 
 // How long an answer stays on screen after Cue stops talking.
 const LINGER_MS = { pointing: 6000, speaking: 3000, notFound: 3500 };
@@ -106,19 +107,30 @@ function createPipeline({ cursor, isPaused, cuePids }) {
 
   // ------------------------------------------------------------ snapshot
 
-  function takeSnapshot() {
+  /**
+   * Screenshot + UI elements of the app the user means. Cue's overlays are hidden until the
+   * sidecar has grabbed the screen (its `captured` event), so the model never sees Cue itself.
+   * @param {{ preferPid?: number }} [opts] during a guide: that app's windows, wherever the pointer is
+   */
+  async function takeSnapshot({ preferPid } = {}) {
     const p = screen.getCursorScreenPoint();
     const pointer = coords.pointToPhysical(p);
-    return sidecar
-      .call(
-        'snapshot',
-        { pointer, exclude_pids: cuePids(), hide_sensitive: store.settings.get().hideSensitive },
-        { timeout: SNAPSHOT_TIMEOUT_MS },
-      )
-      .catch((err) => {
-        console.warn('[pipeline] snapshot failed:', err.code ?? err.message);
-        return null;
-      });
+    const params = { pointer, exclude_pids: cuePids(), hide_sensitive: store.settings.get().hideSensitive };
+    if (preferPid) params.prefer_pid = preferPid;
+    if (sidecar.status() !== 'ready') return null;
+    const restore = await overlay.hideForCapture();
+    const off = sidecar.on('captured', restore);
+    const safety = setTimeout(restore, 1500);
+    try {
+      return await sidecar.call('snapshot', params, { timeout: SNAPSHOT_TIMEOUT_MS });
+    } catch (err) {
+      console.warn('[pipeline] snapshot failed:', err.code ?? err.message);
+      return null;
+    } finally {
+      off();
+      clearTimeout(safety);
+      restore();
+    }
   }
 
   /**

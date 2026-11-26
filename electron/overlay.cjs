@@ -103,6 +103,8 @@ function createOverlays() {
   screen.on('display-metrics-changed', sync);
   clearInterval(followTimer);
   followTimer = setInterval(tick, FOLLOW_MS);
+  clearInterval(onTopTimer);
+  onTopTimer = setInterval(keepOnTop, ON_TOP_MS);
 }
 
 /**
@@ -111,6 +113,7 @@ function createOverlays() {
  */
 function setState(snapshot) {
   lastSnapshot = snapshot;
+  keepOnTop();
 }
 
 /** Sends to every overlay (and nowhere else). */
@@ -128,6 +131,72 @@ function setInteractive(win, interactive) {
   win.setIgnoreMouseEvents(!interactive, { forward: true });
 }
 
+// The overlays are transparent layered windows, and setContentProtection doesn't keep those out
+// of screen captures. So they are hidden for the instant the sidecar grabs the screen.
+const CAPTURE_SETTLE_MS = 50;
+let captureHolds = 0;
+
+/**
+ * Hides every overlay so a screenshot shows only the apps. Resolves once they're off screen
+ * with a function that shows them again (safe to call more than once).
+ * @returns {Promise<() => void>}
+ */
+async function hideForCapture() {
+  if (!visible || overlays.size === 0) return () => {};
+  captureHolds++;
+  // The page hides its content and answers once a blank frame is on screen. The window itself
+  // stays shown: hiding and re-showing a topmost window can close the menu the user just opened.
+  const wins = [...overlays.values()].filter((w) => !w.isDestroyed());
+  await Promise.all(wins.map((win) => askToHide(win)));
+  await new Promise((resolve) => setTimeout(resolve, CAPTURE_SETTLE_MS));
+  let restored = false;
+  return () => {
+    if (restored) return;
+    restored = true;
+    captureHolds = Math.max(0, captureHolds - 1);
+    if (captureHolds === 0) send('overlay:capture', false);
+  };
+}
+
+/** @type {Map<number, () => void>} webContents id → resolve, for overlay:capture-ready */
+const captureWaits = new Map();
+const CAPTURE_ACK_TIMEOUT_MS = 150;
+
+function askToHide(win) {
+  return new Promise((resolve) => {
+    const id = win.webContents.id;
+    const done = () => {
+      clearTimeout(timer);
+      captureWaits.delete(id);
+      resolve();
+    };
+    const timer = setTimeout(done, CAPTURE_ACK_TIMEOUT_MS);
+    captureWaits.set(id, done);
+    win.webContents.send('overlay:capture', true);
+  });
+}
+
+/** From ipc.cjs: an overlay has painted a blank frame. */
+function captureReady(webContentsId) {
+  captureWaits.get(webContentsId)?.();
+}
+
+// Windows puts the newest always-on-top window above the older ones, so a panel, dialog or
+// menu opened after Cue would cover the cursor. Claim the top again, often and on every change.
+// (Windows' own shell UI - Start, notification centre, tray flyouts - sits in a band ordinary
+// apps can't go above.)
+const ON_TOP_MS = 400;
+let onTopTimer;
+
+function keepOnTop() {
+  if (!visible) return;
+  for (const win of overlays.values()) {
+    if (win.isDestroyed() || !win.isVisible()) continue;
+    win.setAlwaysOnTop(true, 'screen-saver');
+    win.moveTop();
+  }
+}
+
 /** Hides every overlay (Pause) or shows them again. */
 function setVisible(show) {
   visible = show;
@@ -141,6 +210,7 @@ function setVisible(show) {
 
 function destroyOverlays() {
   clearInterval(followTimer);
+  clearInterval(onTopTimer);
   screen.off('display-added', sync);
   screen.off('display-removed', sync);
   screen.off('display-metrics-changed', sync);
@@ -157,4 +227,4 @@ function isOverlay(win) {
 /** True while the pointer is over Cue's guide bubble: clicks there are Cue's, not the app's. */
 const isOverBubble = () => overBubble;
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, initFor, send };
+module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, initFor, hideForCapture, captureReady, send };

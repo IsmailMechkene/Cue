@@ -43,6 +43,8 @@ interface CueBridge {
   overlay: {
     onInit: (callback: (info: { displayId: number; bounds: import('./types').Rect }) => void) => () => void;
     getInit: () => Promise<{ displayId: number; bounds: import('./types').Rect } | null>;
+    onCapture: (callback: (hidden: boolean) => void) => () => void;
+    captureReady: () => void;
     onPointer: (callback: (point: { x: number; y: number } | null) => void) => () => void;
     setInteractive: (interactive: boolean) => void;
   };

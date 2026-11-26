@@ -1,5 +1,7 @@
 /* Full-screen, transparent, click-through host for Cue's cursor (one per display). */
 .cursor-overlay { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+/* For the instant a screenshot is taken: nothing of Cue on screen, everything still mounted. */
+.cursor-overlay--capture { visibility: hidden; }
 
 /* Positioned with transform (computed in CursorOverlay / placement.ts). */
 .cursor-overlay__cue,

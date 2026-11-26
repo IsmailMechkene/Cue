@@ -82,6 +82,7 @@ function registerIpc(ctx) {
   ipcMain.handle('cursor:get', () => ctx.cursor.get());
   ipcMain.on('overlay:interactive', (e, interactive) => overlay.setInteractive(fromEvent(e), interactive));
   ipcMain.handle('overlay:get-init', (e) => overlay.initFor(fromEvent(e)));
+  ipcMain.on('overlay:capture-ready', (e) => overlay.captureReady(e.sender.id));
   ipcMain.on('guide:action', (_e, kind) => {
     if (['next', 'stop', 'confirm'].includes(kind)) ctx.guide.action(kind);
   });
