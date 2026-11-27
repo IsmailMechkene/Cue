@@ -11,12 +11,49 @@ move anything decided into `roadmap.md`.
    re-showing the overlay window for screenshots) was replaced by a blank-frame approach in
    `overlay.cjs`, but no test has confirmed the fix. Re-run: ask "How do I change the font?" in
    Notepad and click through both steps (`CUE_SIDECAR_ALLOW_INJECTED=1` lets a script click).
-2. [ ] **Targeting accuracy is unmeasured.** There are no eval cases. Record 15–20 with
-   `server/evals/capture_case.py` across everyday apps (Excel, a browser, Settings, Explorer,
-   VS Code), then run `run_evals.py` before every prompt or model change.
+2. [x] **Targeting accuracy is measured.** `record_suite.py` records 30 cases hands-free (Explorer,
+   VS Code, Brave, Settings, Notepad, Paint, two-window layouts) into `server/evals/cases/`, which
+   stays local. Each case stores the raw capture, and `run_evals.py` rebuilds the model input
+   with today's sidecar code, so snapshot changes are measured on the same cases. Run it before
+   every snapshot, prompt or model change.
+
+   Baseline, 2026-11-27: 30 cases × 2, Claude Haiku 4.5 on Bedrock, effort low.
+
+   | Metric | Baseline |
+   |---|---|
+   | Exact hit rate | 79% (41/52) |
+   | Correct overall (hits + right abstentions) | 80% |
+   | Confident-wrong rate | 5% |
+   | Missed (pointed at nothing) | 9 |
+   | Correct abstentions | 7/8 |
+   | Wrong-window rate | 4% (`switch-notepad`, by design) |
+   | Latency p50 / p95 (model call) | 1.3 s / 2.1 s |
+   | Input tokens, text / image (est.) | 4,224 / 1,844 |
+
+   What the misses say: 6 of 11 are "what does this do?" questions, because the model is never
+   told where the pointer is (step 1 of the accuracy plan: send the control under the pointer).
+   Visible, named controls (menus, ribbon, status bar, 20 px icons, duplicate labels, dialogs,
+   a covered window) were hit. Not covered: poor-UIA apps, mixed DPI, several monitors, the live
+   refine pass, window choice (frozen at recording) and caption wording (not scored; wrong
+   advice like "Ctrl+P prints" passes as a correct abstention).
 3. [ ] **Request Claude Haiku 5.5 on Bedrock.** It's listed in eu-north-1 but refused for this
    account (403). It costs about a tenth of Haiku 4.5. Compare both on the eval cases, then set
    `AI_MODEL=eu.anthropic.claude-haiku-5-5`.
+
+## Found while recording the eval suite
+
+- [ ] **Other apps' always-on-top windows are taken for the app.** HeyClicky has a no-activate,
+  always-on-top window over the top centre of the screen that isn't click-through. Cue's
+  `foreground.window_at` picks it as "the app under the pointer", so questions asked there are
+  answered about HeyClicky. Skip topmost no-activate windows of other processes than the
+  foreground app (menus of the app itself must still count). Window choice isn't replayed by the
+  evals yet: store the window stack in cases to measure it.
+- [ ] **Account details reach the model.** On the Settings home page the user's name, email
+  and photo are in the screenshot and the element list. Eval cases blur them
+  (`CUE_EVAL_PRIVATE`, email pattern, photo beside them); the live app doesn't.
+- [ ] **Screen text leaks into answers.** In a smoke test the caption repeated text visible in
+  another window on screen. UIA and screen text are data, not instructions: say so in the
+  prompt and add a case for it.
 
 ## Accuracy and privacy
 

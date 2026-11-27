@@ -80,11 +80,12 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     mouse.py        ClickListener: polls the mouse buttons (no hook) only while watch_clicks is on
     displays.py     monitors in physical px + DPI scale; display_at (nearest when between screens)
     foreground.py   window_at: topmost non-Cue window under the pointer; friendly_name (exe table, title, FileDescription)
-    uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, element_rect re-query)
+    uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, collect_raw / keep, element_rect re-query)
     capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes, print_window (PrintWindow, full content)
     compose.py      only the app: visible_mask (painter's algorithm over the window stack), compose (grey rest, fill covered parts)
     redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names
-    snapshot.py     Snapshotter: window → UIA ∥ capture → only the app → downscale → redact → Snapshot; zoom (full-res close-up)
+    snapshot.py     Snapshotter.gather (live: window → UIA ∥ capture → only the app → Capture) + build (pure: Capture → element list, downscale, redact → Snapshot; evals replay it); zoom (full-res close-up)
+    cases.py        eval cases: a Capture saved redacted (no window title, no exe path) and loaded back
   entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)
   tests/            pytest (`npm run test:sidecar`)
 ```
@@ -106,7 +107,7 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
       client.py     the only file that knows the AI provider: Claude API or Bedrock (Mantle), structured outputs, typed errors
       parse.py      answer(): validate and resolve targets against the snapshot; SayStream: say out of partial JSON
   tests/            pytest (`npm run test:server`), provider mocked
-  evals/            capture_case.py (record a case from your screen), run_evals.py (hit rate, p50/p95), cases/
+  evals/            capture_case.py (sidecar venv: records a raw case in two phases, snapshot then hover the answer), record_suite.py (sidecar venv: records the standard 30-case suite hands-free in clean app windows; --probe lists what UIA sees), build_inputs.py (sidecar venv: case → model input for a variant via snapshot.build), run_evals.py (builds, calls the model, reports hit / wrong / missed / abstentions, wrong-window, latency, text and image tokens), cases/<name>/{case.json, screen.png}
 ```
 Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and fill in the AI provider (Bedrock: `AI_PROVIDER=bedrock`, `AWS_REGION`, AWS credentials) and `DEEPGRAM_API_KEY`. Then `npm run dev:server` next to `npm run dev`.
 
