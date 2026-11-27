@@ -76,7 +76,7 @@ class Snapshot(Model):
 
 # --- method params ----------------------------------------------------------------------------
 
-TalkKeyName = Literal["RightCtrl", "RightAlt", "CapsLock", "F8"]
+TalkKeyName = Literal["CtrlAlt", "RightCtrl", "RightAlt", "CapsLock", "F8"]
 TalkMode = Literal["hold", "tap"]
 
 
@@ -114,8 +114,16 @@ class ElementRectParams(Model):
 
 
 class SetHotkeyParams(Model):
-    key: TalkKeyName = "RightCtrl"
+    key: TalkKeyName = "CtrlAlt"
     mode: TalkMode = "hold"
+
+
+class TypeTextParams(Model):
+    text: str = Field(max_length=5000)
+
+
+class FocusWindowParams(Model):
+    hwnd: int
 
 
 class SetPausedParams(Model):
