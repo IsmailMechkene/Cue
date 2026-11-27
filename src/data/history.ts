@@ -18,5 +18,3 @@ export const HISTORY: HistoryGroup[] = [
   },
 ];
 
-/** First four questions, shown in the taskbar popover. */
-export const RECENT_QUESTIONS = HISTORY.flatMap((g) => g.items).slice(0, 4);

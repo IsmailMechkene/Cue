@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/** The app-wide Pause flag (popover footer, tray menu). */
+/** The app-wide Pause flag (island, sidebar, tray menu). */
 export function usePaused() {
   const [paused, setPausedState] = useState(false);
 

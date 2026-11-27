@@ -35,9 +35,6 @@ html:has(.gallery), html:has(.gallery) body { height: auto; }
 .state-card__name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .state-card__desc { font-size: 13px; line-height: 1.45; color: var(--ink2); text-wrap: pretty; }
 
-/* Popover preview on a fake desktop */
-.desktop { position: relative; height: 500px; border-radius: 12px; overflow: hidden; }
-.desktop .popover { position: absolute; right: 12px; bottom: 60px; width: min(320px, calc(100% - 24px)); }
 
 /* Guide demo backdrop */
 .guide-stage {

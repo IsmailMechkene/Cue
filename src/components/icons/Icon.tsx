@@ -34,10 +34,6 @@ export function Icon({ d, size = 16, strokeWidth = (STROKE_PX * 24) / size, chil
   );
 }
 
-export function SearchIcon({ size = 14 }: { size?: number }) {
-  return <Icon d={ICON_PATHS.search} size={size} />;
-}
-
 export function MicIcon({ size = 16 }: { size?: number }) {
   return <Icon d={ICON_PATHS.mic} size={size} />;
 }

@@ -8,7 +8,7 @@ const FROM_SOURCE: Record<CueThemeSource, ThemeOption> = { light: 'Light', dark:
 
 /**
  * App-wide appearance. In Electron the main process sets nativeTheme.themeSource, which
- * changes prefers-color-scheme in every window (main window, popover, …) at once.
+ * changes prefers-color-scheme in every window (onboarding, gallery, …) at once.
  * In a plain browser (gallery preview) it falls back to <html data-theme> on this page.
  */
 export function useAppTheme() {
