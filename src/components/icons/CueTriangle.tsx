@@ -24,16 +24,20 @@ export function CueTriangle({ size = 20, outline = false, glow = true, className
     >
       {outline ? (
         <>
-          <path d={TRIANGLE_PATH} fill="none" stroke="rgba(214,36,90,0.25)" strokeWidth={2.2} strokeLinejoin="round" />
+          {/* A faint body that breathes, a dim rim, and a bright arc that sweeps round the rim,
+              speeding up and easing off instead of circling at one speed. */}
+          <path d={TRIANGLE_PATH} className="cue-tri__breath" fill={ACCENT} stroke="none" />
+          <path d={TRIANGLE_PATH} fill="none" stroke={ACCENT} strokeOpacity={0.3} strokeWidth={2.2} strokeLinejoin="round" />
           <path
             d={TRIANGLE_PATH}
+            pathLength={100}
             className="cue-tri__trace"
             fill="none"
             stroke={ACCENT}
-            strokeWidth={2.2}
+            strokeWidth={2.4}
             strokeLinejoin="round"
             strokeLinecap="round"
-            strokeDasharray="18 46"
+            strokeDasharray="30 70"
           />
         </>
       ) : (
