@@ -8,7 +8,7 @@ import type { SettingsSection } from '../main/pages/settings/SettingsPage';
 import { IslandShell } from './IslandShell';
 import { IslandPanel, type IslandTabId } from './IslandPanel';
 import { ChipRow } from './ChipRow';
-import { CHIP_TIMEOUT_MS, islandRects, layoutFor, offersClear, statusFor } from './islandView';
+import { CHIP_TIMEOUT_MS, centred, islandRects, layoutFor, offersClear, statusFor } from './islandView';
 import './island.css';
 
 type ChipState = 'hidden' | 'shown' | 'leaving';
@@ -39,6 +39,7 @@ export function IslandWindow() {
   const [section, setSection] = useState<SettingsSection>('talk');
   const [chipState, setChipState] = useState<ChipState>('hidden');
   const [chipHeld, setChipHeld] = useState(false);
+  const [liveSize, setLiveSize] = useState<{ width: number; height: number } | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const focusAfterPin = useRef<HTMLElement | null>(null);
   const prompted = useRef(false);
@@ -87,7 +88,7 @@ export function IslandWindow() {
     const prev = prevState.current;
     prevState.current = snap.state;
     if (offersClear(prev, snap.state)) setChipState('shown');
-    else if (snap.state === 'listening' || snap.state === 'dictating' || snap.state === 'thinking') setChipState('hidden');
+    else if (snap.state === 'listening' || snap.state === 'dictating' || snap.state === 'thinking' || snap.state === 'guide') setChipState('hidden');
   }, [snap.state]);
 
   // After every model change, tell main once the new frame is painted (it may be waiting to
@@ -136,7 +137,8 @@ export function IslandWindow() {
     if (chipState === 'hidden') setChipHeld(false);
   }, [chipState]);
 
-  const showChips = chipState !== 'hidden' && !model.open;
+  // Only under the idle notch: the live card (a new question, a guide) takes their place.
+  const showChips = chipState !== 'hidden' && layout === 'idle';
 
   // ---- hit and hover rects for main
 
@@ -146,8 +148,8 @@ export function IslandWindow() {
       const r = chipsRef.current.getBoundingClientRect();
       chips = { x: r.x, y: r.y, width: r.width, height: r.height };
     }
-    window.cue?.island.setRects(islandRects(layout, chips));
-  }, [layout, showChips, chipState]);
+    window.cue?.island.setRects(islandRects(layout, chips, liveSize && centred(liveSize)));
+  }, [layout, showChips, chipState, liveSize]);
 
   // ---- keyboard
 
@@ -175,6 +177,7 @@ export function IslandWindow() {
       reduced={reduced}
       capturing={capturing}
       onPanelPointerDown={onPanelPointerDown}
+      onLiveSize={setLiveSize}
       panel={
         <IslandPanel
           tab={tab}
@@ -192,9 +195,16 @@ export function IslandWindow() {
         showChips && (
           <ChipRow
             ref={chipsRef}
-            chips={[]}
             leaving={chipState === 'leaving'}
             onHold={setChipHeld}
+            onReplay={
+              chat.canReplay
+                ? () => {
+                    window.cue?.chat.replay();
+                    hideChips();
+                  }
+                : undefined
+            }
             onClear={() => {
               // Clear = forget the last answer: the next question starts a new chat.
               window.cue?.chat.newChat();

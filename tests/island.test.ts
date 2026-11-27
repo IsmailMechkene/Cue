@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { ISLAND, centred, islandRects, layoutFor, offersClear, statusFor } from '../src/windows/island/islandView';
+import { ISLAND, centred, islandRects, layoutFor, offersClear, statusFor, tail } from '../src/windows/island/islandView';
 import type { CursorSnapshot } from '../src/types';
 
 const require = createRequire(import.meta.url);
@@ -186,6 +186,41 @@ describe('island view', () => {
     expect(statusFor(snap('thinking'))?.label).toBe('Thinking');
     expect(statusFor(snap('speaking'))?.label).toBe('Speaking');
     expect(statusFor(snap('guide', { step: { index: 1, total: 4 } }))?.label).toBe('Step 2 of 4');
+  });
+
+  it('the live card carries the words: what you say, what Cue says, the app it looks at', () => {
+    expect(statusFor(snap('listening', { transcript: 'how do I' }))?.text).toBe('how do I');
+    const thinking = statusFor(snap('thinking', { transcript: 'How do I export?', app: 'Excel' }));
+    expect(thinking?.label).toBe('Looking at Excel');
+    expect(thinking?.text).toBe('How do I export?');
+    expect(thinking?.busy).toBe(true);
+    expect(statusFor(snap('speaking', { caption: 'Click Export.' }))?.text).toBe('Click Export.');
+    const step = statusFor(snap('guide', { step: { index: 0, total: 3 }, caption: 'Click File.', checking: true }));
+    expect(step?.step).toEqual({ index: 0, total: 3 });
+    expect(step?.busy).toBe(true);
+  });
+
+  it('keeps the newest words of a long transcript, cut at a word', () => {
+    expect(tail('short one')).toBe('short one');
+    const long = 'how do I change the theme in visual studio code from the very beginning to the very end please';
+    const t = tail(long, 40);
+    expect(t.startsWith('…')).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(40);
+    expect(long.endsWith(t.slice(1))).toBe(true);
+    expect(t[1]).not.toBe(' ');
+  });
+
+  it('hover follows the measured live card', () => {
+    const live = centred({ width: 400, height: 58 });
+    const { hover, hit } = islandRects('status', null, live);
+    expect(hit).toEqual([]);
+    expect(hover!.width).toBe(400 + ISLAND.hoverPad.x * 2);
+    expect(hover!.y + hover!.height).toBe(live.y + live.height + ISLAND.hoverPad.y);
+  });
+
+  it('everything hangs from the notch top, not the screen edge', () => {
+    expect(islandRects('panel').hover!.y).toBe(ISLAND.top);
+    expect(ISLAND.top).toBeGreaterThan(0);
   });
 
   it('panel wins over status, status over idle', () => {

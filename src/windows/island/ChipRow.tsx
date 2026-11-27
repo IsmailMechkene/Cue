@@ -1,21 +1,19 @@
-import { forwardRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
-
-export interface IslandChip { id: string; label: string; icon?: ReactNode; onSelect: () => void; }
+import { forwardRef } from 'react';
+import { RotateCcw, X } from 'lucide-react';
 
 interface Props {
-  /** Follow-up suggestions. The server sends none yet (docs/protocol.md), so this is empty today. */
-  chips: IslandChip[];
+  /** Points at the last answer's control again; absent when the answer didn't point. */
+  onReplay?: () => void;
   onClear: () => void;
   leaving: boolean;
   onHold: (held: boolean) => void;
 }
 
 /**
- * Under the island after an answer: a small "× Clear" pill, then the suggestion chips.
- * Hovering or focusing it holds the auto-clear timer (onHold).
+ * Under the island after an answer: "Show me again" (when Cue pointed at something) and Clear,
+ * which starts a new chat. Hovering or focusing it holds the auto-hide timer (onHold).
  */
-export const ChipRow = forwardRef<HTMLDivElement, Props>(function ChipRow({ chips, onClear, leaving, onHold }, ref) {
+export const ChipRow = forwardRef<HTMLDivElement, Props>(function ChipRow({ onReplay, onClear, leaving, onHold }, ref) {
   return (
     <div
       ref={ref}
@@ -25,20 +23,16 @@ export const ChipRow = forwardRef<HTMLDivElement, Props>(function ChipRow({ chip
       onFocus={() => onHold(true)}
       onBlur={() => onHold(false)}
     >
-      <button type="button" className="island-chips__clear" onClick={onClear}>
-        <X size={11} strokeWidth={2.2} />
+      {onReplay && (
+        <button type="button" className="island-chip island-chip--primary" onClick={onReplay}>
+          <RotateCcw size={12} strokeWidth={2.2} />
+          Show me again
+        </button>
+      )}
+      <button type="button" className="island-chip" onClick={onClear}>
+        <X size={12} strokeWidth={2.2} />
         Clear
       </button>
-      {chips.length > 0 && (
-        <div className="island-chips__row">
-          {chips.map((chip) => (
-            <button key={chip.id} type="button" className="island-chip" onClick={chip.onSelect}>
-              {chip.icon}
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 });
