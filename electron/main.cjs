@@ -159,6 +159,8 @@ function removeTray() {
 
 // Longest we wait for the renderer's first fresh paint before revealing a window anyway.
 const REVEAL_FALLBACK_MS = 150;
+// Longest we wait, after revealing, for the page to confirm frames are on screen.
+const PRESENT_FALLBACK_MS = 250;
 // Longest we wait for the collapse animation (260ms in MainWindow.css) before hiding anyway.
 const HIDE_FALLBACK_MS = 400;
 
@@ -184,6 +186,19 @@ function reveal(win) {
   if (!win || win.isDestroyed()) return;
   clearTimeout(win.__revealTimer);
   win.setOpacity(1);
+  if (!win.__onReveal) return;
+  // Something is waiting to hand over to this window (the morph's shape). "Painted" only means
+  // the page drew a frame; Windows puts it on screen a frame or two after the opacity change.
+  // So ask the page for two more frames, and only then let go (or after a fallback).
+  win.webContents.send('window:confirm-frame');
+  clearTimeout(win.__presentTimer);
+  win.__presentTimer = setTimeout(() => presented(win), PRESENT_FALLBACK_MS);
+}
+
+/** The window is visibly on screen now: run what was waiting for it. */
+function presented(win) {
+  if (!win || win.isDestroyed()) return;
+  clearTimeout(win.__presentTimer);
   const done = win.__onReveal;
   win.__onReveal = undefined;
   done?.();
@@ -344,6 +359,7 @@ registerIpc({
   sendToTray,
   finishHide,
   reveal,
+  presented,
   openMain,
   pause,
   cursor,
@@ -432,5 +448,6 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
 
 
