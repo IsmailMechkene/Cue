@@ -32,6 +32,8 @@ const REVEAL_FALLBACK_MS = 150;
 const FOCUS_CHECK_MS = 400;
 // A tray click first blurs (and closes) the pinned panel; that same click must not reopen it.
 const TRAY_REOPEN_GUARD_MS = 250;
+/** The idle notch in window-local DIPs: mirrors ISLAND.top / ISLAND.sliver in islandView.ts. */
+const NOTCH = { width: 60, height: 7, top: 4 };
 
 /** @type {Electron.BrowserWindow | undefined} */
 let win;
@@ -47,6 +49,8 @@ let focusCheck;
 /** The window that had focus before the panel took it (HWND), to give it back. */
 let previousHwnd = 0;
 let pinToken = 0;
+/** Hidden while the main window is open: Cue is one or the other, never both (morph.cjs). */
+let suppressed = false;
 
 const model = createIslandModel({ onChange: applyModel, onPeek: (peeking) => send('island:peek', peeking) });
 
@@ -120,8 +124,40 @@ function reveal() {
   if (!alive() || !refocusPending) return;
   refocusPending = false;
   clearTimeout(win.__revealTimer);
-  win.setOpacity(1);
+  if (!suppressed) win.setOpacity(1);
 }
+
+/**
+ * Hides the island while the main window is open (and shows it again once the window is gone).
+ * It stays loaded and painted, just invisible and out of the way, so it comes back instantly.
+ */
+function setSuppressed(on) {
+  suppressed = on;
+  if (on) model.dismiss();
+  if (!alive()) return;
+  if (on) {
+    takingMouse = false;
+    win.setIgnoreMouseEvents(true);
+    model.pointer(false);
+  }
+  win.setOpacity(on ? 0 : 1);
+}
+
+/**
+ * Where the island is drawn now, in screen DIPs: the open panel (its hover rect) or the notch.
+ * `on` moves an idle island to that display first, so a morph can land on its notch.
+ * @param {Electron.Display} [on]
+ */
+function anchorRect(on) {
+  if (!alive()) return null;
+  if (on && (!display || on.id !== display.id) && !anchored()) place(on);
+  const b = win.getBounds();
+  const open = model.get().open && rects.hover;
+  if (open) return { look: 'panel', rect: { x: b.x + rects.hover.x, y: b.y + rects.hover.y, width: rects.hover.width, height: rects.hover.height } };
+  return { look: 'notch', rect: { x: b.x + (b.width - NOTCH.width) / 2, y: b.y + NOTCH.top, width: NOTCH.width, height: NOTCH.height } };
+}
+
+const islandDisplay = () => display;
 
 /** Stays on one display while anything is showing; moves to the pointer's display when idle. */
 const anchored = () => model.get().open || !cursorIdle || rects.hit.length > 0;
@@ -139,7 +175,7 @@ function place(d) {
  * part that takes clicks, so the overlay hides Cue's triangle there.
  */
 function onPointer(p) {
-  if (!alive() || !win.isVisible()) return false;
+  if (!alive() || !win.isVisible() || suppressed) return false;
   if (!anchored()) {
     const d = screen.getDisplayNearestPoint(p);
     if (!display || d.id !== display.id) place(d);
@@ -185,6 +221,7 @@ function createIsland() {
     // Placed before the first show, so it never flashes at the top-left.
     place(d);
     send('island:model', model.get());
+    if (suppressed) win.setOpacity(0);
     win.showInactive();
   });
   overlay.addCompanion(win);
@@ -218,15 +255,20 @@ module.exports = {
   reveal,
   isIsland,
   send,
-  pin: () => model.pin(),
+  setSuppressed,
+  isSuppressed: () => suppressed,
+  anchorRect,
+  islandDisplay,
+  pin: () => !suppressed && model.pin(),
   /** Tray left-click. */
   togglePinned: () => {
-    if (Date.now() - blurredAt < TRAY_REOPEN_GUARD_MS) return;
+    if (suppressed || Date.now() - blurredAt < TRAY_REOPEN_GUARD_MS) return;
     model.togglePinned();
   },
   dismiss: () => model.dismiss(),
   /** Ctrl twice: the Ask box, ready to type. Again closes it. */
   openPrompt: () => {
+    if (suppressed) return false;
     const { open, pinned } = model.get();
     if (open && pinned) return model.dismiss();
     send('island:prompt');

@@ -49,6 +49,8 @@ interface CueBridge {
     captureReady: () => void;
     onPointer: (callback: (point: { x: number; y: number } | null) => void) => () => void;
     setHitRect: (rect: import('./types').Rect | null) => void;
+    onMorph: (callback: (msg: import('./types').MorphMessage) => void) => () => void;
+    morphEvent: (id: number, kind: 'ready' | 'done') => void;
   };
   guide: {
     action: (kind: 'next' | 'stop' | 'confirm') => void;

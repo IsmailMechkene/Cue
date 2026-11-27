@@ -271,6 +271,12 @@ function setVisible(show) {
   if (show) last = { x: NaN, y: NaN };
 }
 
+/** The overlay on a display, if it is up and showing (not paused): where a morph can be drawn. */
+function forDisplay(displayId) {
+  const win = overlays.get(displayId);
+  return visible && win && !win.isDestroyed() && win.isVisible() ? win : null;
+}
+
 /** The overlay windows, for checks like "is this BrowserWindow an overlay". */
 function isOverlay(win) {
   for (const w of overlays.values()) if (w === win) return true;
@@ -287,6 +293,7 @@ module.exports = {
   setHitRect,
   isOverBubble,
   isOverlay,
+  forDisplay,
   initFor,
   hideForCapture,
   captureReady,

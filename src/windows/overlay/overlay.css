@@ -58,3 +58,7 @@
 .cursor-overlay__placed[data-side='above'] .guide-bubble { border-bottom-left-radius: 4px; }
 .cursor-overlay__placed[data-side='left'] .guide-bubble { border-top-right-radius: 4px; }
 .cursor-overlay__interactive .confirm-banner { max-width: min(420px, calc(100vw - 16px)); }
+
+/* Main window ⇄ island morph (MorphLayer): one shape, positioned and animated from script. */
+.morph { position: fixed; overflow: hidden; pointer-events: none; will-change: left, top, width, height; }
+.morph__dots { position: absolute; inset: 0; background: radial-gradient(var(--island-dots) 1px, transparent 1.2px) 0 0 / 14px 14px; }
