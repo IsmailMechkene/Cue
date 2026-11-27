@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CueTriangle } from '../../components/icons';
 import { TargetRing, Waveform } from '../../components/ui';
 import { GuideStepBubble } from '../guide/GuideStepBubble';
@@ -8,6 +8,7 @@ import type { CursorSnapshot, Rect, Settings } from '../../types';
 import { Placed } from './Placed';
 import { HitArea } from './HitArea';
 import { clampPoint, type Box } from './placement';
+import { useGlide } from './useGlide';
 import './overlay.css';
 
 const SIZES: Record<Settings['cursorSize'], number> = { small: 16, medium: 20, large: 26 };
@@ -30,6 +31,7 @@ const onArea = (r: Box, area: { width: number; height: number }) =>
  * Draws Cue's triangle beside the real pointer, and at the target while pointing or guiding.
  * Bubbles are placed by `placeBubble` so they stay on this display and never cover the target.
  * During a guide nothing follows the pointer: the bubble sits at the target, or at `park`.
+ * Moves to a target or park spot glide (useGlide); bubbles there wait until Cue has landed.
  * Everything it shows comes from the main process; it holds no state of its own.
  */
 export function CursorOverlay() {
@@ -41,6 +43,7 @@ export function CursorOverlay() {
   const [level, setLevel] = useState(0);
   // Hidden for the instant the sidecar grabs the screen, so the model never sees Cue itself.
   const [capturing, setCapturing] = useState(false);
+  const cueRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const api = window.cue;
@@ -108,7 +111,17 @@ export function CursorOverlay() {
   } else if (pointer) {
     pos = clampPoint({ x: pointer.x + offset.x, y: pointer.y + offset.y }, size, area);
   }
-  if (!pos) return <div className="cursor-overlay" data-state={snap.state} />;
+  const following = !atTarget && !guiding && Boolean(pos);
+  const flying = useGlide(cueRef, pos, following ? 'follow' : 'fly', reduce);
+  const landed = !flying;
+
+  if (!pos) {
+    return (
+      <div className="cursor-overlay" data-state={snap.state}>
+        <div ref={cueRef} className="cursor-overlay__cue cursor-overlay__cue--away" />
+      </div>
+    );
+  }
 
   // Bubbles sit beside the target and the triangle under it together, or beside the triangle.
   const anchor: Box = atTarget
@@ -117,10 +130,14 @@ export function CursorOverlay() {
 
   const caption = settings.captions ? snap.caption : undefined;
   const style = (p: Point) => ({ transform: `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)` }) as CSSProperties;
-  const flying = Boolean(atTarget);
 
   let bubble: React.ReactNode = null;
-  if (guiding && snap.step) {
+  if (!landed) {
+    bubble = null; // on the way: the bubble shows once Cue is there
+  } else if (guiding && snap.step && snap.checking && !snap.target && !snap.hint) {
+    // Still finding this step's control: a quiet chip, the step itself once Cue points at it.
+    bubble = <div className="cursor-overlay__chip">Step {snap.step.index + 1} of {snap.step.total} · looking…</div>;
+  } else if (guiding && snap.step) {
     bubble = (
       <HitArea>
         {snap.irreversible ? (
@@ -156,13 +173,13 @@ export function CursorOverlay() {
       className={`cursor-overlay ${reduce ? 'cursor-overlay--reduced' : ''} ${capturing ? 'cursor-overlay--capture' : ''}`}
       data-state={snap.state}
     >
-      {atTarget && (
-        <div className="cursor-overlay__ring" key={`ring-${snap.seq}`} style={{ ...style(atTarget), width: atTarget.width, height: atTarget.height }}>
+      {atTarget && landed && (
+        <div className="cursor-overlay__ring" key={`ring-${atTarget.x},${atTarget.y},${atTarget.width},${atTarget.height}`} style={{ ...style(atTarget), width: atTarget.width, height: atTarget.height }}>
           <TargetRing />
         </div>
       )}
 
-      <div className={`cursor-overlay__cue ${flying ? 'cursor-overlay__cue--flying' : ''}`} style={style(pos)}>
+      <div ref={cueRef} className="cursor-overlay__cue">
         {snap.state === 'listening' || snap.state === 'dictating' ? (
           <Waveform level={level} />
         ) : (
@@ -184,7 +201,7 @@ export function CursorOverlay() {
 
       {bubble && (
         // Keyed per guide step / answer, so a new one is measured and placed afresh.
-        <Placed key={guiding ? `step-${snap.step?.index}` : snap.state} anchor={anchor} area={area} late={flying}>
+        <Placed key={guiding ? `step-${snap.step?.index}-${snap.checking && !snap.target && !snap.hint ? 'looking' : 'shown'}` : snap.state} anchor={anchor} area={area}>
           {bubble}
         </Placed>
       )}
