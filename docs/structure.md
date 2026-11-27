@@ -33,13 +33,13 @@ src/
   App.tsx           hash router: main | island | onboarding | overlay | audio | gallery
   electron.d.ts     typings for window.cue (undefined outside Electron)
   hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useUpdates, useVoices
-  lib/format.ts     pure view helpers: shortTime, groupHistory, recentChats, chatMessages, guideRows (unit-tested)
+  lib/format.ts     pure view helpers: shortTime, dayLabel, groupHistory, filterHistory, historyApps, recentChats, chatGroups, chatMessages (unit-tested)
   types.ts          view types (PageId, NavItem, Message, …) + IPC payloads (Settings, HistoryEntry, StoredGuide, CursorSnapshot, Answer, ChatThread, UpdateStatus)
   constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
   constants/settings.ts  DEFAULT_SETTINGS (mirror of store.cjs), talk key labels, speech rates, languages, cursor positions
   data/             mock content for the gallery (and the browser fallback)
     navigation.ts   sidebar nav items
-    chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
+    chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS (mock), TRY_ASKING (live new chat)
     history.ts      HISTORY groups
     guides.ts       DEMO_TOOLS, DEMO_GUIDE_STEPS (gallery guide-mode demo)
   styles/
@@ -56,9 +56,9 @@ src/
       states/*.tsx    Idle, Listening, Thinking, Speaking, Pointing, NotFound, ReducedMotion
       cursorStates.ts CURSOR_STATES registry {id, name, description, Demo}
   windows/          one folder per real app surface
-    main/           MainWindow (shell, `standalone` prop), Sidebar, Header
-      pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
-      pages/            HistoryPage (+ pages.css)
+    main/           MainWindow (shell, `standalone` prop), Sidebar (new chat, chats by day, pages, status card), Header (title + meta), AppChip
+      pages/chat/       ChatPage (owns the draft), EmptyChat (shortcut cards, Try asking), MessageList (follows new messages), MessageBubble (Show me again, Copy), Composer (card: box + talk pill + hint + send)
+      pages/            HistoryPage: search, app filter, day groups (+ pages.css)
       pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
     island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (sliver/pill + panel), StatusContent (label + meter/dots/bars over a glow), IslandPanel (header, panes kept mounted), TabStrip, AskTab, SettingsPanel (sidebar + one SettingsPage section), ChipRow, islandView.ts (pure: sizes, statusFor, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
