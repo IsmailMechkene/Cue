@@ -12,22 +12,29 @@ Frameless and transparent, 1120×680. Same look as the island (`.island-theme`):
 - **History** (also the island's History tab): a search box ("Search questions and answers": every word must appear in the question, answer or app) and app filter chips (All apps + the 6 most asked, when there are 2 or more), both sticky; then Today / Yesterday / Previous 7 days / Earlier from `userData/history.json`, one raised card per day. Rows: the question, Cue's answer on one line, and on the right the app chip and time; clicking one opens its chat. Empty: "No questions yet"; no match: "Nothing matches".
 - **Settings**: groups on raised cards, each titled with its tinted icon tile (the same icons as the island's Settings sidebar).
   Every row reads and writes `userData/settings.json` (`useSettings`). Dropdowns are native selects under the value + chevron.
-  - Talking to Cue: shortcut key (Ctrl + Alt / Right Ctrl / Right Alt / Caps Lock / F8), Dictate (Ctrl + Win, read-only), Ask box (Ctrl twice, read-only), mode (Hold / Tap to start), voice (installed Windows voices for the language, or Default), speaking speed, language
+  - Talking to Cue: shortcut key (Ctrl + Alt / Right Ctrl / Right Alt / Caps Lock / F8), Dictate (Ctrl + Win, read-only), Ask box (Ctrl twice, read-only), mode (Hold / Tap to start), voice (a play button for a sample, then the language's natural voices with a word on how each sounds, default first, then the installed Windows voices; natural voices need the server), speaking speed, language
   - Cursor: size, appearance (Light/Dark/Auto), position (beside / below / above pointer)
   - Behaviour: reduce motion, captions, open at login
   - Privacy: keep history, hide sensitive fields, share only the app, share usage, Clear history ("N saved on this PC only", disabled when empty)
   - About: version (`app.getVersion()`); Updates row with Check now / Restart to update, packaged builds only
 
 ## Island (route `island`, `windows/island/`, created by `electron/island.cjs`)
-Cue's quick surface, top centre of the display the pointer is on, always dark (whatever Appearance says). One transparent, always-on-top, click-through window (880 × 560); main polls the pointer and hit-tests the rects the page reports, so only the open panel and the Clear chip take clicks.
-- **Idle:** a 60 × 7 black sliver with a light hairline, 4px from the top edge. Never takes clicks.
-- **Status pill (156 × 34):** label on the left, an indicator over a colour glow on the right. Listening (violet ticks driven by the mic level), Dictating (blue ticks), Thinking (pink dots), Speaking / Pointing (rose bars), Not found (warning), guide "Step n of N" (triangle). Listening, dictating and thinking close the panel and block hover-open.
-- **Panel (540 × 410, flat top, 20px bottom corners, dot grid):** opens after the pointer rests 250ms on the sliver (a quick pass doesn't), scaling 0.85 → 1 from the top centre with a slight spring; closes 180ms after the pointer leaves (re-entry cancels). Header: icon tabs Ask · History (sliding selected background, arrow keys), Pause/Resume pill, gear. Ask: last exchange (question muted, answer with a left rule), "Hold ⟨talk key⟩ to talk" gradient pill, "Ask Cue…" box, expand button (opens the main window). History reuses the main window page. Each pane keeps its scroll position, and the last tab is kept between opens.
+Cue's quick surface, top centre of the display the pointer is on, always dark (whatever Appearance says). One transparent, always-on-top, click-through window (880 × 560); main polls the pointer and hit-tests the rects the page reports, so only the open panel and the actions under the island take clicks. Everything hangs from the idle notch's top edge (4px below the screen edge) and has rounded corners all round; nothing is welded to the screen edge. One solid black surface; the only colour is the state's own (violet listening, blue dictating, pink thinking and guides, rose speaking).
+- **Idle:** a 60 × 7 black notch with a light hairline. Never takes clicks.
+- **Live card** (grows out of the notch, sized to its text: 200–460px wide, one or two lines, springs to each new size): an indicator on the left, then what matters now.
+  - Listening / Dictating: a mic meter (ticks follow the level) and your words as you say them (the newest ~64 characters); "Listening" until the first word.
+  - Thinking: Cue's triangle drawing itself (see Cursor overlay) and "Looking at {app}" with a light passing over it, your question under it.
+  - Speaking / Pointing: soft bars and what Cue says, up to two lines. Not found: a warning and what Cue said.
+  - Guide: "Step n of N" with one progress segment per step (done grey, current pink), then the step's instruction; "Looking…" (shimmering) while Cue checks the screen.
+  Listening, dictating and thinking close the panel and block hover-open.
+- **After an answer:** under the notch, "↺ Show me again" (when Cue pointed; replays it) and "× Clear" (starts a new chat). They leave after 8s unless hovered or focused, and at once when a new question or guide starts.
+- **Panel (540 × 410, 20px corners, solid surface):** opens after the pointer rests 250ms on the notch (a quick pass doesn't), scaling 0.86 → 1 from the notch with a slight spring; closes 180ms after the pointer leaves (re-entry cancels). Header: icon tabs Ask · History (sliding selected background, arrow keys), Pause/Resume pill, gear.
+  - **Ask:** the current chat's last 4 exchanges (the app on top, your questions as raised bubbles on the right, Cue's answers as text, "Show me again" under the latest one when it pointed, "Looking at {app}…" while answering), kept scrolled to the newest. Empty: "What are you trying to do?" and four questions that ask at once when clicked. Bar: "Hold ⟨talk key⟩ to talk" (solid pink, sized to its label), the text box with a round send button inside it ("Ask Cue…" or "Ask a follow-up about {app}…"), and expand (opens the main window).
+  - **History** reuses the main window page. Each pane keeps its scroll position, and the last tab is kept between opens.
 - **Settings (gear):** the panel widens to 820 × 520: sidebar of sections with tinted icon tiles, one section of the Settings page at a time on raised cards.
 - **Ctrl twice** opens it pinned on the Ask tab with the cursor in the box; Ctrl twice again closes it.
-- **Pinning:** buttons work without focus. A click in a text box or dropdown (or tray left-click, which also puts you in the Ask box) pins it: focusable, ignores hover-out; a dropdown opens on that first click. Escape, a click in another app, asking, running a guide or Open Cue close it and hand focus back to the window that had it (remembered through the sidecar). If Windows refuses focus, or focus moves to a dropdown's own list, it stays open as a hover panel. Cue's triangle hides while the pointer is over the panel or the Clear chip.
-- **After an answer:** a "× Clear" pill under the island (starts a new chat); leaves after 8s unless hovered or focused, and at once when the talk key is pressed again. Suggestion chips go under it once the server sends any.
-- Reduced motion (Settings → Reduce motion or the Windows setting): no scale, slide, spring or loops; ≤100ms fades.
+- **Pinning:** buttons work without focus. A click in a text box or dropdown (or tray left-click, which also puts you in the Ask box) pins it: focusable, ignores hover-out; a dropdown opens on that first click. Escape, a click in another app, asking, running a guide or Open Cue close it and hand focus back to the window that had it (remembered through the sidecar). If Windows refuses focus, or focus moves to a dropdown's own list, it stays open as a hover panel. Cue's triangle hides while the pointer is over the panel or the actions.
+- Reduced motion (Settings → Reduce motion or the Windows setting): no scale, slide, spring, shimmer or loops; ≤100ms fades.
 - Blanked for the instant the sidecar grabs the screen, like the overlays.
 
 ## Guide mode (`windows/guide/`, drawn by the cursor overlay; demoed in `gallery/mocks/SheetMock.tsx`)
@@ -46,7 +53,7 @@ Shown only on first launch (`firstRunDone` in `userData/state.json`); Done or �
 One transparent, click-through, always-on-top window per display, covering the whole display. Draws the live cursor state:
 - **idle**: triangle drifting beside the pointer (offset from Settings → Position, size from Settings → Size)
 - **listening**: live mic waveform, plus the transcript so far in a quiet grey bubble
-- **thinking**: tracing outline, "Looking at {app}" chip
+- **thinking**: the triangle draws itself: a faint body breathing in and out while a bright arc sweeps round the rim, speeding up and easing off (1.5 s a lap; still when motion is reduced), with the "Looking at {app}" chip
 - **speaking**: pulsing triangle, accent caption bubble (streams in)
 - **pointing**: glides to the target (two chained springs, ~0.6 s, eases in and settles, leans slightly into the move); once it has landed the `TargetRing` blooms around the control and the caption rises in under it. Afterwards it glides back to the pointer and locks on
 - **notFound**: one shake, grey bubble

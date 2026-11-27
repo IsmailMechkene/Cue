@@ -36,6 +36,7 @@ src/
   lib/format.ts     pure view helpers: shortTime, dayLabel, groupHistory, filterHistory, historyApps, recentChats, chatGroups, chatMessages (unit-tested)
   types.ts          view types (PageId, NavItem, Message, …) + IPC payloads (Settings, HistoryEntry, StoredGuide, CursorSnapshot, Answer, ChatThread, UpdateStatus)
   constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
+  constants/voices.ts  natural voices per language (default first; matches server/app/tts/client.py)
   constants/settings.ts  DEFAULT_SETTINGS (mirror of store.cjs), talk key labels, speech rates, languages, cursor positions
   data/             mock content for the gallery (and the browser fallback)
     navigation.ts   sidebar nav items
@@ -60,11 +61,11 @@ src/
       pages/chat/       ChatPage (owns the draft), EmptyChat (shortcut cards, Try asking), MessageList (follows new messages), MessageBubble (Show me again, Copy), Composer (card: box + talk pill + hint + send)
       pages/            HistoryPage: search, app filter, day groups (+ pages.css)
       pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
-    island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (sliver/pill + panel), StatusContent (label + meter/dots/bars over a glow), IslandPanel (header, panes kept mounted), TabStrip, AskTab, SettingsPanel (sidebar + one SettingsPage section), ChipRow, islandView.ts (pure: sizes, statusFor, layoutFor, islandRects, offersClear; unit-tested), island.css
+    island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (notch/live card sized to its measured content + panel), StatusContent (live card: indicator, your words / "Looking at …" / the answer / guide step + progress), IslandPanel (header, panes kept mounted), TabStrip, AskTab (recent exchanges, suggestions, talk + text box), SettingsPanel (sidebar + one SettingsPage section), ChipRow (Show me again, Clear), islandView.ts (pure: sizes, statusFor, tail, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
     overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), glide.ts (pure spring motion) + useGlide (moves the triangle per frame, reports when a flight lands so bubbles wait for it), HitArea (reports the guide bubble's rect so main can make just that spot clickable)
-    audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
+    audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks; speech: streamed natural voice or speechSynthesis), pcmWorklet (worklet source), pcmPlayer (plays streamed PCM16 gaplessly)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
     sections/       Hero, CursorStates, MainWindow, Guide, FirstRun, SectionHeading
@@ -102,8 +103,9 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
     auth.py         POST /v1/device; HMAC device tokens; require_device dependency
     ratelimit.py    per-device token bucket; `limit` dependency → 429 + Retry-After
     routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON), refine.py (POST /v1/refine),
-                    transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap)
+                    transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap), speak.py (POST /v1/speak: text → streamed PCM)
     stt/client.py   the only file that knows the STT provider: Transcript (pure) + DeepgramSTT session
+    tts/client.py   the only file that knows the TTS provider: Deepgram Aura-2 over REST, streamed PCM16; default voice per language
     ai/
       schema.py     source of truth for AskRequest / Answer / Target, plus MODEL_SCHEMA (what the model fills)
       prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting)
