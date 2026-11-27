@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { StatusContent } from './StatusContent';
-import type { IslandLayout, IslandStatus } from './islandView';
+import { ISLAND, type IslandLayout, type IslandStatus } from './islandView';
 
 interface Props {
   layout: IslandLayout;
@@ -9,22 +9,50 @@ interface Props {
   capturing: boolean;
   /** The open panel's content (IslandPanel). */
   panel: ReactNode;
-  /** The chip row under the island, if shown. */
+  /** The actions under the island, if shown. */
   chips: ReactNode;
   onPanelPointerDown: (target: EventTarget) => void;
+  /** The live card's measured size, so main can hover-test it. */
+  onLiveSize: (size: { width: number; height: number } | null) => void;
 }
 
 /**
- * The island's frame. One pill that is a 60 × 7 sliver while idle and grows into the status pill,
- * and a panel that scales out of the same top-centre point. Both are always rendered so CSS
- * transitions can reverse from wherever they are when the state flips mid-animation.
+ * The island's frame. One shape that is a 60 × 7 sliver while idle and grows into the live card
+ * (sized to its text: it measures the content and animates to it), and a panel that scales out
+ * of the same point. All of it hangs from the notch's top edge, never from the screen edge.
+ * Both are always rendered so CSS transitions can reverse mid-animation.
  */
-export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown }: Props) {
+export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown, onLiveSize }: Props) {
   const open = layout === 'panel' || layout === 'wide';
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = measureRef.current;
+    if (!el || layout !== 'status') {
+      setSize(null);
+      return;
+    }
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      setSize({ width: Math.ceil(r.width), height: Math.ceil(r.height) });
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [layout]);
+
+  useLayoutEffect(() => onLiveSize(layout === 'status' ? (size ?? ISLAND.pill) : null), [layout, size, onLiveSize]);
+
+  const liveStyle = layout === 'status' && size ? ({ width: size.width, height: size.height } as CSSProperties) : undefined;
+
   return (
     <div className={`island island-theme island--${layout} ${reduced ? 'island--reduced' : ''} ${capturing ? 'island--capture' : ''}`}>
-      <div className="island__pill" aria-hidden={!status}>
-        {status && <StatusContent status={status} />}
+      <div className="island__pill" aria-hidden={!status} style={liveStyle}>
+        <div ref={measureRef} className="island__measure">
+          {status && <StatusContent status={status} />}
+        </div>
       </div>
       <div
         className={`island__panel ${layout === 'wide' ? 'island__panel--wide' : ''}`}
