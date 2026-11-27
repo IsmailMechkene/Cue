@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import type { Message } from '../../../../types';
 import { EmptyChat } from './EmptyChat';
 import { MessageList } from './MessageList';
@@ -6,17 +7,32 @@ import './chat.css';
 
 interface Props {
   messages: Message[];
-  /** Show the "Looking at your screen…" row under the last message. */
+  /** The app the chat is about ('' until the first answer). */
+  app: string;
+  /** Show the "Looking at …" row under the last message. */
   thinking?: boolean;
   /** Real chat (Electron). Otherwise a static mock (gallery). */
   live?: boolean;
 }
 
-export function ChatPage({ messages, thinking = false, live = false }: Props) {
+export function ChatPage({ messages, app, thinking = false, live = false }: Props) {
+  const [draft, setDraft] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+
+  // A suggestion fills the box rather than asking straight away, so it can be edited first.
+  const suggest = (text: string) => {
+    setDraft(text);
+    input.current?.focus();
+  };
+
   return (
     <>
-      {messages.length === 0 ? <EmptyChat live={live} /> : <MessageList messages={messages} thinking={thinking} live={live} />}
-      <Composer />
+      {messages.length === 0 ? (
+        <EmptyChat live={live} onSuggest={suggest} />
+      ) : (
+        <MessageList messages={messages} app={app} thinking={thinking} live={live} />
+      )}
+      <Composer draft={draft} onDraft={setDraft} app={app} inputRef={input} />
     </>
   );
 }
