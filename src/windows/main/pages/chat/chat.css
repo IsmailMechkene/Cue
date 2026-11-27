@@ -1,60 +1,58 @@
 /* ---------------------------------------------------------------- new chat */
+/* Sits at the bottom of the column, just above the box you type in, left-aligned like the
+   conversation that replaces it. Scrolls (from the top) when the window is short. */
 .empty-chat {
   flex: 1;
   min-height: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  /* Centred while it fits; once it doesn't, it scrolls from the top instead of clipping. */
-  justify-content: safe center;
-  gap: 28px;
-  padding: 24px max(20px, calc((100% - 680px) / 2));
+  justify-content: safe flex-end;
+  padding: 24px max(20px, calc((100% - 680px) / 2)) 22px;
 }
-.empty-chat__hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.empty-chat__title { margin: 6px 0 0; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
-.empty-chat__sub { margin: 0; max-width: 400px; font-size: 13px; line-height: 1.5; color: var(--ink2); text-wrap: balance; }
+.empty-chat__inner { display: flex; flex-direction: column; align-items: flex-start; padding: 0 6px; }
+.empty-chat__title { margin: 0; max-width: 520px; font-size: 21px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; text-wrap: balance; }
+.empty-chat__sub { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink2); }
 
-/* The three ways to reach Cue, with their shortcuts. */
-.empty-chat__ways { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.way-card {
-  padding: 14px;
-  border-radius: 14px;
+/* The three shortcuts as one line of key + what it does. */
+.empty-chat__keys {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  background: var(--island-raised);
-  box-shadow: 0 0 0 1px var(--island-line);
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 12px;
+  color: var(--ink2);
 }
-.way-card .island-tile { margin-bottom: 8px; }
-.way-card__title { font-size: 13px; font-weight: 600; }
-.way-card__text { flex: 1; margin-bottom: 10px; font-size: 12px; line-height: 1.45; color: var(--ink2); }
-.way-card .kbd { background: var(--island-raised-hover); }
-@media (max-height: 640px) {
-  .empty-chat { gap: 20px; }
-  .empty-chat__hero .cue-logo { display: none; }
-}
-@media (max-width: 760px) {
-  .empty-chat__ways { grid-template-columns: 1fr; }
-  .way-card { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
-  .way-card .island-tile { margin: 0; }
-  .way-card__text { flex-basis: 100%; margin: 0; }
-}
+.empty-chat__keys li { display: flex; align-items: center; gap: 8px; }
+.empty-chat__keys .kbd { background: var(--island-raised); }
 
-.empty-chat__try { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.empty-chat__suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.suggestion {
-  height: 32px;
-  padding: 0 14px;
+/* Example questions (first use only): plain rows, a hairline between them. */
+.empty-chat__list { width: 100%; margin-top: 30px; display: flex; flex-direction: column; }
+.empty-chat__list .section-label { margin: 0 0 6px; }
+.empty-chat__row {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  min-height: 40px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 999px;
-  background: var(--island-fill);
-  box-shadow: inset 0 0 0 1px var(--island-line);
-  color: var(--island-ink);
-  font-size: 12.5px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
 }
-.suggestion:hover { background: var(--island-fill2); }
+.empty-chat__row + .empty-chat__row { box-shadow: inset 0 1px 0 var(--island-line); }
+.empty-chat__row:hover,
+.empty-chat__row:hover + .empty-chat__row { box-shadow: none; }
+.empty-chat__row:hover { background: var(--island-fill); }
+.empty-chat__row-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty-chat__row-icon { flex: none; color: var(--ink2); }
+.empty-chat__row:hover .empty-chat__row-icon { color: var(--ink); }
 
 /* ---------------------------------------------------------------- conversation */
 .message-list {
