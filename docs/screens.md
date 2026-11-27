@@ -47,10 +47,10 @@ One transparent, click-through, always-on-top window per display, covering the w
 - **listening**: live mic waveform, plus the transcript so far in a quiet grey bubble
 - **thinking**: tracing outline, "Looking at {app}" chip
 - **speaking**: pulsing triangle, accent caption bubble (streams in)
-- **pointing**: flies to the target (520 ms), `TargetRing` around it, caption under it
+- **pointing**: glides to the target (two chained springs, ~0.6 s, eases in and settles, leans slightly into the move); once it has landed the `TargetRing` blooms around the control and the caption rises in under it. Afterwards it glides back to the pointer and locks on
 - **notFound**: one shake, grey bubble
-- **guide**: see Guide mode
-Captions off hides the bubbles. Reduce motion replaces the flight with a fade. Hidden while paused.
+- **guide**: see Guide mode. While a step's control is still being found, only a quiet "Step N of M · looking…" chip shows at the park spot; the step bubble appears once Cue has glided to the control (or, if it can't be found, with the hint at the park spot)
+Captions off hides the bubbles. Reduce motion replaces the glide with a jump and fades the ring and bubble in. Hidden while paused.
 
 ## Audio (route `audio`, `windows/audio/`)
 Never shown. Owns the microphone (opened only while talking) and the speaking voice.

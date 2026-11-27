@@ -64,7 +64,7 @@ src/
     island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (sliver/pill + panel), StatusContent (label + meter/dots/bars over a glow), IslandPanel (header, panes kept mounted), TabStrip, AskTab, SettingsPanel (sidebar + one SettingsPage section), ChipRow, islandView.ts (pure: sizes, statusFor, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
-    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), HitArea (reports the guide bubble's rect so main can make just that spot clickable)
+    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), glide.ts (pure spring motion) + useGlide (moves the triangle per frame, reports when a flight lands so bubbles wait for it), HitArea (reports the guide bubble's rect so main can make just that spot clickable)
     audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
@@ -117,7 +117,7 @@ Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python 
 
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks. `CUE_SIDECAR_ALLOW_INJECTED=1` (tests only) lets synthetic clicks and keys count.
 
-tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes, island model + placement + view (`npm test`)
+tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes, island model + placement + view, cursor glide (`npm test`)
 docs/protocol.md    the sidecar and server contract
 release/            installer output of `npm run dist` (git-ignored)
 
