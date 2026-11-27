@@ -8,7 +8,7 @@ import './styles/index.css';
 import { App, getRoute } from './App';
 
 const route = getRoute();
-document.body.dataset.route = route; // lets CSS make popover/overlay windows transparent
+document.body.dataset.route = route; // lets CSS make the island/overlay windows transparent
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

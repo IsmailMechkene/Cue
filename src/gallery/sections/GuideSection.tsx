@@ -7,7 +7,7 @@ export function GuideSection() {
     <>
       <SectionHeading
         id="guide"
-        num="04"
+        num="03"
         title="Guide mode"
         description="For multi-step tasks, Cue points to one control at a time. Click Next to move on."
       />

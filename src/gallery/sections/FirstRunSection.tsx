@@ -6,7 +6,7 @@ import { SectionHeading } from './SectionHeading';
 export function FirstRunSection() {
   return (
     <>
-      <SectionHeading id="firstrun" num="05" title="First run" description="Three short screens in one small window." />
+      <SectionHeading id="firstrun" num="04" title="First run" description="Three short screens in one small window." />
       <div className="firstrun-grid" data-screen-label="First run">
         <WelcomeStep />
         <PermissionsStep />
