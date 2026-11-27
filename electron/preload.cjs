@@ -42,6 +42,12 @@ ipcRenderer.on('window:will-show', (_event, origin) => {
   );
 });
 
+// Revealed (opacity 1): two more frames, so the window is really on screen before the morph's
+// shape over it is let go (main.cjs → presented).
+ipcRenderer.on('window:confirm-frame', () => {
+  requestAnimationFrame(() => requestAnimationFrame(() => ipcRenderer.send('window:frame-confirmed')));
+});
+
 ipcRenderer.on('window:will-hide', (_event, origin) => {
   setOrigin(origin);
   const done = () => {

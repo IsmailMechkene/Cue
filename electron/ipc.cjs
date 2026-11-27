@@ -44,6 +44,7 @@ function registerIpc(ctx) {
   });
   ipcMain.on('window:hide-ready', (e) => ctx.finishHide(fromEvent(e)));
   ipcMain.on('window:painted', (e) => ctx.reveal(fromEvent(e)));
+  ipcMain.on('window:frame-confirmed', (e) => ctx.presented(fromEvent(e)));
   ipcMain.on('window:close', (e) => fromEvent(e)?.close());
   ipcMain.on('window:toggle-maximize', (e) => {
     const win = fromEvent(e);

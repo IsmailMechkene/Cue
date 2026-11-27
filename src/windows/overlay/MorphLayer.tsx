@@ -3,6 +3,9 @@ import type { MorphLook, MorphMessage, Rect } from '../../types';
 
 type Start = Extract<MorphMessage, { phase: 'start' }>;
 
+/** How long the shape takes to fade once the destination is on screen under it. */
+const CLEAR_FADE_MS = 140;
+
 /** One easing for the whole shape, so it moves as one piece: quick off the mark, long settle. */
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -85,9 +88,20 @@ export function MorphLayer() {
           anims[0].onfinish = () => window.cue?.overlay.morphEvent(m.id, 'done');
         } else if (msg.phase === 'clear') {
           if (current.current?.id !== msg.id) return;
-          current.current = null;
-          running.current = [];
-          setMorph(null);
+          // The destination is on screen under the shape, identical: fade the shape away rather
+          // than drop it, so a destination a frame late still never leaves a gap.
+          const shape = shapeRef.current;
+          const drop = () => {
+            if (current.current?.id !== msg.id) return;
+            current.current = null;
+            running.current = [];
+            setMorph(null);
+          };
+          if (!shape) return drop();
+          const fade = shape.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEAR_FADE_MS, easing: 'ease-out', fill: 'forwards' });
+          // Cancelled (with the rest) if a new morph starts on this same element meanwhile.
+          running.current = [...running.current, fade];
+          fade.onfinish = drop;
         }
       }),
     [],
