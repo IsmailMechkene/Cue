@@ -15,6 +15,20 @@ function model() {
 }
 
 describe('island model: hover', () => {
+  it('peeks while the pointer rests, until the panel opens or the pointer leaves', () => {
+    vi.useFakeTimers();
+    const peeks: boolean[] = [];
+    const m = createIslandModel({ onPeek: (p: boolean) => peeks.push(p) });
+    m.pointer(true);
+    expect(peeks).toEqual([true]);
+    m.pointer(false); // a quick pass
+    expect(peeks).toEqual([true, false]);
+    m.pointer(true);
+    vi.advanceTimersByTime(REST_MS);
+    expect(peeks).toEqual([true, false, true, false]);
+    expect(m.get().open).toBe(true);
+  });
+
   it('opens only after the pointer rests for REST_MS', () => {
     const { m } = model();
     m.pointer(true);
@@ -188,14 +202,20 @@ describe('island view', () => {
     expect(statusFor(snap('guide', { step: { index: 1, total: 4 } }))?.label).toBe('Step 2 of 4');
   });
 
-  it('the live card carries the words: what you say, what Cue says, the app it looks at', () => {
+  it('the live card is your side: your words, the app Cue looks at, your question while it answers', () => {
     expect(statusFor(snap('listening', { transcript: 'how do I' }))?.text).toBe('how do I');
     const thinking = statusFor(snap('thinking', { transcript: 'How do I export?', app: 'Excel' }));
     expect(thinking?.label).toBe('Looking at Excel');
     expect(thinking?.text).toBe('How do I export?');
     expect(thinking?.busy).toBe(true);
-    expect(statusFor(snap('speaking', { caption: 'Click Export.' }))?.text).toBe('Click Export.');
-    const step = statusFor(snap('guide', { step: { index: 0, total: 3 }, caption: 'Click File.', checking: true }));
+    // The answer is at the cursor; the island keeps the question, never the same words twice.
+    const ctx = { question: 'How do I export?', captions: true };
+    expect(statusFor(snap('speaking', { caption: 'Click Export.' }), ctx)?.text).toBe('How do I export?');
+    expect(statusFor(snap('notFound', { caption: "I can't see that here" }), ctx)?.text).toBe('How do I export?');
+    // Captions off: the cursor shows no text, so the island shows the answer.
+    expect(statusFor(snap('speaking', { caption: 'Click Export.' }), { ...ctx, captions: false })?.text).toBe('Click Export.');
+    const step = statusFor(snap('guide', { step: { index: 0, total: 3 }, caption: 'Click File.', checking: true }), ctx);
+    expect(step?.text).toBe('How do I export?'); // the goal; the step is in the bubble at the cursor
     expect(step?.step).toEqual({ index: 0, total: 3 });
     expect(step?.busy).toBe(true);
   });

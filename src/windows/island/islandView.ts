@@ -22,11 +22,16 @@ export type IslandLayout = 'idle' | 'status' | 'panel' | 'wide';
 
 export type StatusKind = 'listening' | 'dictating' | 'thinking' | 'speaking' | 'pointing' | 'notFound' | 'guide';
 
-/** What the live card shows: a short label, and the words that matter right now. */
+/**
+ * What the live card shows: a short label, and the words that matter right now.
+ * The island is your side of the conversation (what you say, what you asked, what Cue is
+ * looking at, guide progress); what Cue says shows at the cursor, next to what it points at.
+ * Nothing is shown in both places.
+ */
 export interface IslandStatus {
   kind: StatusKind;
   label: string;
-  /** listening / dictating: what you've said so far. Otherwise what Cue says. */
+  /** listening / dictating: what you've said so far. Otherwise the question being answered. */
   text?: string;
   /** guide: 0-based step and step count, for the progress bar. */
   step?: { index: number; total: number };
@@ -46,16 +51,25 @@ export function tail(text: string, max = TRANSCRIPT_CHARS): string {
   return `…${space > 0 && space < 12 ? cut.slice(space + 1) : cut}`;
 }
 
+export interface StatusContext {
+  /** The question being answered (the chat's pending or latest question). */
+  question?: string;
+  /** Settings → Captions. Off: the cursor shows no answer text, so the island shows it instead. */
+  captions?: boolean;
+}
+
 /** What the live card shows for a cursor snapshot, or null when the island is idle. */
-export function statusFor(snap: CursorSnapshot): IslandStatus | null {
-  const said = snap.caption?.trim() || undefined;
+export function statusFor(snap: CursorSnapshot, ctx: StatusContext = {}): IslandStatus | null {
+  const asked = ctx.question?.trim() ? tail(ctx.question, 90) : undefined;
+  // With captions on the answer is at the cursor; the island keeps your question.
+  const said = ctx.captions === false ? snap.caption?.trim() || asked : asked;
   switch (snap.state) {
     case 'listening':
       return { kind: 'listening', label: 'Listening', text: snap.transcript ? tail(snap.transcript) : undefined };
     case 'dictating':
       return { kind: 'dictating', label: 'Dictating', text: snap.transcript ? tail(snap.transcript) : undefined };
     case 'thinking':
-      return { kind: 'thinking', label: snap.app ? `Looking at ${snap.app}` : 'Thinking', text: snap.transcript ? tail(snap.transcript) : undefined, busy: true };
+      return { kind: 'thinking', label: snap.app ? `Looking at ${snap.app}` : 'Thinking', text: snap.transcript ? tail(snap.transcript, 90) : asked, busy: true };
     case 'speaking':
       return { kind: 'speaking', label: 'Speaking', text: said };
     case 'pointing':
@@ -66,7 +80,8 @@ export function statusFor(snap: CursorSnapshot): IslandStatus | null {
       return {
         kind: 'guide',
         label: snap.step ? `Step ${snap.step.index + 1} of ${snap.step.total}` : 'Guide',
-        text: said,
+        // The goal; the step itself is in the bubble at the cursor.
+        text: asked,
         step: snap.step,
         busy: Boolean(snap.checking),
       };

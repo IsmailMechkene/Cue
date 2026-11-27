@@ -15,6 +15,7 @@ const GRACE_MS = 180;
 /**
  * @param {{
  *   onChange?: (s: { open: boolean, pinned: boolean }) => void,
+ *   onPeek?: (peeking: boolean) => void,
  *   setTimer?: (fn: () => void, ms: number) => unknown,
  *   clearTimer?: (t: unknown) => void,
  *   restMs?: number,
@@ -23,6 +24,7 @@ const GRACE_MS = 180;
  */
 function createIslandModel({
   onChange = () => {},
+  onPeek = () => {},
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (t) => clearTimeout(/** @type {any} */ (t)),
   restMs = REST_MS,
@@ -40,9 +42,12 @@ function createIslandModel({
 
   const emit = () => onChange({ open, pinned });
 
+  /** The pointer is resting on the notch and the panel is about to open: the notch leans in. */
   function cancelOpen() {
-    if (openTimer !== null) clearTimer(openTimer);
+    if (openTimer === null) return;
+    clearTimer(openTimer);
     openTimer = null;
+    onPeek(false);
   }
   function cancelClose() {
     if (closeTimer !== null) clearTimer(closeTimer);
@@ -68,8 +73,10 @@ function createIslandModel({
         if (open || busy || suppressed || openTimer !== null) return;
         openTimer = setTimer(() => {
           openTimer = null;
+          onPeek(false);
           if (inside && !busy && !suppressed) set(true, pinned);
         }, restMs);
+        onPeek(true);
       } else {
         suppressed = false;
         cancelOpen();

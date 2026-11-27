@@ -6,9 +6,10 @@ import type { IslandStatus } from './islandView';
 const TICK_GAINS = [0.55, 1, 0.8, 0.45];
 
 /**
- * The live card: an indicator, then what matters right now. Listening shows your words as you
- * say them, thinking the app Cue is looking at (and your question under it), speaking the answer,
- * a guide its step, progress and instruction.
+ * The live card: an indicator, then your side of the conversation. Listening shows your words as
+ * you say them, thinking the app Cue is looking at (your question under it), speaking your
+ * question with a meter that moves with Cue's voice, a guide its goal and progress. What Cue says
+ * is at the cursor (unless captions are off), so it is never shown twice.
  */
 export function StatusContent({ status }: { status: IslandStatus }) {
   const { kind, label, text, step, busy } = status;
@@ -16,7 +17,7 @@ export function StatusContent({ status }: { status: IslandStatus }) {
   const thinking = kind === 'thinking';
   // Thinking leads with "Looking at …"; everything else leads with the words, the label only
   // while there are none yet.
-  const primary = thinking ? label : guide ? (text ?? 'Looking…') : (text ?? label);
+  const primary = thinking ? label : (text ?? label);
   const secondary = thinking ? text : undefined;
 
   return (
@@ -31,7 +32,7 @@ export function StatusContent({ status }: { status: IslandStatus }) {
             {step && <Progress index={step.index} total={step.total} />}
           </span>
         )}
-        <span className={`island-live__primary ${thinking || (guide && busy && !text) ? 'island-live__primary--busy' : ''} ${text && !thinking ? 'island-live__primary--said' : ''}`}>
+        <span className={`island-live__primary ${thinking || (guide && busy) ? 'island-live__primary--busy' : ''} ${text && !thinking ? 'island-live__primary--said' : ''}`}>
           {primary}
         </span>
         {secondary && <span className="island-live__secondary">{secondary}</span>}
@@ -49,14 +50,7 @@ function Indicator({ status }: { status: IslandStatus }) {
       return <CueTriangle size={14} outline glow={false} />;
     case 'speaking':
     case 'pointing':
-      return (
-        <span className="island-bars">
-          <span />
-          <span />
-          <span />
-          <span />
-        </span>
-      );
+      return <Meter voice />;
     case 'notFound':
       return <WarningIcon size={14} />;
     case 'guide':
@@ -76,14 +70,23 @@ function Progress({ index, total }: { index: number; total: number }) {
 }
 
 /**
- * Listening meter. It subscribes to the mic level (~30 Hz) itself, so only these four ticks
- * re-render while you talk, not the whole island.
+ * Level meter: the mic while you talk, Cue's voice while it speaks. It subscribes to the level
+ * (~30 Hz) itself, so only these four ticks re-render, not the whole island. A Windows voice
+ * reports no level; then `voice` falls back to a gentle idle motion.
  */
-function Meter() {
+function Meter({ voice = false }: { voice?: boolean }) {
   const [level, setLevel] = useState(0);
-  useEffect(() => window.cue?.cursor.onLevel(setLevel), []);
+  const [heard, setHeard] = useState(false);
+  useEffect(
+    () =>
+      window.cue?.cursor.onLevel((l) => {
+        setLevel(l);
+        if (l > 0.02) setHeard(true);
+      }),
+    [],
+  );
   return (
-    <span className="island-meter">
+    <span className={`island-meter ${voice && !heard ? 'island-meter--idle' : ''}`}>
       {TICK_GAINS.map((gain, i) => (
         <span key={i} style={{ '--tick': Math.min(1, level * gain * 2.2) } as CSSProperties} />
       ))}

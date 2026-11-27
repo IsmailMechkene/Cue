@@ -14,6 +14,8 @@ interface Props {
   onPanelPointerDown: (target: EventTarget) => void;
   /** The live card's measured size, so main can hover-test it. */
   onLiveSize: (size: { width: number; height: number } | null) => void;
+  /** The pointer rests on the notch: it widens a little before the panel opens. */
+  peek?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface Props {
  * of the same point. All of it hangs from the notch's top edge, never from the screen edge.
  * Both are always rendered so CSS transitions can reverse mid-animation.
  */
-export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown, onLiveSize }: Props) {
+export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown, onLiveSize, peek = false }: Props) {
   const open = layout === 'panel' || layout === 'wide';
   const measureRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -48,10 +50,10 @@ export function IslandShell({ layout, status, reduced, capturing, panel, chips, 
   const liveStyle = layout === 'status' && size ? ({ width: size.width, height: size.height } as CSSProperties) : undefined;
 
   return (
-    <div className={`island island-theme island--${layout} ${reduced ? 'island--reduced' : ''} ${capturing ? 'island--capture' : ''}`}>
+    <div className={`island island-theme island--${layout} ${reduced ? 'island--reduced' : ''} ${capturing ? 'island--capture' : ''} ${peek ? 'island--peek' : ''}`}>
       <div className="island__pill" aria-hidden={!status} style={liveStyle}>
         <div ref={measureRef} className="island__measure">
-          {status && <StatusContent status={status} />}
+          {status && <StatusContent key={status.kind} status={status} />}
         </div>
       </div>
       <div

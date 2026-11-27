@@ -77,7 +77,7 @@ interface CueBridge {
     ) => () => void;
     chunk: (pcm: ArrayBuffer) => void;
     level: (level: number) => void;
-    event: (name: 'ready' | 'mic-error' | 'mic-stopped' | 'speech-end', data?: unknown) => void;
+    event: (name: 'ready' | 'mic-error' | 'mic-stopped' | 'speech-end' | 'voice-level', data?: unknown) => void;
   };
   onboarding: {
     testMic: () => Promise<{ ok: true } | { ok: false; code: 'denied' | 'no-device' | 'failed' | 'timeout' }>;
@@ -87,6 +87,7 @@ interface CueBridge {
   island: {
     getModel: () => Promise<import('./types').IslandModel>;
     onModel: (callback: (model: import('./types').IslandModel) => void) => () => void;
+    onPeek: (callback: (peeking: boolean) => void) => () => void;
     onPrompt: (callback: () => void) => () => void;
     setRects: (rects: import('./types').IslandRects) => void;
     pin: () => void;
