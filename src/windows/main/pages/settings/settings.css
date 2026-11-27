@@ -54,3 +54,17 @@
 .settings-button--danger { color: var(--danger); }
 
 /* Fixed shortcuts (Dictate, Ask box): key caps, read-only */
+
+/* Voice: a sample button before the picker. */
+.settings-voice { display: flex; align-items: center; gap: 6px; }
+.settings-voice__play {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink2);
+}
+.settings-voice__play:hover { background: var(--fill2); color: var(--ink); }

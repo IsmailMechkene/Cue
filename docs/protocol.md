@@ -194,6 +194,22 @@ RefineAnswer  = {"found": bool, "x": num | null, "y": num | null}   // close-up 
 Plain JSON. Errors: `502 {"error": {code, message}}` with the same codes as `/v1/ask`. Electron
 keeps the first guess when this fails, says `found: false`, or takes longer than 3 s.
 
+### `POST /v1/speak`
+Natural speech (Deepgram Aura-2) for what Cue says.
+```jsonc
+SpeakRequest = {"text": str,            // 1–2000 chars
+                "voice": str,           // an Aura-2 id ("aura-2-thalia-en"); "" or unknown = the language's default
+                "language": str,        // BCP 47, picks the default voice
+                "speed": num}           // 0.5–2, Settings → Speaking speed; only English and Spanish voices change speed
+```
+Reply: `200`, `content-type: audio/L16;rate=24000;channels=1`, raw PCM16 LE mono **streamed** (the
+first chunk arrives in ~0.3 s), with `x-cue-voice` (the voice used) and `x-cue-sample-rate`.
+Errors before any audio, as `{"error": {code, message}}`: `404 no_voice` (no natural voice for
+the language, e.g. Arabic), `503 tts_unavailable` (no `DEEPGRAM_API_KEY`), `502`
+`upstream_auth` / `upstream_error` / `upstream_unreachable`, `429 upstream_busy`. Electron then
+speaks with a Windows voice instead, and skips the server for 60 s unless the error was `404`.
+No rate limit beyond the device token: one call per answer or guide step.
+
 ### `GET /health`
 `{"ok": true, "version": str}`. Not called by Electron yet.
 

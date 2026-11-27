@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PCM_WORKLET } from './pcmWorklet';
+import { createPcmPlayer } from './pcmPlayer';
 
 const SAMPLE_RATE = 16000;
 // RMS of normal speech sits around 0.02–0.2; this maps it onto the 0..1 waveform level.
@@ -12,7 +13,8 @@ interface Mic {
 }
 
 /**
- * Hidden window (route #/audio) that owns the microphone and the speech voice.
+ * Hidden window (route #/audio) that owns the microphone and the speech voice: streamed natural
+ * speech from the server (pcm-*), or a Windows voice through speechSynthesis (speak).
  * The main process sends it commands (electron/audio.cjs); it sends back PCM chunks,
  * mic levels and speech events. It renders nothing.
  */
@@ -23,6 +25,7 @@ export function AudioWorker() {
     let mic: Mic | null = null;
     let starting: Promise<void> | null = null;
     let stopRequested = false;
+    const player = createPcmPlayer(() => api.event('speech-end'));
 
     async function startMic() {
       stopRequested = false;
@@ -92,7 +95,18 @@ export function AudioWorker() {
         case 'speak':
           speak(cmd);
           break;
+        case 'pcm-start':
+          window.speechSynthesis.cancel();
+          player.start(cmd.sampleRate);
+          break;
+        case 'pcm-chunk':
+          player.push(cmd.data);
+          break;
+        case 'pcm-end':
+          player.end();
+          break;
         case 'speech-cancel':
+          player.stop();
           window.speechSynthesis.cancel();
           break;
       }
@@ -102,6 +116,7 @@ export function AudioWorker() {
     return () => {
       off();
       stopMic();
+      player.stop();
       window.speechSynthesis.cancel();
     };
   }, []);

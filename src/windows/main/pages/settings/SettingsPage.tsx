@@ -1,11 +1,14 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { Info, Mic, MousePointer2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { Segmented, ShortcutKeys, Toggle } from '../../../../components/ui';
+import { Icon } from '../../../../components/icons';
+import { ICON_PATHS } from '../../../../constants/brand';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
 import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import { useSettings } from '../../../../hooks/useSettings';
 import { useHistory } from '../../../../hooks/useHistory';
 import { useVoices } from '../../../../hooks/useVoices';
+import { naturalVoices } from '../../../../constants/voices';
 import { useUpdates } from '../../../../hooks/useUpdates';
 import { shortTime } from '../../../../lib/format';
 import { CURSOR_POSITIONS, LANGUAGES, TALK_KEY_LABELS } from '../../../../constants/settings';
@@ -83,11 +86,16 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
   const show = (id: SettingsSection) => !section || section === id;
   const toggle = (key: keyof Settings) => () => update({ [key]: !settings[key] });
 
-  // Voices for the chosen language first; '' means "let Windows pick".
+  // Natural voices (from the server) first, then the Windows voices installed for the language.
+  // '' is the language's natural default, or Windows' own pick where there is no natural voice.
   const lang = settings.language.split('-')[0];
+  const natural = naturalVoices(settings.language);
   const voiceOptions = [
-    { value: '', label: 'Default' },
-    ...voices.filter((v) => v.lang.startsWith(lang)).map((v) => ({ value: v.name, label: v.name.replace(/^Microsoft\s+/, '').replace(/\s+-.*$/, '') })),
+    { value: '', label: natural.length ? `${natural[0].name} (default)` : 'Windows default' },
+    ...natural.slice(1).map((v) => ({ value: v.id, label: `${v.name} · ${v.tone}`, group: 'Natural voices' })),
+    ...voices
+      .filter((v) => v.lang.startsWith(lang))
+      .map((v) => ({ value: v.name, label: v.name.replace(/^Microsoft\s+/, '').replace(/\s+-.*$/, ''), group: 'Windows voices' })),
   ];
 
   return (
@@ -111,8 +119,13 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
               label="Shortcut mode"
             />
           </SettingsRow>
-          <SettingsRow label="Voice">
-            <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
+          <SettingsRow label="Voice" sub={natural.length ? 'Natural voices need the internet; Windows voices work offline' : undefined}>
+            <span className="settings-voice">
+              <button type="button" className="settings-voice__play" aria-label="Play a sample" title="Play a sample" onClick={() => window.cue?.settings.previewVoice(settings.voice)}>
+                <Icon d={ICON_PATHS.play} size={12} />
+              </button>
+              <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
+            </span>
           </SettingsRow>
           <SettingsRow label="Speaking speed">
             <Segmented

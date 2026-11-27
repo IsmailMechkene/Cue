@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld('cue', {
     /** Merges a partial update; resolves with the full, validated settings. */
     set: (patch) => ipcRenderer.invoke('settings:set', patch),
     onChange: (callback) => subscribe('settings:changed', callback),
+    previewVoice: (voice) => ipcRenderer.send('settings:preview-voice', voice),
   },
   history: {
     list: () => ipcRenderer.invoke('history:list'),
