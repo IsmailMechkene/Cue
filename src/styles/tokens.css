@@ -49,11 +49,8 @@
   --island-dictate: #5B8CFF; /* blue: dictating meter + glow */
   --island-think: #E2489A; /* pink: thinking dots + glow */
   --island-speak: #FF5C7A; /* accent rose: speaking / pointing bars + glow */
-  --island-talk-from: #F7A8C4; /* "Hold … to talk" gradient */
-  --island-talk-to: #B79BFF;
-  --island-chip-from: #FFD0DD; /* Clear chip */
-  --island-chip-to: #F3B3CB;
-  --island-chip-ink: #2A1020;
+  --island-primary: #FF7AA0; /* the one filled button: talk, send */
+  --island-primary-ink: #2A0B18;
   --island-tint-talk: #8B6CF0; /* settings sidebar icon tiles */
   --island-tint-cursor: #E2489A;
   --island-tint-behaviour: #4FA3E0;

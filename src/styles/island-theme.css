@@ -99,8 +99,8 @@ html.no-hover .island-tip::after { opacity: 0; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(180deg, var(--island-talk-from), var(--island-talk-to));
-  color: var(--island-chip-ink);
+  background: var(--island-primary);
+  color: var(--island-primary-ink);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
