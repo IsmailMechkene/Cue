@@ -2,10 +2,14 @@
  * Plays streamed PCM16 LE mono (the server's natural voice) as it arrives: each chunk becomes
  * an AudioBuffer scheduled right after the previous one, so playback starts with the first
  * chunk instead of waiting for the whole answer. `onEnd` fires once the last queued audio has
- * played after end(); stop() drops everything without firing it.
+ * played after end(); stop() drops everything without firing it. `onLevel` reports how loud
+ * the voice is right now (0..1, ~30 Hz while playing), so the island can move with it.
  */
-export function createPcmPlayer(onEnd: () => void) {
+export function createPcmPlayer(onEnd: () => void, onLevel: (level: number) => void = () => {}) {
   let ctx: AudioContext | null = null;
+  let analyser: AnalyserNode | null = null;
+  let meter: ReturnType<typeof setInterval> | null = null;
+  const LEVEL_GAIN = 4;
   let rate = 24000;
   let next = 0;
   let ending = false;
@@ -13,9 +17,28 @@ export function createPcmPlayer(onEnd: () => void) {
   let carry: number | null = null;
   const playing = new Set<AudioBufferSourceNode>();
 
+  function stopMeter() {
+    if (meter) clearInterval(meter);
+    meter = null;
+    onLevel(0);
+  }
+
+  function startMeter() {
+    if (meter || !analyser) return;
+    const data = new Float32Array(analyser.fftSize);
+    meter = setInterval(() => {
+      if (!analyser) return;
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0;
+      for (const v of data) sum += v * v;
+      onLevel(Math.min(1, Math.sqrt(sum / data.length) * LEVEL_GAIN));
+    }, 33);
+  }
+
   function finishIfDone() {
     if (ending && playing.size === 0) {
       ending = false;
+      stopMeter();
       onEnd();
     }
   }
@@ -26,6 +49,9 @@ export function createPcmPlayer(onEnd: () => void) {
       if (!ctx || rate !== sampleRate) {
         void ctx?.close();
         ctx = new AudioContext({ sampleRate });
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.connect(ctx.destination);
         rate = sampleRate;
       }
       void ctx.resume();
@@ -55,12 +81,13 @@ export function createPcmPlayer(onEnd: () => void) {
 
       const source = ctx.createBufferSource();
       source.buffer = buffer;
-      source.connect(ctx.destination);
+      source.connect(analyser ?? ctx.destination);
       // A small lead on the first chunk (and after a stall) keeps chunk joins gapless.
       const at = Math.max(next, ctx.currentTime + 0.04);
       source.start(at);
       next = at + buffer.duration;
       playing.add(source);
+      startMeter();
       source.onended = () => {
         playing.delete(source);
         finishIfDone();
@@ -85,6 +112,7 @@ export function createPcmPlayer(onEnd: () => void) {
       playing.clear();
       ending = false;
       carry = null;
+      stopMeter();
     },
   };
 }

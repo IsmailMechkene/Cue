@@ -324,6 +324,8 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     if (stt) stt.send(pcm);
     else earlyChunks.push(pcm);
   });
+  // Cue's own voice (natural voices only) drives the same meter while it speaks.
+  audio.on('voice-level', (level) => events.emit('level', level));
   audio.on('level', (level) => {
     if (recording()) events.emit('level', level);
   });

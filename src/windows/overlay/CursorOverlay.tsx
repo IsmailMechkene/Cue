@@ -131,12 +131,14 @@ export function CursorOverlay() {
   const caption = settings.captions ? snap.caption : undefined;
   const style = (p: Point) => ({ transform: `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)` }) as CSSProperties;
 
+  // The cursor carries what Cue says (the answer, the step to click), next to what it points at.
+  // Your words, "Looking at …" and guide progress live in the island, so they never show twice:
+  // while Cue is listening or looking, the cursor is just the waveform or the drawing triangle.
   let bubble: React.ReactNode = null;
   if (!landed) {
     bubble = null; // on the way: the bubble shows once Cue is there
   } else if (guiding && snap.step && snap.checking && !snap.target && !snap.hint) {
-    // Still finding this step's control: a quiet chip, the step itself once Cue points at it.
-    bubble = <div className="cursor-overlay__chip">Step {snap.step.index + 1} of {snap.step.total} · looking…</div>;
+    bubble = null; // still finding this step's control: the triangle draws itself until it does
   } else if (guiding && snap.step) {
     bubble = (
       <HitArea>
@@ -160,10 +162,6 @@ export function CursorOverlay() {
         )}
       </HitArea>
     );
-  } else if ((snap.state === 'listening' || snap.state === 'dictating') && snap.transcript) {
-    bubble = <div className="cursor-overlay__bubble cursor-overlay__bubble--ghost">{snap.transcript}</div>;
-  } else if (snap.state === 'thinking' && snap.app) {
-    bubble = <div className="cursor-overlay__chip">Looking at {snap.app}</div>;
   } else if ((snap.state === 'speaking' || snap.state === 'pointing' || snap.state === 'notFound') && caption) {
     bubble = <div className={`cursor-overlay__bubble ${snap.state === 'notFound' ? 'cursor-overlay__bubble--grey' : ''}`}>{caption}</div>;
   }
