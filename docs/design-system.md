@@ -59,7 +59,7 @@ Shared in `src/styles/island-theme.css`, used by the island and the main window.
 - State colours (indicator only, no glows): `--island-listen` (violet), `--island-dictate` (blue), `--island-think` (pink), `--island-speak` (rose). Each state also differs by shape (meter, drawing triangle, bars, warning) and its words, never by colour alone.
 - Accents: `--island-primary` + `--island-primary-ink` (the one filled button: talk, send; solid, no gradient), `--island-accent-ink` (Show me again, current guide step), `--island-tint-*` (icon tiles: settings sections, main window nav).
 - Shared classes: `.island-theme`, `.island-surface` (dot grid), `.island-round`, `.island-pill-btn`, `.island-tip` (tooltip from `data-tip`), `.island-talk`, `.island-input`, `.island-tile` (+ `--lg` and one modifier per section / page).
-- Sizes (mirrored in `islandView.ts` and `electron/island.cjs`): everything from `--top` 4px (the notch's top edge); notch 60 × 7, live card 200–460 wide (measured), panel 540 × 410, wide 820 × 520, `--island-radius` 20px on every corner.
+- Sizes (mirrored in `islandView.ts` and `electron/island.cjs`): everything from `--top` 4px (the notch's top edge); notch 30 × 10 (with Cue's 7px triangle), live card 200–460 wide (measured), panel 540 × 410, wide 820 × 520, `--island-radius` 20px on every corner.
 - Motion: `--island-open-ms` 250 (scale 0.85 → 1, `--island-spring`), `--island-close-ms` 180, `--island-tab-ms` 160, `--island-fade-ms` 140, `--island-chip-in-ms` 200 (6px rise, 0.98 → 1), `--island-chip-out-ms` 130. Reduced motion: opacity only, ≤100ms, no loops.
 
 ## Layout and states
