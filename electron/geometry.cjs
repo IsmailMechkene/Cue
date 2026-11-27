@@ -29,4 +29,27 @@ function hit(pt, rect, slack = 4) {
   );
 }
 
-module.exports = { imagePointToPhysical, hit };
+/**
+ * The island window's bounds: `size` centred horizontally on the display, flush with its top
+ * edge. Everything is in DIPs (Electron screen coordinates), so negative origins and per-display
+ * scaling need no conversion. The window is narrowed if the display is smaller than `size`.
+ * @param {Rect} display display.bounds
+ * @param {{width: number, height: number}} size
+ * @returns {Rect}
+ */
+function topCentre(display, size) {
+  const width = Math.min(size.width, display.width);
+  const height = Math.min(size.height, display.height);
+  return { x: Math.round(display.x + (display.width - width) / 2), y: display.y, width, height };
+}
+
+/**
+ * True when `pt` is inside `rect` (no slack; right and bottom edges excluded).
+ * @param {{x: number, y: number}} pt
+ * @param {Rect | null | undefined} rect
+ */
+function inside(pt, rect) {
+  return Boolean(rect) && pt.x >= rect.x && pt.y >= rect.y && pt.x < rect.x + rect.width && pt.y < rect.y + rect.height;
+}
+
+module.exports = { imagePointToPhysical, hit, topCentre, inside };

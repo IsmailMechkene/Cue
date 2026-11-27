@@ -1,7 +1,7 @@
 .settings { padding: 4px max(20px, calc((100% - 640px) / 2)) 24px; display: flex; flex-direction: column; gap: 6px; }
 
 .settings-group { display: flex; flex-direction: column; gap: 6px; }
-.settings-group__title { margin: 0; padding: 14px 4px 0; }
+.settings-group__title { margin: 0; padding: 18px 2px 4px; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
 .settings-group__rows { border-radius: 10px; background: var(--fill); display: flex; flex-direction: column; }
 
 .settings-row {
@@ -52,3 +52,8 @@
 .settings-button:hover:not(:disabled) { background: var(--fill); }
 .settings-button:disabled { opacity: 0.5; }
 .settings-button--danger { color: var(--danger); }
+
+/* Fixed shortcuts (Dictate, Ask box): key caps, read-only */
+.settings-keys { display: flex; align-items: center; gap: 6px; }
+.settings-keys__part { display: flex; align-items: center; gap: 6px; }
+.settings-keys__plus { font-size: 11px; color: var(--ink2); }

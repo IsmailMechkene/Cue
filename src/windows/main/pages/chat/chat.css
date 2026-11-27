@@ -10,19 +10,22 @@
   padding: 20px;
   text-align: center;
 }
-.empty-chat__title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.empty-chat__title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 .empty-chat__sub { font-size: 13px; color: var(--ink2); }
 .empty-chat__suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 440px; padding-top: 6px; }
 
+/* Same pills as the chips under the island. */
 .suggestion {
   height: 30px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 15px;
-  background: var(--fill);
-  font-size: 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--island-chip-from), var(--island-chip-to));
+  color: var(--island-chip-ink);
+  font-size: 12.5px;
+  font-weight: 600;
 }
-.suggestion:hover { background: var(--sel); }
+.suggestion:hover { filter: brightness(1.05); }
 
 /* Messages */
 .message-list {
@@ -44,33 +47,39 @@
 .message__avatar { padding-top: 10px; }
 .message__body { max-width: 72%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
+/* Your questions: raised charcoal pills. Cue's answers: plain text with a left rule, as in the island. */
 .message__bubble {
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  user-select: text;
+}
+.message--me .message__bubble {
   padding: 9px 14px;
   border-radius: 18px;
-  font-size: 13px;
-  line-height: 1.45;
-  text-wrap: pretty;
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
 }
-.message--me .message__bubble { background: var(--accent); color: #FFFFFF; }
-.message--cue .message__bubble { background: var(--fill); color: var(--ink); }
+.message--cue .message__bubble { padding: 2px 0 2px 14px; border-left: 2px solid var(--island-line); }
 
 .message__action {
   height: 26px;
+  margin-left: 14px;
   padding: 0 10px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   gap: 6px;
-  background: transparent;
-  box-shadow: inset 0 0 0 0.5px var(--line);
-  color: var(--accent-ink);
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
+  color: var(--island-accent-ink);
   font-size: 11px;
   font-weight: 600;
 }
-.message__action:hover { background: var(--sel); }
+.message__action:hover { background: var(--island-raised-hover); }
 
-/* Composer */
+/* Composer: the island's Ask bar (talk pill, text box, send) */
 .composer {
   flex: none;
   display: flex;
@@ -78,17 +87,10 @@
   gap: 8px;
   width: min(720px, calc(100% - 40px));
   margin: 0 auto 20px;
-  padding: 4px 4px 4px 16px;
-  border-radius: 20px;
-  background: var(--fill);
-  transition: box-shadow .12s;
 }
-.composer input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
-}
+.composer__talk { flex: none; padding: 0 18px; }
+.composer__input { flex: 1; min-width: 0; width: auto; }
+.composer__send { width: 40px; height: 40px; }
+.composer__send:disabled { opacity: 0.45; cursor: default; }
+/* Ready to send: the same gradient as the talk pill. */
+.composer__send:not(:disabled) { background: linear-gradient(180deg, var(--island-talk-from), var(--island-talk-to)); color: var(--island-chip-ink); box-shadow: none; }

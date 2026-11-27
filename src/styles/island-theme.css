@@ -1,0 +1,151 @@
+/* The island's look, shared by the island (src/windows/island) and the main window.
+   .island-theme re-points the page tokens at the --island-* ones (always dark), so any page
+   inside it - History, Guides, Settings - renders in the island style. */
+
+.island-theme {
+  --bg: var(--island-surface);
+  --ink: var(--island-ink);
+  --ink2: var(--island-ink2);
+  --card: var(--island-raised);
+  --line: var(--island-line);
+  --fill: var(--island-fill);
+  --fill2: var(--island-fill2);
+  --sel: var(--island-sel);
+  --accent-ink: var(--island-accent-ink);
+  --danger: var(--island-danger);
+  --ok-ink: var(--island-ok-ink);
+  --scroll-thumb: var(--island-scroll);
+  --scroll-thumb-hover: var(--island-scroll-hover);
+  --window-edge: var(--island-line);
+  color: var(--island-ink);
+  color-scheme: dark;
+}
+
+/* Surface with the faint dot grid (island panel, main window). */
+.island-surface {
+  background:
+    radial-gradient(var(--island-dots) 1px, transparent 1.2px) 0 0 / 14px 14px,
+    var(--island-surface);
+}
+
+/* ---------------------------------------------------------------- buttons, tooltips */
+
+.island-round {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
+  color: var(--island-ink2);
+}
+.island-round:hover,
+.island-round--on { background: var(--island-raised-hover); color: var(--island-ink); }
+
+.island-pill-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
+  color: var(--island-ink2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.island-pill-btn:hover { background: var(--island-raised-hover); color: var(--island-ink); }
+.island-pill-btn--on { color: var(--island-accent-ink); }
+
+.island-theme button:focus-visible { outline: 2px solid var(--island-accent-ink); outline-offset: 2px; }
+
+/* Small dark label under icon buttons, after a short hover. */
+.island-tip { position: relative; }
+.island-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--island-raised-hover);
+  box-shadow: var(--island-tip-shadow);
+  color: var(--island-ink);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity var(--island-fade-ms) ease;
+}
+.island-tip:hover::after { opacity: 1; transition-delay: 400ms; }
+html.no-hover .island-tip::after { opacity: 0; }
+
+/* ---------------------------------------------------------------- talk pill, text box */
+
+.island-talk {
+  flex: 1.25;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(180deg, var(--island-talk-from), var(--island-talk-to));
+  color: var(--island-chip-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.island-talk:hover { filter: brightness(1.06); }
+
+.island-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: var(--island-raised);
+  box-shadow: inset 0 0 0 1px var(--island-line);
+  color: var(--island-ink);
+  font-size: 13px;
+}
+.island-input::placeholder { color: var(--island-ink2); }
+.island-input:focus { box-shadow: inset 0 0 0 1px var(--island-accent-ink); }
+
+/* ---------------------------------------------------------------- icon tiles */
+
+.island-tile {
+  --tint: var(--island-tint-about);
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--tint) 24%, transparent);
+  color: color-mix(in srgb, var(--tint) 60%, var(--island-ink));
+}
+.island-tile--lg { width: 38px; height: 38px; border-radius: 10px; }
+.island-tile--talk { --tint: var(--island-tint-talk); }
+.island-tile--cursor { --tint: var(--island-tint-cursor); }
+.island-tile--behaviour { --tint: var(--island-tint-behaviour); }
+.island-tile--privacy { --tint: var(--island-tint-privacy); }
+.island-tile--chat { --tint: var(--island-tint-chat); }
+.island-tile--history { --tint: var(--island-tint-history); }
+.island-tile--guides { --tint: var(--island-tint-guides); }
+.island-tile--settings { --tint: var(--island-tint-about); }
+
+/* ---------------------------------------------------------------- reused pages */
+
+.island-theme .settings-group__rows { border-radius: 12px; background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
+.island-theme .settings-button { background: var(--island-raised-hover); }

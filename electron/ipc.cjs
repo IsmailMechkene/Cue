@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
+const island = require('./island.cjs');
 const audio = require('./audio.cjs');
 const updater = require('./updater.cjs');
 
@@ -21,7 +22,6 @@ function broadcast(channel, payload) {
  *   finishHide: (win: Electron.BrowserWindow | null) => void,
  *   reveal: (win: Electron.BrowserWindow | null) => void,
  *   openMain: () => void,
- *   revealPopover: (win: Electron.BrowserWindow | undefined) => void,
  *   pause: { get: () => boolean, set: (v: boolean) => void },
  *   cursor: ReturnType<import('./state.cjs')['createCursorMachine']>,
  *   pipeline: ReturnType<import('./pipeline.cjs')['createPipeline']>,
@@ -62,7 +62,7 @@ function registerIpc(ctx) {
   ipcMain.handle('settings:set', (_e, patch) => store.settings.set(patch));
   store.settings.onChange((s) => broadcast('settings:changed', s));
 
-  // History page, popover recents.
+  // History page and the island's History tab.
   ipcMain.handle('history:list', () => store.history.list());
   ipcMain.on('history:clear', () => store.history.clear());
   store.history.onChange((h) => broadcast('history:changed', h));
@@ -74,7 +74,7 @@ function registerIpc(ctx) {
   ipcMain.on('updates:check', () => updater.check());
   ipcMain.on('updates:install', () => updater.install());
 
-  // Pause (popover footer, tray menu). The flag itself lives in main.cjs.
+  // Pause (island, sidebar, tray menu). The flag itself lives in main.cjs.
   ipcMain.handle('app:get-paused', () => ctx.pause.get());
   ipcMain.on('app:set-paused', (_e, paused) => ctx.pause.set(Boolean(paused)));
 
@@ -90,12 +90,12 @@ function registerIpc(ctx) {
     if (['next', 'stop', 'confirm'].includes(kind)) ctx.guide.action(kind);
   });
 
-  // Chat (main window composer, popover ask box). Updates come back on chat:changed.
+  // Chat (main window composer, island Ask tab). Updates come back on chat:changed.
   ipcMain.handle('chat:get', () => ctx.pipeline.getChat());
   ipcMain.on('chat:ask', (_e, question) => {
     if (typeof question !== 'string' || !question.trim()) return;
-    // Asked from the popover: get it out of the way of the screen Cue is about to read.
-    windows.popover?.hide();
+    // Asked from the island: get it out of the way of the screen Cue is about to read.
+    island.dismiss();
     ctx.pipeline.ask(question.slice(0, 2000));
   });
   ipcMain.on('chat:talk', () => {
@@ -111,6 +111,7 @@ function registerIpc(ctx) {
   ipcMain.on('guides:run', (_e, id) => {
     if (typeof id !== 'string') return;
     windows.main?.minimize();
+    island.dismiss();
     ctx.guide.runSaved(id);
   });
   ipcMain.on('guides:remove', (_e, id) => typeof id === 'string' && store.guides.remove(id));
@@ -122,10 +123,22 @@ function registerIpc(ctx) {
   ipcMain.on('onboarding:open-mic-settings', () => shell.openExternal('ms-settings:privacy-microphone'));
   ipcMain.on('onboarding:done', () => ctx.finishOnboarding());
 
-  // Taskbar popover (src/windows/popover/Popover.tsx).
+  // Top-centre island (src/windows/island, electron/island.cjs).
+  ipcMain.handle('island:get-model', () => island.getModel());
+  ipcMain.on('island:rects', (e, r) => {
+    if (!island.isIsland(fromEvent(e))) return;
+    const ok = (x) => x && ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(x[k]));
+    const clean = (x) => ({ x: x.x, y: x.y, width: x.width, height: x.height });
+    island.setRects({
+      hover: ok(r?.hover) ? clean(r.hover) : null,
+      hit: Array.isArray(r?.hit) ? r.hit.filter(ok).map(clean) : [],
+    });
+  });
+  ipcMain.on('island:pin', (e) => island.isIsland(fromEvent(e)) && island.pin());
+  ipcMain.on('island:dismiss', (e) => island.isIsland(fromEvent(e)) && island.dismiss());
+  ipcMain.on('island:painted', (e) => island.isIsland(fromEvent(e)) && island.reveal());
+
   ipcMain.on('app:open-main', ctx.openMain);
-  ipcMain.on('popover:hide', () => windows.popover?.hide());
-  ipcMain.on('popover:ready', () => ctx.revealPopover(windows.popover));
 }
 
 module.exports = { registerIpc, broadcast };

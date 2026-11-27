@@ -1,3 +1,4 @@
+import { Pause, Play } from 'lucide-react';
 import type { ChatSummary, PageId } from '../../types';
 import { NAV_ITEMS } from '../../data/navigation';
 import { CueLogo, Icon } from '../../components/icons';
@@ -8,11 +9,13 @@ interface Props {
   chats: ChatSummary[];
   activeChat: string;
   paused: boolean;
+  onPause: (paused: boolean) => void;
   onNavigate: (page: PageId) => void;
   onOpenChat: (id: string) => void;
 }
 
-export function Sidebar({ page, chats, activeChat, paused, onNavigate, onOpenChat }: Props) {
+/** Island-style sidebar: pages with tinted icon tiles, recent chats, then status and Pause. */
+export function Sidebar({ page, chats, activeChat, paused, onPause, onNavigate, onOpenChat }: Props) {
   return (
     <aside className="sidebar drag">
       <div className="sidebar__brand">
@@ -28,7 +31,9 @@ export function Sidebar({ page, chats, activeChat, paused, onNavigate, onOpenCha
           aria-current={page === item.id ? 'page' : undefined}
           onClick={() => onNavigate(item.id)}
         >
-          <Icon d={item.icon} />
+          <span className={`island-tile island-tile--${item.id}`}>
+            <Icon d={item.icon} size={13} />
+          </span>
           {item.label}
         </button>
       ))}
@@ -49,8 +54,19 @@ export function Sidebar({ page, chats, activeChat, paused, onNavigate, onOpenCha
       </div>
 
       <div className="sidebar__footer">
-        <StatusDot paused={paused} />
-        <span>{paused ? 'Paused' : 'Ready'}</span>
+        <span className="sidebar__status">
+          <StatusDot paused={paused} />
+          {paused ? 'Paused' : 'Ready'}
+        </span>
+        <button
+          type="button"
+          className={`island-pill-btn ${paused ? 'island-pill-btn--on' : ''}`}
+          aria-pressed={paused}
+          onClick={() => onPause(!paused)}
+        >
+          {paused ? <Play size={12} strokeWidth={2} /> : <Pause size={12} strokeWidth={2} />}
+          {paused ? 'Resume' : 'Pause'}
+        </button>
       </div>
     </aside>
   );

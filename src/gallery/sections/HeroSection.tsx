@@ -9,7 +9,7 @@ export function HeroSection() {
           <br />
           Cue shows you where to click.
         </h1>
-        <p className="hero__sub">Hold Right Ctrl and ask how to do something. Cue looks at your screen and points to the answer.</p>
+        <p className="hero__sub">Hold Ctrl + Alt and ask how to do something. Cue looks at your screen and points to the answer.</p>
       </div>
       <CutlineMock />
     </section>

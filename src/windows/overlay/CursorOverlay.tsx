@@ -143,7 +143,7 @@ export function CursorOverlay() {
         )}
       </HitArea>
     );
-  } else if (snap.state === 'listening' && snap.transcript) {
+  } else if ((snap.state === 'listening' || snap.state === 'dictating') && snap.transcript) {
     bubble = <div className="cursor-overlay__bubble cursor-overlay__bubble--ghost">{snap.transcript}</div>;
   } else if (snap.state === 'thinking' && snap.app) {
     bubble = <div className="cursor-overlay__chip">Looking at {snap.app}</div>;
@@ -163,7 +163,7 @@ export function CursorOverlay() {
       )}
 
       <div className={`cursor-overlay__cue ${flying ? 'cursor-overlay__cue--flying' : ''}`} style={style(pos)}>
-        {snap.state === 'listening' ? (
+        {snap.state === 'listening' || snap.state === 'dictating' ? (
           <Waveform level={level} />
         ) : (
           <CueTriangle

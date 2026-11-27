@@ -5,7 +5,7 @@ import type { Settings, TalkKey } from '../types';
  * Used when the UI runs in a plain browser (gallery) and before the first IPC reply.
  */
 export const DEFAULT_SETTINGS: Settings = {
-  talkKey: 'RightCtrl',
+  talkKey: 'CtrlAlt',
   talkMode: 'hold',
   voice: '',
   speechRate: 'normal',
@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const TALK_KEY_LABELS: Record<TalkKey, string> = {
+  CtrlAlt: 'Ctrl + Alt',
   RightCtrl: 'Right Ctrl',
   RightAlt: 'Right Alt',
   CapsLock: 'Caps Lock',

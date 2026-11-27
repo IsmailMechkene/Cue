@@ -31,8 +31,8 @@ export function MainWindow({ standalone = false }: Props) {
   const maximized = useWindowMaximized();
   const chat = useChat();
   const history = useHistory();
-  const [paused] = usePaused();
-  const title = NAV_ITEMS.find((n) => n.id === page)?.label ?? '';
+  const [paused, setPaused] = usePaused();
+  const nav = NAV_ITEMS.find((n) => n.id === page);
   const frameClass = standalone
     ? `main-window--standalone app-window ${maximized ? 'main-window--maximized' : ''}`
     : 'window-frame';
@@ -43,18 +43,22 @@ export function MainWindow({ standalone = false }: Props) {
   };
 
   return (
-    <div className={`main-window ${frameClass}`}>
+    // Same look as the island (src/styles/island-theme.css): always dark, dot-grid surface.
+    <div className={`main-window island-theme island-surface ${frameClass}`}>
       <Sidebar
         page={page}
         chats={live ? recentChats(history) : RECENT_CHATS}
         activeChat={live ? chat.id : RECENT_CHATS[0].id}
         paused={paused}
+        onPause={setPaused}
         onNavigate={setPage}
         onOpenChat={openChat}
       />
       <main className="main-window__content">
         <Header
-          title={title}
+          page={page}
+          title={nav?.label ?? ''}
+          icon={nav?.icon ?? ''}
           showChatTools={page === 'chat'}
           app={live ? chat.app : 'Cutline'}
           onNewChat={() => window.cue?.chat.newChat()}

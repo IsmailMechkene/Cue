@@ -4,7 +4,10 @@
 //   talk_down  stop whatever was running, start the mic and a transcription socket,
 //              and take the screen snapshot in parallel (the screen rarely changes mid-sentence)
 //   talk_up    stop the mic, wait for the final transcript, then ask()
-//   ask(text)  typed questions (main window composer, popover) skip the voice part
+//   ask(text)  typed questions (main window composer, island Ask tab) skip the voice part
+//   dictate_down / dictate_up   the same mic and transcription, no snapshot; the final text is
+//              typed where the text cursor is (sidecar type_text), nothing is asked
+//   talk_cancel / dictate_cancel   the press was another shortcut (Ctrl + Alt + T): drop it quietly
 //
 // Payload shapes: docs/protocol.md.
 const { EventEmitter } = require('node:events');
@@ -20,6 +23,9 @@ const overlay = require('./overlay.cjs');
 const LINGER_MS = { pointing: 6000, speaking: 3000, notFound: 3500 };
 // Silence on the talk key shorter than this is treated as an accidental tap.
 const MIN_TALK_MS = 250;
+// Recording stops on its own after this long (the server caps a transcription at 30 s), so a
+// missed key release can never leave the mic on.
+const MAX_VOICE_MS = 30_000;
 // A follow-up within this window continues the same chat (and sends its turns as context).
 const CHAT_IDLE_MS = 10 * 60 * 1000;
 const MAX_CONTEXT_TURNS = 4;
@@ -37,6 +43,8 @@ const ERROR_CAPTIONS = {
   denied: 'Cue needs microphone access. Check Windows privacy settings.',
   'no-device': "I can't find a microphone.",
   no_speech: "I didn't catch that.",
+  modifiers_held: 'Let go of Ctrl and Win so Cue can type.',
+  type_failed: "Cue couldn't type there.",
 };
 
 /**
@@ -62,6 +70,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   /** @type {Promise<any> | null} */
   let pendingSnapshot = null;
   let talkStartedAt = 0;
+  let voiceLimit;
 
   /** @type {{ id: string, app: string, turns: import('../src/types').Turn[], lastAt: number, pending?: string }} */
   let chat = newChat();
@@ -90,6 +99,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   function cancel() {
     run++;
     clearTimeout(lingerTimer);
+    clearTimeout(voiceLimit);
     abort?.abort();
     abort = null;
     stt?.abort();
@@ -204,17 +214,36 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   async function talkDown() {
     if (isPaused()) return;
     cancel();
+    pendingSnapshot = takeSnapshot();
+    await startVoice('listening');
+  }
+
+  /** Ctrl + Win held: listen without a screenshot; the text is typed, not asked. */
+  async function dictateDown() {
+    if (isPaused()) return;
+    cancel();
+    pendingSnapshot = null;
+    await startVoice('dictating');
+  }
+
+  /** Mic + transcription socket for talking and dictating; partials go to the cursor. */
+  async function startVoice(state) {
     const token = run;
     talkStartedAt = Date.now();
     sttFailed = null;
-    cursor.to('listening');
+    cursor.to(state);
     audio.startMic();
-    pendingSnapshot = takeSnapshot();
+    clearTimeout(voiceLimit);
+    voiceLimit = setTimeout(() => {
+      if (token !== run || cursor.get().state !== state) return;
+      if (state === 'listening') talkUp();
+      else dictateUp();
+    }, MAX_VOICE_MS);
     try {
       const session = await api.openTranscribe({
         language: store.settings.get().language,
         onPartial: (text) => {
-          if (token === run && cursor.get().state === 'listening') cursor.patch({ transcript: text });
+          if (token === run && cursor.get().state === state) cursor.patch({ transcript: text });
         },
       });
       if (token !== run) return session.abort();
@@ -230,18 +259,11 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     if (snap.state !== 'listening') return;
     const token = run;
     audio.stopMic();
-    if (Date.now() - talkStartedAt < MIN_TALK_MS) {
-      cancel();
-      cursor.to('idle');
-      return;
-    }
+    if (Date.now() - talkStartedAt < MIN_TALK_MS) return dropVoice();
     cursor.to('thinking', { transcript: snap.transcript });
     let question = '';
     try {
-      if (sttFailed) throw sttFailed;
-      if (!stt) throw Object.assign(new Error('no transcription session'), { code: 'offline' });
-      question = (await stt.finish()).trim();
-      stt = null;
+      question = await finishTranscript();
     } catch (err) {
       if (token !== run) return;
       return fail(token, err);
@@ -251,21 +273,67 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     await answer(token, question, pendingSnapshot);
   }
 
+  /** Ctrl or Win released: wait for the final text, then type it where the text cursor is. */
+  async function dictateUp() {
+    if (cursor.get().state !== 'dictating') return;
+    const token = run;
+    audio.stopMic();
+    if (Date.now() - talkStartedAt < MIN_TALK_MS) return dropVoice();
+    let text = '';
+    try {
+      text = await finishTranscript();
+    } catch (err) {
+      if (token !== run) return;
+      return fail(token, err);
+    }
+    if (token !== run) return;
+    if (!text) return fail(token, { code: 'no_speech' });
+    try {
+      // The sidecar waits until Ctrl and Win are up: typing with them held would run shortcuts.
+      await sidecar.call('type_text', { text }, { timeout: 5000 });
+    } catch (err) {
+      if (token !== run) return;
+      return fail(token, { code: err?.code === 'modifiers_held' ? 'modifiers_held' : 'type_failed' });
+    }
+    if (token === run && cursor.get().state === 'dictating') cursor.to('idle');
+  }
+
+  async function finishTranscript() {
+    if (sttFailed) throw sttFailed;
+    if (!stt) throw Object.assign(new Error('no transcription session'), { code: 'offline' });
+    const text = (await stt.finish()).trim();
+    stt = null;
+    return text;
+  }
+
+  /** A press too short to be speech, or one that turned out to be another shortcut: no trace. */
+  function dropVoice() {
+    cancel();
+    if (cursor.get().state !== 'idle') cursor.reset();
+  }
+
+  /** talk_cancel / dictate_cancel: only drops a press that is still recording. */
+  function cancelVoice(state) {
+    if (cursor.get().state === state) dropVoice();
+  }
+
+  const recording = () => cursor.get().state === 'listening' || cursor.get().state === 'dictating';
+
   audio.on('chunk', (pcm) => {
-    if (cursor.get().state !== 'listening') return;
+    if (!recording()) return;
     if (stt) stt.send(pcm);
     else earlyChunks.push(pcm);
   });
   audio.on('level', (level) => {
-    if (cursor.get().state === 'listening') events.emit('level', level);
+    if (recording()) events.emit('level', level);
   });
   audio.on('mic-error', (err) => {
-    if (cursor.get().state === 'listening') fail(run, err);
+    if (recording()) fail(run, err);
   });
 
   // ------------------------------------------------------------ asking
 
-  /** Typed question from the composer or the popover. */
+  /** Typed question from the composer or the island. */
   async function ask(question) {
     question = String(question ?? '').trim();
     if (!question || isPaused()) return;
@@ -280,7 +348,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     if (err?.code && !ERROR_CAPTIONS[err.code]) console.warn('[pipeline]', err.code, err.message);
     chat.pending = undefined;
     publishChat();
-    // notFound is reached through thinking (from idle or listening).
+    // notFound is reached through thinking (from idle or listening); dictating goes straight there.
     if (!cursor.can('notFound')) cursor.to('thinking');
     cursor.to('notFound', { caption: errorCaption(err) });
     linger(token, 'notFound');
@@ -384,6 +452,10 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   return {
     talkDown,
     talkUp,
+    cancelTalk: () => cancelVoice('listening'),
+    dictateDown,
+    dictateUp,
+    cancelDictation: () => cancelVoice('dictating'),
     ask,
     cancel() {
       cancel();
@@ -433,4 +505,4 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   };
 }
 
-module.exports = { createPipeline, ERROR_CAPTIONS };
+module.exports = { createPipeline };

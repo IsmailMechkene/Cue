@@ -1,9 +1,10 @@
 const { app, BrowserWindow, nativeTheme } = require('electron');
 const { buildWindow } = require('./windows.cjs');
-const { createTray, revealPopover } = require('./tray.cjs');
+const { createTray } = require('./tray.cjs');
 const { registerIpc, broadcast } = require('./ipc.cjs');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
+const island = require('./island.cjs');
 const { createCursorMachine } = require('./state.cjs');
 const sidecar = require('./sidecar.cjs');
 const audio = require('./audio.cjs');
@@ -49,11 +50,11 @@ function createWindow(name, { showWhenReady = true } = {}) {
  * Cue is either in the taskbar or in the tray, never both:
  * - window open      → taskbar button, no tray icon
  * - minimise / close → window (and its taskbar button) hidden, tray icon shown
- * - tray click       → popover; popover "Open Cue" (or tray menu) → window again, tray icon removed
+ * - tray click       → island panel (pinned); its "Open Cue" (or tray menu) → window again, tray icon removed
  */
 function sendToTray({ animate = false } = {}) {
   // Tray first: it is where the window shrinks to.
-  if (!tray || tray.isDestroyed()) tray = createTray({ getPopover, openMain, quit, pause });
+  if (!tray || tray.isDestroyed()) tray = createTray({ onClick: island.togglePinned, openMain, quit, pause });
   const win = windows.main;
   if (!win || win.isDestroyed() || !win.isVisible()) return;
   if (!animate || win.isMinimized()) {
@@ -142,14 +143,12 @@ function getMainWindow() {
       e.preventDefault();
       sendToTray({ animate: true });
     });
-    // Never shown together with the popover.
-    win.on('show', () => windows.popover?.hide());
   }
   return win;
 }
 
 function openMain() {
-  windows.popover?.hide();
+  island.dismiss();
   const win = getMainWindow();
   showWhenPainted(win, () => {
     // Minimised by Windows (not our button): restore() both un-minimises and shows it.
@@ -160,19 +159,6 @@ function openMain() {
   removeTray();
 }
 
-/** Popover lives hidden in the background so the tray click shows it instantly. */
-function getPopover() {
-  let win = windows.popover;
-  if (!win || win.isDestroyed()) {
-    win = createWindow('popover', { showWhenReady: false });
-    win.on('blur', () => win.hide());
-    win.on('hide', () => {
-      win.__lastHiddenAt = Date.now();
-    });
-  }
-  return win;
-}
-
 function quit() {
   isQuitting = true;
   app.quit();
@@ -181,7 +167,7 @@ function quit() {
 // ---------------------------------------------------------------- pause
 
 // One flag for the whole app. While paused the talk key is ignored (state.cjs) and the
-// tray menu and popover show "Resume".
+// tray menu, island and sidebar show "Resume".
 let paused = false;
 const pause = {
   get: () => paused,
@@ -200,6 +186,7 @@ const pause = {
 // The one cursor state machine. Every window gets each snapshot; overlays draw it.
 const cursor = createCursorMachine((snap) => {
   overlay.setState(snap);
+  island.setCursor(snap);
   broadcast('cursor:state', snap);
 });
 
@@ -212,8 +199,11 @@ const guide = createGuide({ cursor, pipeline });
 let hotkey;
 
 pipeline.on('chat', (chat) => broadcast('chat:changed', chat));
-// Mic level only matters to the overlays (Listening waveform).
-pipeline.on('level', (level) => overlay.send('cursor:level', level));
+// Mic level only matters to the overlays (Listening waveform) and the island's meter.
+pipeline.on('level', (level) => {
+  overlay.send('cursor:level', level);
+  island.send('cursor:level', level);
+});
 
 // ---------------------------------------------------------------- settings side effects
 
@@ -242,7 +232,6 @@ registerIpc({
   finishHide,
   reveal,
   openMain,
-  revealPopover,
   pause,
   cursor,
   pipeline,
@@ -288,13 +277,13 @@ app.whenReady().then(() => {
   if (route === 'main') {
     // Normal launch: main window in the taskbar; the tray icon appears once it's minimised.
     trayMode = true;
-    getPopover();
     startCore();
     if (!store.state.get('firstRunDone')) showOnboarding();
     else if (startHidden) sendToTray();
     else getMainWindow();
-  } else if (route === 'overlay') {
-    // dev:overlay runs the whole cursor (overlays, audio, sidecar, pipeline) without the window.
+  } else if (route === 'overlay' || route === 'island') {
+    // dev:overlay / dev:island run the whole cursor (overlays, island, audio, sidecar, pipeline)
+    // without the main window.
     startCore();
   } else {
     // dev:<route> scripts open a single surface on its own.
@@ -306,12 +295,13 @@ app.whenReady().then(() => {
   });
 });
 
-/** Overlays, the hidden audio window, the sidecar and the talk key. */
+/** Overlays, the island, the hidden audio window, the sidecar and the talk key. */
 function startCore() {
   overlay.createOverlays();
+  island.createIsland();
   audio.createAudio();
   sidecar.start();
-  hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused });
+  hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused, openPrompt: island.openPrompt });
   updater.setupUpdater((status) => broadcast('updates:changed', status));
 }
 

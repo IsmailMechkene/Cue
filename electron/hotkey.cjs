@@ -1,5 +1,8 @@
-// The talk key. The sidecar's low-level hook sees Right Ctrl on its own (globalShortcut can't)
-// and sends talk_down / talk_up; in Tap mode it sends them on alternate taps.
+// Cue's shortcuts, all from the sidecar's low-level keyboard hook (globalShortcut can't see a key
+// being held, nor Right Ctrl on its own):
+//   talk key (default: hold Ctrl + Alt)  talk_down / talk_up, talk_cancel when it was another shortcut
+//   hold Ctrl + Win                      dictate_down / dictate_up / dictate_cancel: typed where the text cursor is
+//   press Ctrl twice                     prompt: the island's Ask box
 // Until the sidecar runs, Ctrl+Shift+Space works as a tap-to-talk fallback so the rest of the
 // pipeline can be used and tested.
 const { globalShortcut } = require('electron');
@@ -13,9 +16,10 @@ const FALLBACK_ACCELERATOR = 'Control+Shift+Space';
  *   pipeline: ReturnType<import('./pipeline.cjs')['createPipeline']>,
  *   cursor: ReturnType<import('./state.cjs')['createCursorMachine']>,
  *   isPaused: () => boolean,
+ *   openPrompt: () => void,
  * }} deps
  */
-function setupHotkey({ pipeline, cursor, isPaused }) {
+function setupHotkey({ pipeline, cursor, isPaused, openPrompt }) {
   let fallbackOn = false;
 
   function pushSettings() {
@@ -40,6 +44,11 @@ function setupHotkey({ pipeline, cursor, isPaused }) {
 
   sidecar.on('talk_down', () => pipeline.talkDown());
   sidecar.on('talk_up', () => pipeline.talkUp());
+  sidecar.on('talk_cancel', () => pipeline.cancelTalk());
+  sidecar.on('dictate_down', () => pipeline.dictateDown());
+  sidecar.on('dictate_up', () => pipeline.dictateUp());
+  sidecar.on('dictate_cancel', () => pipeline.cancelDictation());
+  sidecar.on('prompt', () => openPrompt());
   sidecar.on('status', (status) => {
     if (status === 'ready') pushSettings();
     setFallback(status === 'unavailable');

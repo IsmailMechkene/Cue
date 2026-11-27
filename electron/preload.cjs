@@ -72,7 +72,7 @@ contextBridge.exposeInMainWorld('cue', {
     },
   },
   app: {
-    /** Shows (or creates) the main window and hides the popover. */
+    /** Shows (or creates) the main window and closes the island panel. */
     openMain: () => ipcRenderer.send('app:open-main'),
     getVersion: () => ipcRenderer.invoke('app:version'),
     getPaused: () => ipcRenderer.invoke('app:get-paused'),
@@ -154,15 +154,19 @@ contextBridge.exposeInMainWorld('cue', {
     openMicSettings: () => ipcRenderer.send('onboarding:open-mic-settings'),
     done: () => ipcRenderer.send('onboarding:done'),
   },
-  popover: {
-    hide: () => ipcRenderer.send('popover:hide'),
-    /** Fires each time the tray is about to show the popover. Returns an unsubscribe function. */
-    onOpening: (callback) => {
-      const listener = () => callback();
-      ipcRenderer.on('popover:opening', listener);
-      return () => ipcRenderer.removeListener('popover:opening', listener);
-    },
-    /** Tells the main process a fresh frame is painted, so the window can become visible. */
-    ready: () => ipcRenderer.send('popover:ready'),
+  island: {
+    /** {open, pinned}: whether the panel is showing and whether it holds focus. */
+    getModel: () => ipcRenderer.invoke('island:get-model'),
+    onModel: (callback) => subscribe('island:model', callback),
+    /** Ctrl twice: show the Ask tab and focus its box (the model change follows). */
+    onPrompt: (callback) => subscribe('island:prompt', callback),
+    /** Where the page is drawn (window-local DIPs): hover opens the panel, hit takes clicks. */
+    setRects: (rects) => ipcRenderer.send('island:rects', rects),
+    /** Keep the panel open and give it focus (a click in a text box or dropdown). */
+    pin: () => ipcRenderer.send('island:pin'),
+    /** Close the panel (Escape, Open Cue). Focus goes back to the previous app. */
+    dismiss: () => ipcRenderer.send('island:dismiss'),
+    /** A fresh frame is on screen (after a model change), so a re-shown window can be revealed. */
+    painted: () => ipcRenderer.send('island:painted'),
   },
 });

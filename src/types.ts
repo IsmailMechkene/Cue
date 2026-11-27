@@ -33,7 +33,8 @@ export interface GuideStep {
 // ---------------------------------------------------------------- IPC payloads
 // Shared by electron/*.cjs (via JSDoc imports) and the renderer.
 
-export type TalkKey = 'RightCtrl' | 'RightAlt' | 'CapsLock' | 'F8';
+/** CtrlAlt: both held together (either side). The others are one key on its own. */
+export type TalkKey = 'CtrlAlt' | 'RightCtrl' | 'RightAlt' | 'CapsLock' | 'F8';
 
 /** Everything on the Settings page, persisted in userData/settings.json (electron/store.cjs). */
 export interface Settings {
@@ -93,14 +94,15 @@ export interface StoredGuide {
 export interface Rect { x: number; y: number; width: number; height: number; }
 
 /** States of the real cursor (electron/state.cjs). */
-export type CursorState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'pointing' | 'notFound' | 'guide';
+/** dictating: Ctrl + Win held; what you say is typed where the text cursor is, nothing is asked. */
+export type CursorState = 'idle' | 'listening' | 'dictating' | 'thinking' | 'speaking' | 'pointing' | 'notFound' | 'guide';
 
 /** What the main process broadcasts on `cursor:state`. Only the fields for `state` are set. */
 export interface CursorSnapshot {
   state: CursorState;
   /** Increments on every change, so renderers can drop stale messages. */
   seq: number;
-  /** listening: speech-to-text so far. thinking: the question being answered. */
+  /** listening / dictating: speech-to-text so far. thinking: the question being answered. */
   transcript?: string;
   /** speaking / pointing / notFound / guide: what Cue says (streams in). */
   caption?: string;
@@ -148,4 +150,18 @@ export interface ChatThread {
   pending?: string;
   /** The last answer pointed at something, so "Show me again" can replay it. */
   canReplay?: boolean;
+}
+
+// ---------------------------------------------------------------- island
+// electron/island.cjs + islandModel.cjs ⇄ src/windows/island.
+
+/** Whether the island's panel is showing, and whether it is pinned (focusable, ignores hover-out). */
+export interface IslandModel { open: boolean; pinned: boolean; }
+
+/** What the island page reports, in window-local DIPs. */
+export interface IslandRects {
+  /** Resting the pointer here opens the panel; leaving it closes an unpinned panel. */
+  hover: Rect | null;
+  /** These take clicks; everywhere else the window is click-through. */
+  hit: Rect[];
 }

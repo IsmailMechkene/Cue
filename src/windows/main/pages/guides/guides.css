@@ -2,7 +2,7 @@
 .guides { padding: 4px max(20px, calc((100% - 640px) / 2)) 24px; display: flex; flex-direction: column; gap: 6px; }
 .guides__intro { margin: 0; padding: 14px 4px 6px; font-size: 13px; color: var(--ink2); }
 
-.guide { border-radius: 10px; background: var(--fill); }
+.guide { border-radius: 12px; background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
 
 .guide__head {
   width: 100%;
@@ -16,8 +16,8 @@
   background: transparent;
   text-align: left;
 }
-.guide__head:hover { background: var(--fill); }
-.guide--open .guide__head { border-radius: 10px 10px 0 0; }
+.guide__head:hover { background: var(--island-raised-hover); }
+.guide--open .guide__head { border-radius: 12px 12px 0 0; }
 .guide__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .guide__title { font-size: 13px; font-weight: 600; }
 .guide__meta { font-size: 11px; color: var(--ink2); }
@@ -57,16 +57,16 @@
   height: 28px;
   padding: 0 14px 0 11px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--accent);
-  color: #FFFFFF;
+  background: linear-gradient(180deg, var(--island-talk-from), var(--island-talk-to));
+  color: var(--island-chip-ink);
   font-size: 13px;
   font-weight: 600;
 }
-.guide__run:hover { background: var(--accent-press); }
+.guide__run:hover { filter: brightness(1.06); }
 
 /* No saved guides */
 .guides-empty {
