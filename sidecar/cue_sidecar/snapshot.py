@@ -1,6 +1,11 @@
 """The `snapshot` method: the only output of the sidecar that leaves the PC.
 
-foreground window → UI Automation (in parallel with the capture) → downscale → redact.
+Two halves:
+- `Snapshotter.gather()` is the live part: which window, the full-resolution screenshot (only
+  the app, the rest grey) and the raw UI Automation elements, read in parallel.
+- `build()` is pure: it turns a `Capture` into what the model sees (element list with ids,
+  downscaled image, redaction). Evals (server/evals) replay recorded captures through it, so
+  a change here can be measured on the same cases.
 """
 
 from __future__ import annotations
@@ -10,12 +15,67 @@ import logging
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+
+from PIL import Image
 
 from . import capture, compose, displays, foreground, redact
-from .protocol import Rect, SidecarError, Size, Snapshot, SnapshotParams, Zoom, ZoomParams
-from .uia import UiaClient
+from .protocol import Display, Element, Point, Rect, SidecarError, Size, Snapshot, SnapshotParams, Zoom, ZoomParams
+from .uia import RawElement, UiaClient, select
 
 log = logging.getLogger(__name__)
+
+
+@dataclass
+class Capture:
+    """Everything read from the screen for one question, before anything is filtered."""
+
+    display: Display
+    pointer: Point
+    window: foreground.Window | None
+    image: Image.Image  # the display at native resolution, only-app composed if asked
+    raw: list[RawElement] = field(default_factory=list)
+    # The app's windows that were read: an open menu or dialog first, the main window last.
+    app_rects: list[Rect] = field(default_factory=list)
+    timings_ms: dict[str, float] = field(default_factory=dict)
+
+
+def as_element(el: RawElement) -> Element:
+    return Element(id="", name=el.name, role=el.role, rect=el.rect, enabled=el.enabled, is_password=el.is_password)
+
+
+def sensitive_rects(raw: list[RawElement]) -> list[Rect]:
+    """Every sensitive field read, not only the ones that make it into the list."""
+    return redact.sensitive_rects([as_element(el) for el in raw])
+
+
+def build(cap: Capture, hide_sensitive: bool = True) -> tuple[Snapshot, dict[str, int]]:
+    """What the model gets for a capture, and snapshot id → RawElement.index (for element_rect).
+    Pure: no screen, no UI Automation."""
+    picked = select(cap.raw, cap.display.bounds, cap.pointer)
+    elements = [el for el, _ in picked]
+    small, scale = capture.for_model(cap.image)
+    if hide_sensitive:
+        small = redact.apply(small, sensitive_rects(cap.raw), cap.display.bounds, scale)
+        elements = redact.scrub(elements)
+    snap = Snapshot(
+        app_name=cap.window.app_name if cap.window else "Desktop",
+        pid=cap.window.pid if cap.window else 0,
+        display=cap.display,
+        image_png=base64.b64encode(capture.png_bytes(small)).decode("ascii"),
+        image_size=Size(width=small.size[0], height=small.size[1]),
+        scale=scale,
+        elements=elements,
+    )
+    return snap, {el.id: index for el, index in picked}
+
+
+def _with_rects(hwnds: list[int], windows: list[tuple[int, Rect]], main: foreground.Window | None = None) -> list[tuple[int, Rect]]:
+    """hwnds in order, each with its rect from `windows` (or the main window's own)."""
+    rects = dict(windows)
+    if main is not None:
+        rects.setdefault(main.hwnd, main.rect)
+    return [(h, rects[h]) for h in hwnds if h in rects]
 
 
 class Snapshotter:
@@ -25,8 +85,9 @@ class Snapshotter:
         self.on_captured = on_captured
         self._capture = ThreadPoolExecutor(max_workers=1, thread_name_prefix="capture")
 
-    def _target(self, p: SnapshotParams, all_displays) -> tuple[foreground.Window | None, list[int], object]:
-        """The app window to describe, the windows to read controls from, and the display."""
+    def _target(self, p: SnapshotParams, all_displays) -> tuple[foreground.Window | None, list[tuple[int, Rect]], object]:
+        """The app window to describe, the windows to read controls from (with their rects),
+        and the display."""
         if p.prefer_pid:
             mine = foreground.windows_of(p.prefer_pid, p.exclude_pids)
             if mine:
@@ -36,21 +97,23 @@ class Snapshotter:
                 cx, cy = top_rect.x + top_rect.width // 2, top_rect.y + top_rect.height // 2
                 display = displays.display_at(all_displays, cx, cy)
                 window = foreground.describe(main_hwnd, main_rect)
-                return window, foreground.app_windows(main_hwnd, mine), display
+                return window, _with_rects(foreground.app_windows(main_hwnd, mine), mine), display
         display = displays.display_at(all_displays, p.pointer.x, p.pointer.y)
         window = foreground.window_at(p.pointer.x, p.pointer.y, p.exclude_pids, within=display.bounds)
         if window is None:
             return None, [], display
-        hwnds = foreground.app_windows(window.hwnd, foreground.windows_of(window.pid, p.exclude_pids))
-        return window, hwnds, display
+        mine = foreground.windows_of(window.pid, p.exclude_pids)
+        return window, _with_rects(foreground.app_windows(window.hwnd, mine), mine, window), display
 
-    def take(self, p: SnapshotParams) -> Snapshot:
+    def gather(self, p: SnapshotParams) -> Capture:
+        """Reads the screen: the window, the screenshot and the raw elements."""
         t0 = time.perf_counter()
         try:
             all_displays = displays.list_displays()
-            window, hwnds, display = self._target(p, all_displays)
+            window, app, display = self._target(p, all_displays)
         except (OSError, ValueError) as exc:
             raise SidecarError("capture_failed", f"no display: {exc}") from exc
+        hwnds = [h for h, _r in app]
 
         shot = self._capture.submit(capture.grab, display.bounds)
         if self.on_captured is not None:
@@ -58,11 +121,11 @@ class Snapshotter:
         # What covers what, taken with the screenshot. Cue's own windows count as covers.
         stack = foreground.stack() if (p.only_app and window is not None) else []
         taskbars = [h for h, r, _pid, cls in stack if cls in compose.TASKBAR_CLASSES and r.intersect(display.bounds)]
-        elements = []
+        raw: list[RawElement] = []
         if window is not None:
             chromium = window.class_name.startswith("Chrome_WidgetWin")
             read = [*hwnds, *(h for h in taskbars if h not in hwnds)]
-            elements = self.uia.collect(read, display.bounds, p.pointer, chromium=chromium)
+            raw = self.uia.collect_raw(read, chromium=chromium)
         t_uia = time.perf_counter()
 
         try:
@@ -71,34 +134,33 @@ class Snapshotter:
             raise SidecarError("capture_failed", f"screen capture failed: {exc}") from exc
         if stack:
             img = self._only_app(img, display.bounds, window, hwnds, stack)
-        small, scale = capture.for_model(img)
+        return Capture(
+            display=display,
+            pointer=p.pointer,
+            window=window,
+            image=img,
+            raw=raw,
+            app_rects=[r for _h, r in app],
+            timings_ms={"uia": (t_uia - t0) * 1000, "gather": (time.perf_counter() - t0) * 1000},
+        )
 
+    def take(self, p: SnapshotParams) -> Snapshot:
+        t0 = time.perf_counter()
+        cap = self.gather(p)
+        snap, ids = build(cap, p.hide_sensitive)
+        self.uia.keep(ids)
         # Remembered for zoom(), which redacts the same fields in its close-up.
-        self._sensitive = redact.sensitive_rects(elements)
-        if p.hide_sensitive:
-            small = redact.apply(small, self._sensitive, display.bounds, scale)
-            elements = redact.scrub(elements)
-
-        png = capture.png_bytes(small)
-        app_name = window.app_name if window else "Desktop"
+        self._sensitive = sensitive_rects(cap.raw)
         log.info(
             "snapshot %s: %d elements, %dx%d, uia %.0f ms, total %.0f ms",
-            app_name,
-            len(elements),
-            small.size[0],
-            small.size[1],
-            (t_uia - t0) * 1000,
+            snap.app_name,
+            len(snap.elements),
+            snap.image_size.width,
+            snap.image_size.height,
+            cap.timings_ms["uia"],
             (time.perf_counter() - t0) * 1000,
         )
-        return Snapshot(
-            app_name=app_name,
-            pid=window.pid if window else 0,
-            display=display,
-            image_png=base64.b64encode(png).decode("ascii"),
-            image_size=Size(width=small.size[0], height=small.size[1]),
-            scale=scale,
-            elements=elements,
-        )
+        return snap
 
     def _only_app(self, img, area, window, hwnds, stack):
         """Greys out everything but the app and the taskbar; fills covered parts of the app's main
