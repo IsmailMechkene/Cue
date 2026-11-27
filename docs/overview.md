@@ -1,7 +1,7 @@
 # Cue overview
 
 **Start here.** What Cue is, what works today, and where everything lives.
-Last updated: 2026-11-26
+Last updated: 2026-11-27
 
 ## What Cue is
 A Windows desktop app that adds a second cursor, an accent triangle, beside yours. You hold Right Ctrl and ask "how do I…", and Cue points at the control to click and says what to do. It can also walk you through multi-step guides.
@@ -14,12 +14,12 @@ electron/main.cjs ── windows, tray, pause, first run; ipc.cjs registers ever
    ├─ pipeline.cjs + guide.cjs ── the ask loop, driving state.cjs (cursor state machine)
    ├─ sidecar.cjs ── stdio JSON lines ─► sidecar/ (Python, local: hotkey, mouse, screen, UIA)
    ├─ api.cjs ───── HTTPS + WebSocket ─► server/  (Python, cloud: AI, speech-to-text)
-   ├─ overlay.cjs · audio.cjs ── per-display cursor windows · hidden mic/voice window
+   ├─ overlay.cjs · island.cjs · audio.cjs ── per-display cursor windows · top-centre island · hidden mic/voice window
    └─ store.cjs ── userData/{settings,state,history,guides}.json
    │  IPC (only through electron/preload.cjs → window.cue)
    ▼
 renderer (src/) ── one Vite bundle; App.tsx reads #/<route> and renders that surface
-   routes: main · popover · onboarding · overlay · audio · gallery (design page, not shipped)
+   routes: main · island · onboarding · overlay · audio · gallery (design page, not shipped)
 ```
 
 ## Status
@@ -27,10 +27,10 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 
 | Area | State | Where |
 |---|---|---|
-| Main window (Chat, History, Guides, Settings) | ✅ live data; mock only in the gallery | `src/windows/main/` |
+| Main window (Chat, History, Guides, Settings) | ✅ live data, island look (always dark); mock only in the gallery | `src/windows/main/` |
 | Frameless window, custom controls, maximise | ✅ working | `WindowControls`, `useWindowMaximized` |
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
-| Tray popover | ✅ working: ask, talk, recents, Pause | `src/windows/popover/` |
+| Island (top centre) | ✅ idle sliver, status pill (listening / thinking / speaking), hover or pinned panel (Ask, History, Guides, Settings, Pause), Clear chip; buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
 | Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
 | Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
@@ -39,7 +39,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
 | Settings, history, guides persistence | ✅ working | `electron/store.cjs` |
 | Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
-| Talk key | ✅ hold or tap Right Ctrl / Right Alt / Caps Lock / F8 via the sidecar hook; Ctrl+Shift+Space fallback without it | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py` |
+| Shortcuts | ✅ talk: hold Ctrl + Alt (default) or hold / tap Right Ctrl / Right Alt / Caps Lock / F8 · dictate: hold Ctrl + Win, typed where the text cursor is · Ctrl twice: island Ask box, focused · all via the sidecar hook; Ctrl+Shift+Space talk fallback without it · ⏳ dictation not yet run with live speech-to-text | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py`, `sendkeys.py` |
 | Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 300 ms, only the app and the taskbar (rest greyed, covered parts from the app's own rendering); `zoom` close-ups; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |
 | Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
@@ -63,7 +63,7 @@ Dev env vars: `CUE_SERVER_URL` (default `http://127.0.0.1:8000`), `CUE_PYTHON`, 
 - `src/data/*.ts` is mock data for the gallery only; in Electron everything comes from the main process over `window.cue`.
 - The main process owns all real state (cursor, chat, pause, settings). Renderers only display what they're sent.
 - Windows are transparent and frameless. Re-showing one goes through `showWhenPainted` to avoid flicker, so don't call `win.show()` directly.
-- Cue is in the taskbar **or** the tray, never both, and the popover and main window are never visible together.
+- Cue is in the taskbar **or** the tray, never both. Tray left-click opens the island panel; the island stays visible next to the main window.
 - Plain BEM-ish CSS with tokens from `src/styles/tokens.css`. No hard-coded theme colours.
 
 ## Keeping this file current (cheap)

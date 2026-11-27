@@ -2,7 +2,7 @@
 
 Windows desktop app: a second cursor (an accent triangle) that answers "how do I…" questions by pointing at the control to click. Built with **Electron + Vite + React 19 + TypeScript**.
 
-**Current state: Electron side, Python `sidecar/` and `server/` (Claude via the API or Bedrock, Deepgram speech-to-text) all built; not yet run end to end with live keys** (contract: `docs/protocol.md`). The main process owns real state: settings/history/guides store, cursor state machine + ask pipeline, per-display cursor overlays, hidden audio window (mic + voice), guides, onboarding, updater. Older plumbing: window controls, and **taskbar ⇄ tray switching**. Cue is in the taskbar *or* the tray, never both: window open → taskbar button, no tray icon; minimise or ✕ → window hidden, tray icon created; tray left-click toggles the popover; popover "Open Cue" (or tray menu Open Cue) → window back, tray icon destroyed. Tray right-click: Open Cue / Pause (no-op) / Quit. The popover and window are never visible together. Anti-glitch rules: the – button *hides* the main window (no OS minimise animation; instead a mac-style scale into the tray icon, `window:will-hide` → `win-exit` → `window:hide-ready`, and back out of it on show via `win-enter`); every re-show of a transparent window goes through `showWhenPainted` (opacity 0 → preload `window:painted` after a fresh frame → opacity 1) and sets `html.no-hover` until the pointer moves; the tray icon has a fixed GUID and is destroyed via `setImmediate`. Settings → Appearance switches every window via `nativeTheme.themeSource` (`useAppTheme`). Renderer talks to the main process only through `electron/preload.cjs` → `window.cue`. Renderers hold only view state; everything real comes from the main process over `window.cue`.
+**Current state: Electron side, Python `sidecar/` and `server/` (Claude via the API or Bedrock, Deepgram speech-to-text) all built; not yet run end to end with live keys** (contract: `docs/protocol.md`). The main process owns real state: settings/history/guides store, cursor state machine + ask pipeline, per-display cursor overlays, hidden audio window (mic + voice), guides, onboarding, updater. Older plumbing: window controls, and **taskbar ⇄ tray switching**. Cue is in the taskbar *or* the tray, never both: window open → taskbar button, no tray icon; minimise or ✕ → window hidden, tray icon created; tray left-click opens the top-centre island's panel, pinned (`electron/island.cjs`); its expand button (or tray menu Open Cue) → window back, tray icon destroyed. Tray right-click: Open Cue / Pause / Quit. The island stays visible next to the window. Anti-glitch rules: the – button *hides* the main window (no OS minimise animation; instead a mac-style scale into the tray icon, `window:will-hide` → `win-exit` → `window:hide-ready`, and back out of it on show via `win-enter`); every re-show of a transparent window goes through `showWhenPainted` (opacity 0 → preload `window:painted` after a fresh frame → opacity 1) and sets `html.no-hover` until the pointer moves; the tray icon has a fixed GUID and is destroyed via `setImmediate`. Settings → Appearance switches every window via `nativeTheme.themeSource` (`useAppTheme`). Renderer talks to the main process only through `electron/preload.cjs` → `window.cue`. Renderers hold only view state; everything real comes from the main process over `window.cue`.
 
 ## Read these instead of exploring
 
@@ -21,7 +21,7 @@ The original design export (`Cue.html`, ~1 MB of base64) is **not** in the repo 
 ```
 npm run dev              # Vite + Electron, main window
 npm run dev:gallery      # design overview page with every surface
-npm run dev:popover | dev:onboarding | dev:overlay
+npm run dev:island | dev:onboarding | dev:overlay
 npm run build            # tsc --noEmit + vite build -> dist/
 npm start                # Electron on the built dist/
 npm test                 # Vitest (tests/)
@@ -35,7 +35,7 @@ If Electron says "failed to install correctly", run `npx install-electron --no`.
 
 ## How windows work
 
-A normal launch (`--route` omitted) creates the tray icon (`electron/tray.cjs`), a hidden popover window, and the main window. `--route=<name>` instead opens just that one surface for development. Sizes and flags live in `electron/windows.cjs`. The renderer reads the hash (`#/popover` and so on) in `src/App.tsx` and renders that surface. Routes: `main`, `popover`, `onboarding`, `overlay`, `audio`, `gallery`.
+A normal launch (`--route` omitted) creates the overlays, the island (`electron/island.cjs`) and the main window; the tray icon (`electron/tray.cjs`) appears once the window is hidden. `--route=<name>` instead opens just that one surface for development. Sizes and flags live in `electron/windows.cjs`. The renderer reads the hash (`#/island` and so on) in `src/App.tsx` and renders that surface. Routes: `main`, `island`, `onboarding`, `overlay`, `audio`, `gallery`.
 
 ## Conventions
 
