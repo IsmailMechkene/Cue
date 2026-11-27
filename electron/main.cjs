@@ -160,7 +160,7 @@ function removeTray() {
 // Longest we wait for the renderer's first fresh paint before revealing a window anyway.
 const REVEAL_FALLBACK_MS = 150;
 // Longest we wait, after revealing, for the page to confirm frames are on screen.
-const PRESENT_FALLBACK_MS = 250;
+const PRESENT_FALLBACK_MS = 120;
 // Longest we wait for the collapse animation (260ms in MainWindow.css) before hiding anyway.
 const HIDE_FALLBACK_MS = 400;
 
@@ -169,10 +169,18 @@ const HIDE_FALLBACK_MS = 400;
  * opacity 0, the preload replies `window:painted` after the next real paint, then it is
  * revealed (see electron/preload.cjs).
  */
-function showWhenPainted(win, show, { morphed = false, fadeIn = true, onReveal } = {}) {
+/**
+ * `holdUntil`: stay invisible (but shown, so it keeps rendering) until this settles. The morph
+ * shows the window this way at the start of its flight: a hidden window's renderer drops its
+ * picture, and the first frames after showing it again can be blank, so it must have redrawn
+ * well before the shape lands and lets go.
+ */
+function showWhenPainted(win, show, { morphed = false, fadeIn = true, onReveal, holdUntil } = {}) {
   win.__hiding = false;
   clearTimeout(win.__hideTimer);
   win.setOpacity(0);
+  win.__holdUntil = holdUntil ?? null;
+  win.__holding = false;
   show();
   // Sent after show(): a window restored from minimised only has real bounds now. After a
   // morph the window appears where the shape landed and only its content fades in.
@@ -183,8 +191,19 @@ function showWhenPainted(win, show, { morphed = false, fadeIn = true, onReveal }
 }
 
 function reveal(win) {
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed() || win.__holding) return;
   clearTimeout(win.__revealTimer);
+  if (win.__holdUntil) {
+    // Painted, but the morph's shape is still flying: reveal when it lands.
+    const hold = win.__holdUntil;
+    win.__holdUntil = null;
+    win.__holding = true;
+    hold.then(() => {
+      win.__holding = false;
+      reveal(win);
+    });
+    return;
+  }
   win.setOpacity(1);
   if (!win.__onReveal) return;
   // Something is waiting to hand over to this window (the morph's shape). "Painted" only means
@@ -266,16 +285,20 @@ async function openMain() {
         : null;
     if (m) await m.ready; // the shape now covers the island, so hiding it changes nothing
     island.setSuppressed(true);
-    if (m) await m.go();
+    const flight = m ? m.go() : Promise.resolve();
+    // Shown invisibly right away, so it has the whole flight to draw itself; revealed when the
+    // shape lands (holdUntil), and the shape fades once the window is really on screen.
     showWhenPainted(
       win,
       () => {
         // Minimised by Windows (not our button): restore() both un-minimises and shows it.
         if (win.isMinimized()) win.restore();
+        else if (m) win.showInactive();
         else win.show();
       },
-      { morphed: Boolean(m), fadeIn: !(m && image), onReveal: () => m?.clear() },
+      { morphed: Boolean(m), fadeIn: !(m && image), onReveal: () => m?.clear(), holdUntil: m ? flight : undefined },
     );
+    await flight;
     win.focus();
   } finally {
     opening = false;
@@ -448,6 +471,7 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
 
 
 
