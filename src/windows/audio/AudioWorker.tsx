@@ -25,7 +25,10 @@ export function AudioWorker() {
     let mic: Mic | null = null;
     let starting: Promise<void> | null = null;
     let stopRequested = false;
-    const player = createPcmPlayer(() => api.event('speech-end'));
+    const player = createPcmPlayer(
+      () => api.event('speech-end'),
+      (level) => api.event('voice-level', level),
+    );
 
     async function startMic() {
       stopRequested = false;

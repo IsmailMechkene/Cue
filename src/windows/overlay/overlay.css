@@ -44,24 +44,12 @@
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
 }
 .cursor-overlay__bubble--grey { background: var(--overlay-surface); }
-/* Live transcript while listening: quieter than an answer. */
-.cursor-overlay__bubble--ghost { background: var(--overlay-surface); color: var(--overlay-ink2); font-weight: 400; }
 
 /* The small corner points at whatever the bubble is attached to. */
 .cursor-overlay__placed[data-side='below'] > .cursor-overlay__bubble,
 .cursor-overlay__placed[data-side='right'] > .cursor-overlay__bubble { border-top-left-radius: 4px; }
 .cursor-overlay__placed[data-side='above'] > .cursor-overlay__bubble { border-bottom-left-radius: 4px; }
 .cursor-overlay__placed[data-side='left'] > .cursor-overlay__bubble { border-top-right-radius: 4px; }
-
-.cursor-overlay__chip {
-  padding: 3px 8px;
-  border-radius: 10px;
-  white-space: nowrap;
-  background: var(--overlay-surface);
-  color: var(--overlay-ink2);
-  font-size: 11px;
-  font-weight: 500;
-}
 
 /* Guide bubble / confirm banner: the one part of the overlay that takes clicks. */
 .cursor-overlay__interactive { pointer-events: auto; }
