@@ -29,7 +29,7 @@ Electron starts it when the app launches. If it exits, Electron restarts it with
 ### Wire format
 - One JSON object per line, UTF-8, `\n` terminated, flushed after every line.
 - **stdout carries protocol messages only.** Logs go to stderr (Electron prints them prefixed `[sidecar]`).
-- Writes from several threads (key hook, mouse hook, request loop) must not interleave. Use one lock.
+- Writes from several threads (key hook, click watcher, request loop) must not interleave. Use one lock.
 
 ```jsonc
 // Electron → sidecar
@@ -58,7 +58,7 @@ Notes:
 - **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. With `prefer_pid` (guides), that app's windows are used wherever the pointer is, falling back to the pointer rule if it has none. Elements come from the app's main window **and** its windows above it (an open menu, a dropdown, a dialog), up to 4. The `captured` event is sent the moment the screen has been grabbed. With `only_app` (default true), the image keeps only pixels whose topmost window is the app's or the taskbar; everything else is grey (48, 48, 48), and parts of the app's main window covered by other windows (Cue's own included) are filled from the app's own rendering (`PrintWindow`). Image coordinates are unchanged. Taskbar controls are added to `elements`. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
 - **`element_rect`** re-queries one element so pointing uses fresh bounds (the window may have moved). Electron falls back to the snapshot rect on error or timeout.
 - **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `RightCtrl`, `hold`, not paused.
-- **`watch_clicks`** is enabled only while a guide is on screen. Keep the mouse hook off otherwise.
+- **`watch_clicks`** is enabled only while a guide is on screen. Keep the click watcher off otherwise. Never use a low-level mouse hook for it: the hook makes every click on the system wait for the sidecar.
 
 ### Events
 | Event | Data | When |
