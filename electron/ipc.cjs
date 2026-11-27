@@ -80,7 +80,10 @@ function registerIpc(ctx) {
 
   // Cursor overlays (src/windows/overlay/CursorOverlay.tsx).
   ipcMain.handle('cursor:get', () => ctx.cursor.get());
-  ipcMain.on('overlay:interactive', (e, interactive) => overlay.setInteractive(fromEvent(e), interactive));
+  ipcMain.on('overlay:hit-rect', (e, r) => {
+    const ok = r && ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(r[k]));
+    overlay.setHitRect(fromEvent(e), ok ? { x: r.x, y: r.y, width: r.width, height: r.height } : null);
+  });
   ipcMain.handle('overlay:get-init', (e) => overlay.initFor(fromEvent(e)));
   ipcMain.on('overlay:capture-ready', (e) => overlay.captureReady(e.sender.id));
   ipcMain.on('guide:action', (_e, kind) => {

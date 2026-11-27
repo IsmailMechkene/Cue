@@ -15,7 +15,7 @@ electron/
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
   audio.cjs         hidden audio window: mic start/stop, PCM chunks + levels, speak with Settings voice, testMic for onboarding, mic permission for that window only
-  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; re-claims the top every 400 ms; interactive only over guide bubbles (isOverBubble); hideForCapture (blank frame while the sidecar grabs the screen)
+  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; re-claims the top every 400 ms; click-through without forward (no system mouse hook); takes clicks only while the pointer is inside the guide bubble rect the page reports (setHitRect, isOverBubble); hideForCapture (blank frame while the sidecar grabs the screen)
   coords.cjs        physical px ⇄ DIP via Electron's screen API (re-exports geometry)
   geometry.cjs      pure: screenshot point → physical rect, hit test (unit-tested)
   sse.cjs           pure: text/event-stream parser (unit-tested)
@@ -61,7 +61,7 @@ src/
     popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
-    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target)
+    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), HitArea (reports the guide bubble's rect so main can make just that spot clickable)
     audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
@@ -77,7 +77,7 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     protocol.py     source of truth for payload shapes (Rect, Element, Display, Snapshot, *Params), Writer (locked JSON lines)
     dispatcher.py   method → (params model, handler); validation and error replies, never raises into the loop
     hotkey.py       TalkKey (pure hold/tap state machine) + HotkeyListener (low-level keyboard hook, swallows Caps Lock)
-    mouse.py        ClickListener: mouse hook that exists only while watch_clicks is on
+    mouse.py        ClickListener: polls the mouse buttons (no hook) only while watch_clicks is on
     displays.py     monitors in physical px + DPI scale; display_at (nearest when between screens)
     foreground.py   window_at: topmost non-Cue window under the pointer; friendly_name (exe table, title, FileDescription)
     uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, element_rect re-query)

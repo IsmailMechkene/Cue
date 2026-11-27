@@ -45,7 +45,9 @@ function showOverlay(win) {
 function createFor(display) {
   const { x, y, width, height } = display.bounds;
   const win = buildWindow('overlay', { x, y, width, height });
-  win.setIgnoreMouseEvents(true, { forward: true });
+  // No { forward: true }: on Windows that installs a system-wide low-level mouse hook on this
+  // process's UI thread, so every click on the screen waited whenever main was busy.
+  win.setIgnoreMouseEvents(true);
   // Above full-screen apps and the taskbar.
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -91,6 +93,7 @@ function tick() {
     overlays.get(lastDisplayId)?.webContents.send('overlay:pointer', null);
     lastDisplayId = display.id;
   }
+  updateHit(p);
   const win = overlays.get(display.id);
   if (!win || win.isDestroyed()) return;
   win.webContents.send('overlay:pointer', { x: p.x - display.bounds.x, y: p.y - display.bounds.y });
@@ -122,13 +125,41 @@ function send(channel, payload) {
 }
 
 let overBubble = false;
+/** @type {WeakMap<Electron.BrowserWindow, {x: number, y: number, width: number, height: number}>} local DIPs */
+const hitRects = new WeakMap();
+/** @type {WeakSet<Electron.BrowserWindow>} overlays currently taking the mouse */
+const takingMouse = new WeakSet();
 
-/** Overlays ignore the mouse except while the pointer is over a guide bubble. */
-function setInteractive(win, interactive) {
+/**
+ * Overlays ignore the mouse except while the pointer is over a guide bubble. The page reports
+ * where its bubble is, and the pointer poll (tick) hit-tests it here.
+ */
+function setHitRect(win, rect) {
   if (!isOverlay(win)) return;
-  overBubble = Boolean(interactive);
-  // forward: true keeps mousemove flowing to the page, so it can see the pointer enter the bubble.
-  win.setIgnoreMouseEvents(!interactive, { forward: true });
+  if (rect) hitRects.set(win, rect);
+  else hitRects.delete(win);
+  updateHit(screen.getCursorScreenPoint());
+}
+
+function updateHit(p) {
+  let over = false;
+  for (const win of overlays.values()) {
+    if (win.isDestroyed()) continue;
+    const rect = hitRects.get(win);
+    const info = inits.get(win);
+    let inside = false;
+    if (rect && info && visible) {
+      const x = p.x - info.bounds.x;
+      const y = p.y - info.bounds.y;
+      inside = x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
+    }
+    over ||= inside;
+    if (inside === takingMouse.has(win)) continue;
+    if (inside) takingMouse.add(win);
+    else takingMouse.delete(win);
+    win.setIgnoreMouseEvents(!inside);
+  }
+  overBubble = over;
 }
 
 // The overlays are transparent layered windows, and setContentProtection doesn't keep those out
@@ -227,4 +258,4 @@ function isOverlay(win) {
 /** True while the pointer is over Cue's guide bubble: clicks there are Cue's, not the app's. */
 const isOverBubble = () => overBubble;
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setInteractive, isOverBubble, isOverlay, initFor, hideForCapture, captureReady, send };
+module.exports = { createOverlays, destroyOverlays, setState, setVisible, setHitRect, isOverBubble, isOverlay, initFor, hideForCapture, captureReady, send };
