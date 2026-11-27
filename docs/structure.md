@@ -3,14 +3,14 @@
 ```
 electron/
   main.cjs          app entry: single-instance lock, first run (onboarding), main window + tray switching (sendToTray/removeTray/showWhenPainted), Pause flag, settings side effects (theme, login item), startCore() = overlays + audio + sidecar + talk key + updater
-  ipc.cjs           every ipcMain handler (window, theme, settings, history, pause, cursor, chat, guides, onboarding, updates, island) + broadcast()
+  ipc.cjs           every ipcMain handler (window, theme, settings, history, pause, cursor, chat, onboarding, updates, island) + broadcast()
   preload.cjs       window.cue bridge (see src/electron.d.ts) + re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes
   windows.cjs       per-route BrowserWindow presets and buildWindow(name, overrides): preload, route loading, throttling
   tray.cjs          createTray: left click → onClick (island panel, pinned), right-click menu (Open / Pause / Quit)
-  store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes), guides; debounced atomic writes
+  store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes); debounced atomic writes
   state.cjs         pure cursor state machine: TRANSITIONS table, to / patch / reset, seq per snapshot
   pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; dictation (dictate_down/up → mic + transcribe → sidecar type_text); quiet cancel; 30 s recording cap; chat threads and follow-up context; replay
-  guide.cjs         multi-step guides: show step, look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible, save, run saved
+  guide.cjs         multi-step guides: show step, look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible
   hotkey.cjs        sidecar talk_* / dictate_* → pipeline, prompt → island Ask box; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
@@ -32,7 +32,7 @@ src/
   main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
   App.tsx           hash router: main | island | onboarding | overlay | audio | gallery
   electron.d.ts     typings for window.cue (undefined outside Electron)
-  hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useGuides, useUpdates, useVoices
+  hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useUpdates, useVoices
   lib/format.ts     pure view helpers: shortTime, groupHistory, recentChats, chatMessages, guideRows (unit-tested)
   types.ts          view types (PageId, NavItem, Message, …) + IPC payloads (Settings, HistoryEntry, StoredGuide, CursorSnapshot, Answer, ChatThread, UpdateStatus)
   constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
@@ -41,7 +41,7 @@ src/
     navigation.ts   sidebar nav items
     chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
     history.ts      HISTORY groups
-    guides.ts       SAVED_GUIDES, DEMO_TOOLS, DEMO_GUIDE_STEPS
+    guides.ts       DEMO_TOOLS, DEMO_GUIDE_STEPS (gallery guide-mode demo)
   styles/
     index.css       imports the four below
     tokens.css      colour/shadow variables, light + dark (OS or [data-theme])
@@ -59,7 +59,6 @@ src/
     main/           MainWindow (shell, `standalone` prop), Sidebar, Header
       pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
       pages/            HistoryPage (+ pages.css)
-      pages/guides/     GuidesPage (list, one row open at a time, empty state), GuideRow (summary → steps + Run guide), guides.css
       pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
     island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (sliver/pill + panel), StatusContent (label + meter/dots/bars over a glow), IslandPanel (header, panes kept mounted), TabStrip, AskTab, SettingsPanel (sidebar + one SettingsPage section), ChipRow, islandView.ts (pure: sizes, statusFor, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)

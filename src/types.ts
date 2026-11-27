@@ -1,4 +1,4 @@
-export type PageId = 'chat' | 'history' | 'guides' | 'settings';
+export type PageId = 'chat' | 'history' | 'settings';
 
 export interface NavItem { id: PageId; label: string; icon: string; }
 
@@ -14,15 +14,6 @@ export interface Message {
 
 export interface HistoryItem { question: string; app: string; time: string; }
 export interface HistoryGroup { day: string; items: HistoryItem[]; }
-
-export interface SavedGuide {
-  id: string;
-  title: string;
-  app: string;
-  /** What Cue says at each step, in order. */
-  steps: string[];
-  lastRun: string;
-}
 
 export interface GuideStep {
   /** Index into the demo toolbar that the step points at. */
@@ -77,17 +68,6 @@ export interface HistoryEntry {
   app: string;
   /** Entries with the same chatId form one chat (follow-ups). */
   chatId: string;
-}
-
-/** A finished multi-step guide, kept so it can be run again (re-targeted live). */
-export interface StoredGuide {
-  id: string;
-  title: string;
-  app: string;
-  /** What Cue says at each step, in order. */
-  steps: string[];
-  /** Epoch ms of the last run. */
-  lastRun: number;
 }
 
 /** Rectangle in screen DIPs (Electron coordinates), unless a field says otherwise. */

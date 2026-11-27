@@ -15,7 +15,7 @@ electron/main.cjs ── windows, tray, pause, first run; ipc.cjs registers ever
    ├─ sidecar.cjs ── stdio JSON lines ─► sidecar/ (Python, local: hotkey, mouse, screen, UIA)
    ├─ api.cjs ───── HTTPS + WebSocket ─► server/  (Python, cloud: AI, speech-to-text)
    ├─ overlay.cjs · island.cjs · audio.cjs ── per-display cursor windows · top-centre island · hidden mic/voice window
-   └─ store.cjs ── userData/{settings,state,history,guides}.json
+   └─ store.cjs ── userData/{settings,state,history}.json
    │  IPC (only through electron/preload.cjs → window.cue)
    ▼
 renderer (src/) ── one Vite bundle; App.tsx reads #/<route> and renders that surface
@@ -27,17 +27,17 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 
 | Area | State | Where |
 |---|---|---|
-| Main window (Chat, History, Guides, Settings) | ✅ live data, island look (always dark); mock only in the gallery | `src/windows/main/` |
+| Main window (Chat, History, Settings) | ✅ live data, island look (always dark); mock only in the gallery | `src/windows/main/` |
 | Frameless window, custom controls, maximise | ✅ working | `WindowControls`, `useWindowMaximized` |
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
-| Island (top centre) | ✅ idle sliver, status pill (listening / thinking / speaking), hover or pinned panel (Ask, History, Guides, Settings, Pause), Clear chip; buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
+| Island (top centre) | ✅ idle sliver, status pill (listening / thinking / speaking), hover or pinned panel (Ask, History, Settings, Pause), Clear chip; buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
 | Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
 | Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
 | Cursor overlay | ✅ per display, follows the pointer, draws live state; left out of screenshots | `electron/overlay.cjs`, `src/windows/overlay/` |
 | Cursor state machine + ask pipeline | ✅ working, tested against fakes | `electron/state.cjs`, `pipeline.cjs` |
 | Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
-| Settings, history, guides persistence | ✅ working | `electron/store.cjs` |
+| Settings and history persistence | ✅ working | `electron/store.cjs` |
 | Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
 | Shortcuts | ✅ talk: hold Ctrl + Alt (default) or hold / tap Right Ctrl / Right Alt / Caps Lock / F8 · dictate: hold Ctrl + Win, typed where the text cursor is · Ctrl twice: island Ask box, focused · all via the sidecar hook; Ctrl+Shift+Space talk fallback without it · ⏳ dictation not yet run with live speech-to-text | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py`, `sendkeys.py` |
 | Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 300 ms, only the app and the taskbar (rest greyed, covered parts from the app's own rendering); `zoom` close-ups; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |

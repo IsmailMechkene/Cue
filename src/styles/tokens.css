@@ -61,7 +61,6 @@
   --island-tint-about: #A0A0A8;
   --island-tint-chat: #E2489A; /* main window nav tiles */
   --island-tint-history: #8B6CF0;
-  --island-tint-guides: #4FA3E0;
   --island-shadow: 0 30px 80px -10px rgba(0, 0, 0, 0.75), 0 0 0 0.5px var(--island-line);
   --island-sliver-shadow: 0 0 0 1px var(--island-edge), 0 2px 8px rgba(0, 0, 0, 0.35);
   --island-pill-shadow: 0 0 0 1px var(--island-line), 0 8px 24px rgba(0, 0, 0, 0.45);

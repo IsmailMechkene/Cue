@@ -106,17 +106,6 @@ function registerIpc(ctx) {
   ipcMain.on('chat:open', (_e, chatId) => typeof chatId === 'string' && ctx.pipeline.openChat(chatId));
   ipcMain.on('chat:replay', () => ctx.pipeline.replay());
 
-  // Saved guides (Guides page).
-  ipcMain.handle('guides:list', () => store.guides.list());
-  ipcMain.on('guides:run', (_e, id) => {
-    if (typeof id !== 'string') return;
-    windows.main?.minimize();
-    island.dismiss();
-    ctx.guide.runSaved(id);
-  });
-  ipcMain.on('guides:remove', (_e, id) => typeof id === 'string' && store.guides.remove(id));
-  store.guides.onChange((g) => broadcast('guides:changed', g));
-
   // Onboarding (src/windows/onboarding). Screen access needs no Windows permission for a
   // desktop app, so only the mic is tested; the screen row records consent.
   ipcMain.handle('onboarding:test-mic', () => audio.testMic());

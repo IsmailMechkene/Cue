@@ -150,7 +150,7 @@ Rules: the server stores no screenshots or transcripts. `protocol.py` and `ai/sc
 - [x] The model returns `steps[]`; the guide window shows `GuideStepBubble` at each target
 - [x] Advance when the user clicks inside the target rect (mouse hook), then re-capture and re-target the next step. Re-targeting is a `/v1/ask` with `guide: {steps, index}`
 - [x] `irreversible: true` → `ConfirmBanner` and wait for Continue
-- [x] Save finished guides → Guides page, "Run guide" replays them (re-targets live, never replays stale coordinates)
+- [x] ~~Save finished guides → Guides page~~ (removed: guides run once, from the answer)
 
 ## Phase 8: History and privacy
 - [x] History store (D7): question, answer, app, time; grouped Today / Earlier

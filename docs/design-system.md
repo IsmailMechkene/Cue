@@ -64,7 +64,7 @@ Shared in `src/styles/island-theme.css`, used by the island and the main window.
 
 ## Layout and states
 
-Page content is centred with a max width however wide the window gets: chat column and composer 720px, Settings, History and Guides 640px (`padding-inline: max(20px, calc((100% - Wpx) / 2))`).
+Page content is centred with a max width however wide the window gets: chat column and composer 720px, Settings and History 640px (`padding-inline: max(20px, calc((100% - Wpx) / 2))`).
 Every button fades background and colour over .12s (global `button` rule). Clickable rows and cards get a `--fill` hover (`--fill2` on cards already filled). Keyboard focus: 2px accent outline on `button:focus-visible`; text fields show a 1px `--accent-soft` inset ring on their container (`:focus-within`).
 
 ## CSS conventions

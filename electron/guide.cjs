@@ -7,13 +7,11 @@
 //   3. irreversible step → ConfirmBanner first, nothing advances until Continue
 //   4. advance when the user clicks inside the target (sidecar mouse hook) or presses Next
 // The user doesn't always follow along, so the screen is checked again after a click outside
-// the target and after a while without progress. Finished guides are saved (store.guides) and
-// can be run again; a re-run re-targets every step live and never reuses old coordinates.
+// the target and after a while without progress.
 const { screen } = require('electron');
 const sidecar = require('./sidecar.cjs');
 const api = require('./api.cjs');
 const audio = require('./audio.cjs');
-const store = require('./store.cjs');
 const coords = require('./coords.cjs');
 const overlay = require('./overlay.cjs');
 
@@ -270,7 +268,7 @@ function createGuide({ cursor, pipeline }) {
     );
   }
 
-  function finish(completed) {
+  function finish() {
     const g = active;
     if (!g) return;
     clearIdle(g);
@@ -278,13 +276,12 @@ function createGuide({ cursor, pipeline }) {
     gen++;
     watchClicks(false);
     audio.cancelSpeech();
-    if (completed) store.guides.save({ title: g.question, app: g.app, steps: g.steps.map((s) => s.say) });
     if (cursor.get().state === 'guide') cursor.to('idle');
   }
 
   /** On to the next step (or done). */
   function advance(g) {
-    if (g.index + 1 >= g.steps.length) return finish(true);
+    if (g.index + 1 >= g.steps.length) return finish();
     g.index++;
     clearTarget(g);
     g.hint = undefined;
@@ -292,7 +289,7 @@ function createGuide({ cursor, pipeline }) {
   }
 
   function start({ question, app, steps, snapshot }) {
-    finish(false);
+    finish();
     gen++;
     active = {
       gen,
@@ -355,7 +352,7 @@ function createGuide({ cursor, pipeline }) {
   pipeline.on('guide', start);
   // Talking or typing a new question ends the guide.
   pipeline.on('cancel', () => {
-    if (active) finish(false);
+    if (active) finish();
   });
 
   return {
@@ -363,7 +360,7 @@ function createGuide({ cursor, pipeline }) {
     action(kind) {
       const g = active;
       if (!g) return;
-      if (kind === 'stop') finish(false);
+      if (kind === 'stop') finish();
       else if (kind === 'next') {
         if (g.target && !g.confirmed) return;
         advance(g);
@@ -372,13 +369,6 @@ function createGuide({ cursor, pipeline }) {
         render(g);
         armIdle(g);
       }
-    },
-    /** Guides page → Run guide. */
-    runSaved(id) {
-      const saved = store.guides.get(id);
-      if (!saved) return;
-      pipeline.cancel();
-      start({ question: saved.title, app: saved.app, steps: saved.steps.map((say) => ({ say, target: null })), snapshot: null });
     },
     isActive: () => Boolean(active),
   };

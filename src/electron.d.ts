@@ -60,12 +60,6 @@ interface CueBridge {
     open: (chatId: string) => void;
     replay: () => void;
   };
-  guides: {
-    list: () => Promise<import('./types').StoredGuide[]>;
-    onChange: (callback: (guides: import('./types').StoredGuide[]) => void) => () => void;
-    run: (id: string) => void;
-    remove: (id: string) => void;
-  };
   audio: {
     onCommand: (
       callback: (
