@@ -70,6 +70,10 @@
   font-size: 11px;
   font-weight: 600;
 }
+/* A read-only shortcut: Ctrl + Alt, Ctrl twice */
+.shortcut-keys,
+.shortcut-keys__part { display: flex; align-items: center; gap: 6px; }
+.shortcut-keys__plus { font-size: 11px; color: var(--ink2); }
 .kbd--plain { padding: 0; background: none; box-shadow: none; font-weight: 400; }
 .kbd--large {
   height: 36px;

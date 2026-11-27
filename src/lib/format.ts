@@ -17,26 +17,75 @@ export function shortTime(at: number, now = Date.now()) {
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
-/** History page groups: Today, then Earlier. */
-export function groupHistory(entries: HistoryEntry[], now = Date.now()): (HistoryGroup & { items: (HistoryGroup['items'][number] & { chatId: string; id: string })[] })[] {
-  const today = startOfDay(now);
-  const toItem = (h: HistoryEntry) => ({ id: h.id, chatId: h.chatId, question: h.question, app: h.app, time: shortTime(h.at, now) });
-  const groups = [
-    { day: 'Today', items: entries.filter((h) => h.at >= today).map(toItem) },
-    { day: 'Earlier', items: entries.filter((h) => h.at < today).map(toItem) },
-  ];
-  return groups.filter((g) => g.items.length);
+export type DayLabel = 'Today' | 'Yesterday' | 'Previous 7 days' | 'Earlier';
+const DAY_ORDER: DayLabel[] = ['Today', 'Yesterday', 'Previous 7 days', 'Earlier'];
+
+/** Which list heading a moment falls under. */
+export function dayLabel(at: number, now = Date.now()): DayLabel {
+  const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return 'Previous 7 days';
+  return 'Earlier';
 }
 
-/** Sidebar "Recent chats": one row per chat, titled by its first question. */
-export function recentChats(entries: HistoryEntry[], limit = 6): ChatSummary[] {
+function byDay<T>(items: { at: number; item: T }[], now: number): { day: DayLabel; items: T[] }[] {
+  const groups = new Map<DayLabel, T[]>();
+  for (const { at, item } of items) {
+    const day = dayLabel(at, now);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day)!.push(item);
+  }
+  return DAY_ORDER.filter((d) => groups.has(d)).map((day) => ({ day, items: groups.get(day)! }));
+}
+
+export type HistoryRow = HistoryGroup['items'][number] & { chatId: string; id: string };
+
+/** History page groups, newest first: Today, Yesterday, Previous 7 days, Earlier. */
+export function groupHistory(entries: HistoryEntry[], now = Date.now()): (HistoryGroup & { items: HistoryRow[] })[] {
+  return byDay(
+    entries.map((h) => ({
+      at: h.at,
+      item: { id: h.id, chatId: h.chatId, question: h.question, answer: h.answer, app: h.app, time: shortTime(h.at, now) },
+    })),
+    now,
+  );
+}
+
+/** Entries whose question, answer or app contains every word of `query`, optionally from one app. */
+export function filterHistory(entries: HistoryEntry[], query: string, app = ''): HistoryEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter((h) => {
+    if (app && h.app !== app) return false;
+    const text = `${h.question} ${h.answer} ${h.app}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** Apps asked about, most asked first (History filter chips). */
+export function historyApps(entries: HistoryEntry[], limit = 6): string[] {
+  const counts = new Map<string, number>();
+  for (const h of entries) if (h.app) counts.set(h.app, (counts.get(h.app) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([app]) => app);
+}
+
+/** Sidebar chats: one row per chat, titled by its first question, newest chat first. */
+export function recentChats(entries: HistoryEntry[], limit = 20, now = Date.now()): ChatSummary[] {
   const seen = new Map<string, ChatSummary>();
-  // Entries are newest first, so the last one seen per chat is its first question.
+  // Entries are newest first: the first seen per chat is its latest question, the last its first.
   for (const h of entries) {
-    if (!seen.has(h.chatId) && seen.size >= limit) continue;
-    seen.set(h.chatId, { id: h.chatId, title: h.question, app: h.app });
+    const chat = seen.get(h.chatId);
+    if (chat) chat.title = h.question;
+    else if (seen.size < limit) seen.set(h.chatId, { id: h.chatId, title: h.question, app: h.app, time: shortTime(h.at, now) });
   }
   return [...seen.values()];
+}
+
+/** Sidebar chats under day headings (by each chat's latest question). */
+export function chatGroups(entries: HistoryEntry[], limit = 20, now = Date.now()): { day: DayLabel; items: ChatSummary[] }[] {
+  const latest = new Map<string, number>();
+  for (const h of entries) if (!latest.has(h.chatId)) latest.set(h.chatId, h.at);
+  return byDay(recentChats(entries, limit, now).map((c) => ({ at: latest.get(c.id) ?? now, item: c })), now);
 }
 
 /** The live chat as message bubbles, with the pending question at the end. */

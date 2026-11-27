@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { Info, Mic, MousePointer2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
-import { Kbd, Segmented, Toggle } from '../../../../components/ui';
+import { Segmented, ShortcutKeys, Toggle } from '../../../../components/ui';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
 import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import { useSettings } from '../../../../hooks/useSettings';
@@ -207,20 +207,5 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
         </SettingsGroup>
       )}
     </div>
-  );
-}
-
-/** A fixed shortcut, read-only: keys held together, or one key pressed twice. */
-function ShortcutKeys({ keys, twice = false }: { keys: string[]; twice?: boolean }) {
-  return (
-    <span className="settings-keys" aria-label={twice ? `${keys[0]} twice` : keys.join(' + ')}>
-      {(twice ? keys.slice(0, 1) : keys).map((k, i) => (
-        <span key={k + i} className="settings-keys__part">
-          {i > 0 && <span className="settings-keys__plus">+</span>}
-          <Kbd>{k}</Kbd>
-        </span>
-      ))}
-      {twice && <span className="settings-keys__plus">twice</span>}
-    </span>
   );
 }
