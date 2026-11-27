@@ -25,6 +25,8 @@ interface CueBridge {
     get: () => Promise<import('./types').Settings>;
     set: (patch: Partial<import('./types').Settings>) => Promise<import('./types').Settings>;
     onChange: (callback: (settings: import('./types').Settings) => void) => () => void;
+    /** Says a sample sentence in `voice` ('' = the language's default). */
+    previewVoice: (voice: string) => void;
   };
   history: {
     list: () => Promise<import('./types').HistoryEntry[]>;
@@ -67,6 +69,9 @@ interface CueBridge {
           | { type: 'mic-start' }
           | { type: 'mic-stop' }
           | { type: 'speak'; text: string; voice: string; rate: number; lang: string }
+          | { type: 'pcm-start'; sampleRate: number }
+          | { type: 'pcm-chunk'; data: Uint8Array }
+          | { type: 'pcm-end' }
           | { type: 'speech-cancel' },
       ) => void,
     ) => () => void;

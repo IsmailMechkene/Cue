@@ -7,6 +7,17 @@ const { ipcMain, session } = require('electron');
 const { buildWindow } = require('./windows.cjs');
 const store = require('./store.cjs');
 const { SPEECH_RATES } = require('./constants.cjs');
+const api = require('./api.cjs');
+
+/** After the server says it can't speak (no key, offline), use Windows voices for this long. */
+const NATURAL_RETRY_MS = 60_000;
+const PREVIEW_TEXT = {
+  en: "Hi, I'm Cue. Ask me how to do anything, and I'll point at it.",
+  fr: 'Bonjour, je suis Cue. Demandez-moi comment faire, je vous montre où cliquer.',
+  de: 'Hallo, ich bin Cue. Frag mich, wie etwas geht, und ich zeige dir, wo du klickst.',
+  es: 'Hola, soy Cue. Pregúntame cómo hacer algo y te señalo dónde hacer clic.',
+  ar: 'مرحبا، أنا كيو. اسألني كيف تفعل أي شيء وسأشير إليه.',
+};
 
 const events = new EventEmitter();
 /** @type {Electron.BrowserWindow | null} */
@@ -66,6 +77,72 @@ ipcMain.on('audio:event', (e, name, data) => {
   events.emit(name, data);
 });
 
+// ---------------------------------------------------------------- speech
+
+/** Bumped by every speak / cancel; a stale stream stops sending. */
+let speechRun = 0;
+/** @type {AbortController | null} */
+let speechAbort = null;
+let naturalOffUntil = 0;
+
+/** A saved Windows voice name (older settings) rather than a natural voice id. */
+const isWindowsVoice = (voice) => Boolean(voice) && !voice.startsWith('aura-');
+
+/** Stops whatever is being said, and any stream still arriving. */
+function cancelSpeech() {
+  speechRun++;
+  speechAbort?.abort();
+  speechAbort = null;
+  send({ type: 'speech-cancel' });
+}
+
+/**
+ * Says `text` with the voice, speed and language from Settings (`voice` overrides the saved one).
+ * Ends with an audio 'speech-end' event either way.
+ */
+function speak(text, { voice } = {}) {
+  cancelSpeech();
+  if (!text) return;
+  const s = store.settings.get();
+  const chosen = voice ?? s.voice;
+  const rate = SPEECH_RATES[s.speechRate];
+  const windows = () => send({ type: 'speak', text, voice: isWindowsVoice(chosen) ? chosen : '', rate, lang: s.language });
+  if (isWindowsVoice(chosen) || Date.now() < naturalOffUntil) return windows();
+
+  const run = speechRun;
+  const abort = new AbortController();
+  speechAbort = abort;
+  let started = false;
+  api
+    .speak(
+      { text, voice: chosen, language: s.language, speed: rate },
+      {
+        signal: abort.signal,
+        onStart: (sampleRate) => {
+          if (run !== speechRun) return;
+          started = true;
+          send({ type: 'pcm-start', sampleRate });
+        },
+        onChunk: (pcm) => {
+          if (run === speechRun) send({ type: 'pcm-chunk', data: pcm });
+        },
+      },
+    )
+    .then(() => {
+      if (run === speechRun) send({ type: 'pcm-end' });
+    })
+    .catch((err) => {
+      if (run !== speechRun || err?.name === 'AbortError') return;
+      if (started) return send({ type: 'pcm-end' }); // keep what arrived
+      // No natural voice for this language (404) is permanent; offline or no key may pass.
+      if (err?.status !== 404) naturalOffUntil = Date.now() + NATURAL_RETRY_MS;
+      windows();
+    })
+    .finally(() => {
+      if (speechAbort === abort) speechAbort = null;
+    });
+}
+
 /**
  * Opens the mic briefly to prove it works (onboarding). Resolves {ok: true} on the first
  * audio chunk, or {ok: false, code} on 'denied' / 'no-device' / 'failed' / 'timeout'.
@@ -96,12 +173,13 @@ module.exports = {
   testMic,
   startMic: () => send({ type: 'mic-start' }),
   stopMic: () => send({ type: 'mic-stop' }),
-  /** Speaks with the voice, speed and language from Settings. */
-  speak(text) {
-    const s = store.settings.get();
-    send({ type: 'speak', text, voice: s.voice, rate: SPEECH_RATES[s.speechRate], lang: s.language });
+  speak,
+  cancelSpeech,
+  /** Settings → Voice preview: a sample sentence in `voice` ('' = the default). */
+  preview(voice) {
+    const lang = store.settings.get().language;
+    speak(PREVIEW_TEXT[lang.split('-')[0]] ?? PREVIEW_TEXT.en, { voice });
   },
-  cancelSpeech: () => send({ type: 'speech-cancel' }),
   /** chunk | level | mic-error | mic-stopped | speech-end. Returns an unsubscribe function. */
   on(event, fn) {
     events.on(event, fn);

@@ -36,7 +36,8 @@ export function SettingsRow({ label, sub, children }: RowProps) {
 
 interface SelectProps<T extends string> {
   value: T;
-  options: readonly { value: T; label: string }[];
+  /** Options sharing a `group` are listed under it (consecutive options only). */
+  options: readonly { value: T; label: string; group?: string }[];
   onChange: (value: T) => void;
   label: string;
 }
@@ -49,14 +50,33 @@ export function SettingsSelect<T extends string>({ value, options, onChange, lab
       {current}
       <Icon d={ICON_PATHS.chevronDown} size={12} />
       <select className="settings-select__native" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
+        {groupOptions(options).map(([group, items]) => {
+          const list = items.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ));
+          return group ? (
+            <optgroup key={group} label={group}>
+              {list}
+            </optgroup>
+          ) : (
+            list
+          );
+        })}
       </select>
     </span>
   );
+}
+
+function groupOptions<O extends { group?: string }>(options: readonly O[]): [string | undefined, O[]][] {
+  const out: [string | undefined, O[]][] = [];
+  for (const o of options) {
+    const last = out[out.length - 1];
+    if (last && last[0] === o.group) last[1].push(o);
+    else out.push([o.group, [o]]);
+  }
+  return out;
 }
 
 interface ButtonProps {

@@ -145,6 +145,30 @@ async function refine(req, { signal } = {}) {
   return res.json();
 }
 
+// ---------------------------------------------------------------- speak
+
+/**
+ * Natural speech: streams PCM16 LE mono as it arrives (docs/protocol.md, POST /v1/speak).
+ * Resolves once the whole answer has been received; errors before any audio reject.
+ * @param {{ text: string, voice: string, language: string, speed: number }} req
+ * @param {{ onStart?: (sampleRate: number) => void, onChunk: (pcm: Uint8Array) => void, signal?: AbortSignal }} opts
+ */
+async function speak(req, { onStart, onChunk, signal }) {
+  const res = await authed('/v1/speak', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(req),
+    signal,
+  });
+  onStart?.(Number(res.headers.get('x-cue-sample-rate')) || 24000);
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    if (value?.byteLength) onChunk(value);
+  }
+}
+
 // ---------------------------------------------------------------- transcribe
 
 /**
@@ -227,4 +251,4 @@ async function openTranscribe({ language, onPartial }) {
   };
 }
 
-module.exports = { ask, refine, openTranscribe };
+module.exports = { ask, refine, speak, openTranscribe };

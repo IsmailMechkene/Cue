@@ -61,6 +61,9 @@ function registerIpc(ctx) {
   ipcMain.handle('settings:get', () => store.settings.get());
   ipcMain.handle('settings:set', (_e, patch) => store.settings.set(patch));
   store.settings.onChange((s) => broadcast('settings:changed', s));
+  ipcMain.on('settings:preview-voice', (_e, voice) => {
+    if (typeof voice === 'string' && voice.length < 200) audio.preview(voice);
+  });
 
   // History page and the island's History tab.
   ipcMain.handle('history:list', () => store.history.list());
