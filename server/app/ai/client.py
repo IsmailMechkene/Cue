@@ -34,6 +34,8 @@ class Delta:
 class Done:
     text: str
     refused: bool
+    # Token counts as the provider reported them: input_tokens, output_tokens (evals log these).
+    usage: dict | None = None
 
 
 @lru_cache
@@ -117,4 +119,6 @@ async def complete(
     if refused:
         category = getattr(final.stop_details, "category", None) if final.stop_details else None
         log.info("model declined (category %s)", category)
-    yield Done(text=text, refused=refused)
+    u = getattr(final, "usage", None)
+    usage = {"input_tokens": getattr(u, "input_tokens", 0) or 0, "output_tokens": getattr(u, "output_tokens", 0) or 0} if u else None
+    yield Done(text=text, refused=refused, usage=usage)

@@ -2,3 +2,8 @@ node_modules
 dist
 *.log
 release
+
+# Eval cases are screenshots of a real desktop (taskbar, Wi-Fi name, apps): keep them local.
+# server/evals/record_suite.py re-records them.
+server/evals/cases/*
+!server/evals/cases/.gitkeep

@@ -45,6 +45,7 @@ class Display(BaseModel):
 class Snapshot(BaseModel):
     model_config = ConfigDict(extra="ignore")
     app_name: str = ""
+    pid: int = 0  # the app's process; evals compare it with the expected window
     display: Display
     image_png: str = Field(repr=False)
     image_size: Size
