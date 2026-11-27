@@ -6,6 +6,7 @@ import { ConfirmBanner } from '../guide/ConfirmBanner';
 import { useSettings } from '../../hooks/useSettings';
 import type { CursorSnapshot, Rect, Settings } from '../../types';
 import { Placed } from './Placed';
+import { HitArea } from './HitArea';
 import { clampPoint, type Box } from './placement';
 import './overlay.css';
 
@@ -121,11 +122,7 @@ export function CursorOverlay() {
   let bubble: React.ReactNode = null;
   if (guiding && snap.step) {
     bubble = (
-      <div
-        className="cursor-overlay__interactive"
-        onMouseEnter={() => window.cue?.overlay.setInteractive(true)}
-        onMouseLeave={() => window.cue?.overlay.setInteractive(false)}
-      >
+      <HitArea>
         {snap.irreversible ? (
           <ConfirmBanner
             title={snap.caption ?? 'This step can’t be undone'}
@@ -144,7 +141,7 @@ export function CursorOverlay() {
             onStop={() => window.cue?.guide.action('stop')}
           />
         )}
-      </div>
+      </HitArea>
     );
   } else if (snap.state === 'listening' && snap.transcript) {
     bubble = <div className="cursor-overlay__bubble cursor-overlay__bubble--ghost">{snap.transcript}</div>;

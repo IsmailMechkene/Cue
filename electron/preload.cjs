@@ -117,8 +117,8 @@ contextBridge.exposeInMainWorld('cue', {
     captureReady: () => ipcRenderer.send('overlay:capture-ready'),
     /** Pointer position in this overlay's local DIPs, or null when it's on another display. */
     onPointer: (callback) => subscribe('overlay:pointer', callback),
-    /** Lets the overlay take clicks while the pointer is over a guide bubble. */
-    setInteractive: (interactive) => ipcRenderer.send('overlay:interactive', Boolean(interactive)),
+    /** Where the guide bubble is (local DIPs), or null: the overlay takes clicks only there. */
+    setHitRect: (rect) => ipcRenderer.send('overlay:hit-rect', rect ?? null),
   },
   guide: {
     /** 'next' | 'stop' | 'confirm', from the guide bubble and the confirm banner. */

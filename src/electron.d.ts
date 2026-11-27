@@ -46,7 +46,7 @@ interface CueBridge {
     onCapture: (callback: (hidden: boolean) => void) => () => void;
     captureReady: () => void;
     onPointer: (callback: (point: { x: number; y: number } | null) => void) => () => void;
-    setInteractive: (interactive: boolean) => void;
+    setHitRect: (rect: import('./types').Rect | null) => void;
   };
   guide: {
     action: (kind: 'next' | 'stop' | 'confirm') => void;
