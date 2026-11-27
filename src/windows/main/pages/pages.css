@@ -1,19 +1,22 @@
 /* History */
 .history { padding: 4px max(20px, calc((100% - 640px) / 2)) 20px; display: flex; flex-direction: column; }
-.history__day { margin: 0; padding: 16px 10px 4px; }
+.history__day { margin: 0; padding: 18px 6px 8px; }
+/* One raised card per day, like the island's Settings groups. */
+.history__rows { border-radius: 12px; overflow: hidden; background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
 .history__row {
   width: 100%;
   min-height: 52px;
-  padding: 8px 10px;
+  padding: 8px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0;
   background: transparent;
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
 }
-.history__row:hover { background: var(--fill); }
+.history__row + .history__row { border-top: 1px solid var(--island-line); }
+.history__row:hover { background: var(--island-raised-hover); }
 .history__text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .history__question { font-size: 13px; font-weight: 500; }
 .history__meta { font-size: 11px; color: var(--ink2); }

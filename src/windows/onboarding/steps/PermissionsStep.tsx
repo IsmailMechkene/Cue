@@ -35,7 +35,7 @@ export function PermissionsStep({ onContinue }: { onContinue?: () => void }) {
   return (
     <div className="onboard-card drag">
       <h3 className="onboard-card__title onboard-card__title--center">Allow two things</h3>
-      <p className="onboard-card__text onboard-card__text--center">Cue only listens and looks while you hold Right Ctrl.</p>
+      <p className="onboard-card__text onboard-card__text--center">Cue only listens and looks while you hold your talk keys (Ctrl + Alt).</p>
 
       <div className="permission-list">
         <div className="permission-row">

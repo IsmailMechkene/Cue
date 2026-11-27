@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev\"",
     "dev:gallery": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=gallery\"",
-    "dev:popover": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=popover\"",
     "dev:onboarding": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=onboarding\"",
+    "dev:island": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=island\"",
     "dev:overlay": "concurrently -k -n vite,electron \"vite\" \"wait-on http://localhost:5173 && electron . --dev --route=overlay\"",
     "build": "tsc --noEmit && vite build",
     "start": "electron .",

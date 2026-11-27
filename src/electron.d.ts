@@ -85,10 +85,14 @@ interface CueBridge {
     openMicSettings: () => void;
     done: () => void;
   };
-  popover: {
-    hide: () => void;
-    onOpening: (callback: () => void) => () => void;
-    ready: () => void;
+  island: {
+    getModel: () => Promise<import('./types').IslandModel>;
+    onModel: (callback: (model: import('./types').IslandModel) => void) => () => void;
+    onPrompt: (callback: () => void) => () => void;
+    setRects: (rects: import('./types').IslandRects) => void;
+    pin: () => void;
+    dismiss: () => void;
+    painted: () => void;
   };
 }
 

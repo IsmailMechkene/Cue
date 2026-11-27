@@ -3,21 +3,23 @@
 // the snapshots it emits on `cursor:state`.
 //
 //   idle → listening → thinking → speaking | pointing | notFound → idle
+//   idle → dictating → idle (text typed) | notFound (nothing heard, typing failed)
 //   guide is entered from thinking (multi-step answer) and left to idle.
-// Talking again interrupts any non-idle state, so most states can go back to listening.
+// Talking or dictating again interrupts any non-idle state.
 
 /** @typedef {import('../src/types').CursorState} CursorState */
 /** @typedef {import('../src/types').CursorSnapshot} CursorSnapshot */
 
 /** @type {Record<CursorState, CursorState[]>} */
 const TRANSITIONS = {
-  idle: ['listening', 'thinking', 'guide'],
-  listening: ['thinking', 'idle'],
-  thinking: ['speaking', 'pointing', 'notFound', 'guide', 'listening', 'idle'],
-  speaking: ['pointing', 'notFound', 'guide', 'listening', 'thinking', 'idle'],
-  pointing: ['speaking', 'listening', 'thinking', 'idle'],
-  notFound: ['listening', 'thinking', 'idle'],
-  guide: ['guide', 'listening', 'thinking', 'idle'],
+  idle: ['listening', 'dictating', 'thinking', 'guide'],
+  listening: ['thinking', 'dictating', 'idle'],
+  dictating: ['listening', 'notFound', 'idle'],
+  thinking: ['speaking', 'pointing', 'notFound', 'guide', 'listening', 'dictating', 'idle'],
+  speaking: ['pointing', 'notFound', 'guide', 'listening', 'dictating', 'thinking', 'idle'],
+  pointing: ['speaking', 'listening', 'dictating', 'thinking', 'idle'],
+  notFound: ['listening', 'dictating', 'thinking', 'idle'],
+  guide: ['guide', 'listening', 'dictating', 'thinking', 'idle'],
 };
 
 /**

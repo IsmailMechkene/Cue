@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { ICON_PATHS } from '../../../../constants/brand';
+import { TALK_KEY_LABELS } from '../../../../constants/settings';
+import { useSettings } from '../../../../hooks/useSettings';
 import { Icon, MicIcon } from '../../../../components/icons';
 
 /**
- * Text box at the bottom of the chat. Mic button swaps to Send once there is text.
- * Sending asks about the app behind Cue's window; the mic button is tap-to-talk.
+ * Bottom of the chat, the same bar as the island's Ask tab: the talk pill (tap to talk), a text
+ * box, and a send button once there is text. Sending asks about the app behind Cue's window.
  */
 export function Composer() {
   const [draft, setDraft] = useState('');
+  const [settings] = useSettings();
   const hasDraft = draft.trim().length > 0;
+  const key = TALK_KEY_LABELS[settings.talkKey];
+  const talkLabel = settings.talkMode === 'tap' ? `Press ${key} to talk` : `Hold ${key} to talk`;
 
   const send = () => {
     if (!hasDraft) return;
@@ -24,22 +29,24 @@ export function Composer() {
         send();
       }}
     >
+      {/* Same as the talk key: starts listening, or stops and sends if already listening. */}
+      <button type="button" className="island-talk composer__talk" onClick={() => window.cue?.chat.talk()}>
+        <MicIcon size={14} />
+        {talkLabel}
+      </button>
       <input
         type="text"
+        className="island-input composer__input"
+        // Opening Chat puts you straight in the box.
+        autoFocus
         aria-label="Ask Cue"
-        placeholder="Ask Cue, or hold Right Ctrl to talk"
+        placeholder="Ask Cue…"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />
-      {hasDraft ? (
-        <button type="submit" className="btn-round" aria-label="Send">
-          <Icon d={ICON_PATHS.send} size={16} />
-        </button>
-      ) : (
-        <button type="button" className="btn-round" aria-label="Talk" onClick={() => window.cue?.chat.talk()}>
-          <MicIcon />
-        </button>
-      )}
+      <button type="submit" className="island-round composer__send" aria-label="Send" disabled={!hasDraft}>
+        <Icon d={ICON_PATHS.send} size={15} />
+      </button>
     </form>
   );
 }

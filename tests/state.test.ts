@@ -38,10 +38,22 @@ describe('cursor state machine', () => {
     expect(m.get().state).toBe('idle');
   });
 
-  it('lets talking interrupt every busy state', () => {
+  it('lets talking and dictating interrupt every busy state', () => {
     for (const from of ['thinking', 'speaking', 'pointing', 'notFound', 'guide']) {
       expect(TRANSITIONS[from]).toContain('listening');
+      expect(TRANSITIONS[from]).toContain('dictating');
     }
+    expect(TRANSITIONS.listening).toContain('dictating');
+    expect(TRANSITIONS.dictating).toContain('listening');
+  });
+
+  it('dictation ends in idle, or notFound when it fails', () => {
+    const m = createCursorMachine();
+    m.to('dictating');
+    m.patch({ transcript: 'hello' });
+    expect(m.to('idle').state).toBe('idle');
+    m.to('dictating');
+    expect(m.to('notFound', { caption: "I didn't catch that." }).state).toBe('notFound');
   });
 
   it('reset returns to idle from anywhere and drops data', () => {

@@ -227,4 +227,4 @@ async function openTranscribe({ language, onPartial }) {
   };
 }
 
-module.exports = { ask, refine, openTranscribe, deviceToken, ApiError, baseUrl };
+module.exports = { ask, refine, openTranscribe };

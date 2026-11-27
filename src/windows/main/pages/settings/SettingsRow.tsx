@@ -2,10 +2,14 @@ import type { ReactNode } from 'react';
 import { ICON_PATHS } from '../../../../constants/brand';
 import { Icon } from '../../../../components/icons';
 
-export function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+/** `section` + `icon` draw a tinted tile before the title, as in the island's Settings head. */
+export function SettingsGroup({ title, section, icon, children }: { title: string; section?: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <section className="settings-group">
-      <h3 className="section-label settings-group__title">{title}</h3>
+      <h3 className="settings-group__title">
+        {icon && <span className={`island-tile island-tile--${section}`}>{icon}</span>}
+        {title}
+      </h3>
       <div className="settings-group__rows">{children}</div>
     </section>
   );

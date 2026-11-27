@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Segmented, Toggle } from '../../../../components/ui';
+import { useEffect, useState, type ComponentType } from 'react';
+import { Info, Mic, MousePointer2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Kbd, Segmented, Toggle } from '../../../../components/ui';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
 import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import { useSettings } from '../../../../hooks/useSettings';
@@ -37,10 +38,37 @@ function updateText(u: UpdateStatus) {
   }
 }
 
+/** The groups on this page, in order. The island's Settings sidebar shows one at a time. */
+export const SETTINGS_SECTIONS = [
+  { id: 'talk', label: 'Talking to Cue' },
+  { id: 'cursor', label: 'Cursor' },
+  { id: 'behaviour', label: 'Behaviour' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'about', label: 'About' },
+] as const;
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];
+
+/** One icon per section: group titles here, and the island's Settings sidebar. */
+export const SETTINGS_ICONS: Record<SettingsSection, ComponentType<{ size?: number; strokeWidth?: number }>> = {
+  talk: Mic,
+  cursor: MousePointer2,
+  behaviour: SlidersHorizontal,
+  privacy: ShieldCheck,
+  about: Info,
+};
+
+function groupIcon(id: SettingsSection) {
+  const SectionIcon = SETTINGS_ICONS[id];
+  return <SectionIcon size={13} strokeWidth={1.9} />;
+}
+
 const TALK_KEYS = (Object.keys(TALK_KEY_LABELS) as TalkKey[]).map((value) => ({ value, label: TALK_KEY_LABELS[value] }));
 
-/** Settings form, backed by userData/settings.json through the main process. */
-export function SettingsPage() {
+/**
+ * Settings form, backed by userData/settings.json through the main process.
+ * `section` shows a single group (island sidebar); without it every group is shown.
+ */
+export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
   const [settings, update] = useSettings();
   const [theme, setTheme] = useAppTheme();
   const history = useHistory();
@@ -52,6 +80,7 @@ export function SettingsPage() {
     window.cue?.app.getVersion().then(setVersion);
   }, []);
 
+  const show = (id: SettingsSection) => !section || section === id;
   const toggle = (key: keyof Settings) => () => update({ [key]: !settings[key] });
 
   // Voices for the chosen language first; '' means "let Windows pick".
@@ -62,105 +91,136 @@ export function SettingsPage() {
   ];
 
   return (
-    <div className="page-body settings">
-      <SettingsGroup title="Talking to Cue">
-        <SettingsRow label="Talk shortcut">
-          <SettingsSelect label="Talk shortcut" value={settings.talkKey} options={TALK_KEYS} onChange={(talkKey) => update({ talkKey })} />
-        </SettingsRow>
-        <SettingsRow label="Shortcut mode">
-          <Segmented
-            options={Object.keys(MODES) as (keyof typeof MODES)[]}
-            value={labelOf(MODES, settings.talkMode)}
-            onChange={(v) => update({ talkMode: MODES[v] })}
-            label="Shortcut mode"
-          />
-        </SettingsRow>
-        <SettingsRow label="Voice">
-          <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
-        </SettingsRow>
-        <SettingsRow label="Speaking speed">
-          <Segmented
-            options={Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]}
-            value={labelOf(SPEEDS, settings.speechRate)}
-            onChange={(v) => update({ speechRate: SPEEDS[v] })}
-            label="Speaking speed"
-          />
-        </SettingsRow>
-        <SettingsRow label="Language">
-          <SettingsSelect label="Language" value={settings.language} options={LANGUAGES} onChange={(language) => update({ language, voice: '' })} />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="Cursor">
-        <SettingsRow label="Size">
-          <Segmented
-            options={Object.keys(SIZES) as (keyof typeof SIZES)[]}
-            value={labelOf(SIZES, settings.cursorSize)}
-            onChange={(v) => update({ cursorSize: SIZES[v] })}
-            label="Cursor size"
-          />
-        </SettingsRow>
-        <SettingsRow label="Appearance">
-          <Segmented options={THEME_OPTIONS} value={theme} onChange={setTheme} label="Appearance" />
-        </SettingsRow>
-        <SettingsRow label="Position">
-          <SettingsSelect
-            label="Cursor position"
-            value={settings.cursorPosition}
-            options={CURSOR_POSITIONS}
-            onChange={(cursorPosition) => update({ cursorPosition })}
-          />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="Behaviour">
-        <SettingsRow label="Reduce motion" sub="Cue fades instead of flying">
-          <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
-        </SettingsRow>
-        <SettingsRow label="Show captions" sub="Display what Cue says in a bubble">
-          <Toggle label="Show captions" checked={settings.captions} onChange={toggle('captions')} />
-        </SettingsRow>
-        <SettingsRow label="Open at login" sub="Start Cue with Windows">
-          <Toggle label="Open at login" checked={settings.openAtLogin} onChange={toggle('openAtLogin')} />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="Privacy">
-        <SettingsRow label="Keep history" sub="Save your questions and answers">
-          <Toggle label="Keep history" checked={settings.keepHistory} onChange={toggle('keepHistory')} />
-        </SettingsRow>
-        <SettingsRow label="Hide sensitive fields" sub="Cue ignores password and card fields">
-          <Toggle label="Hide sensitive fields" checked={settings.hideSensitive} onChange={toggle('hideSensitive')} />
-        </SettingsRow>
-        <SettingsRow label="Share only the app" sub="Screenshots show the app you ask about, not your other windows">
-          <Toggle label="Share only the app" checked={settings.shareOnlyApp} onChange={toggle('shareOnlyApp')} />
-        </SettingsRow>
-        <SettingsRow label="Share anonymous usage" sub="Helps improve Cue">
-          <Toggle label="Share anonymous usage" checked={settings.shareUsage} onChange={toggle('shareUsage')} />
-        </SettingsRow>
-        <SettingsRow label="History" sub={history.length ? `${history.length} saved on this PC only` : 'Stored on this PC only'}>
-          <SettingsButton danger disabled={!history.length} onClick={() => window.cue?.history.clear()}>
-            Clear history
-          </SettingsButton>
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup title="About">
-        <SettingsRow label="Version">
-          <span className="settings-value">{version || '–'}</span>
-        </SettingsRow>
-        {updates.state !== 'unsupported' && (
-          <SettingsRow label="Updates" sub={updateText(updates)}>
-            {updates.state === 'ready' ? (
-              <SettingsButton onClick={() => window.cue?.updates.install()}>Restart to update</SettingsButton>
-            ) : (
-              <SettingsButton disabled={updates.state === 'checking' || updates.state === 'downloading'} onClick={() => window.cue?.updates.check()}>
-                Check now
-              </SettingsButton>
-            )}
+    <div className={`page-body settings ${section ? 'settings--section' : ''}`}>
+      {show('talk') && (
+        <SettingsGroup title="Talking to Cue" section="talk" icon={groupIcon('talk')}>
+          <SettingsRow label="Talk shortcut">
+            <SettingsSelect label="Talk shortcut" value={settings.talkKey} options={TALK_KEYS} onChange={(talkKey) => update({ talkKey })} />
           </SettingsRow>
-        )}
-      </SettingsGroup>
+          <SettingsRow label="Dictate" sub="Hold, speak, let go: Cue types it where your text cursor is">
+            <ShortcutKeys keys={['Ctrl', 'Win']} />
+          </SettingsRow>
+          <SettingsRow label="Ask box" sub="Opens the island ready to type">
+            <ShortcutKeys keys={['Ctrl', 'Ctrl']} twice />
+          </SettingsRow>
+          <SettingsRow label="Shortcut mode">
+            <Segmented
+              options={Object.keys(MODES) as (keyof typeof MODES)[]}
+              value={labelOf(MODES, settings.talkMode)}
+              onChange={(v) => update({ talkMode: MODES[v] })}
+              label="Shortcut mode"
+            />
+          </SettingsRow>
+          <SettingsRow label="Voice">
+            <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
+          </SettingsRow>
+          <SettingsRow label="Speaking speed">
+            <Segmented
+              options={Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]}
+              value={labelOf(SPEEDS, settings.speechRate)}
+              onChange={(v) => update({ speechRate: SPEEDS[v] })}
+              label="Speaking speed"
+            />
+          </SettingsRow>
+          <SettingsRow label="Language">
+            <SettingsSelect label="Language" value={settings.language} options={LANGUAGES} onChange={(language) => update({ language, voice: '' })} />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {show('cursor') && (
+        <SettingsGroup title="Cursor" section="cursor" icon={groupIcon('cursor')}>
+          <SettingsRow label="Size">
+            <Segmented
+              options={Object.keys(SIZES) as (keyof typeof SIZES)[]}
+              value={labelOf(SIZES, settings.cursorSize)}
+              onChange={(v) => update({ cursorSize: SIZES[v] })}
+              label="Cursor size"
+            />
+          </SettingsRow>
+          <SettingsRow label="Appearance">
+            <Segmented options={THEME_OPTIONS} value={theme} onChange={setTheme} label="Appearance" />
+          </SettingsRow>
+          <SettingsRow label="Position">
+            <SettingsSelect
+              label="Cursor position"
+              value={settings.cursorPosition}
+              options={CURSOR_POSITIONS}
+              onChange={(cursorPosition) => update({ cursorPosition })}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {show('behaviour') && (
+        <SettingsGroup title="Behaviour" section="behaviour" icon={groupIcon('behaviour')}>
+          <SettingsRow label="Reduce motion" sub="Cue fades instead of flying">
+            <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
+          </SettingsRow>
+          <SettingsRow label="Show captions" sub="Display what Cue says in a bubble">
+            <Toggle label="Show captions" checked={settings.captions} onChange={toggle('captions')} />
+          </SettingsRow>
+          <SettingsRow label="Open at login" sub="Start Cue with Windows">
+            <Toggle label="Open at login" checked={settings.openAtLogin} onChange={toggle('openAtLogin')} />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {show('privacy') && (
+        <SettingsGroup title="Privacy" section="privacy" icon={groupIcon('privacy')}>
+          <SettingsRow label="Keep history" sub="Save your questions and answers">
+            <Toggle label="Keep history" checked={settings.keepHistory} onChange={toggle('keepHistory')} />
+          </SettingsRow>
+          <SettingsRow label="Hide sensitive fields" sub="Cue ignores password and card fields">
+            <Toggle label="Hide sensitive fields" checked={settings.hideSensitive} onChange={toggle('hideSensitive')} />
+          </SettingsRow>
+          <SettingsRow label="Share only the app" sub="Screenshots show the app you ask about, not your other windows">
+            <Toggle label="Share only the app" checked={settings.shareOnlyApp} onChange={toggle('shareOnlyApp')} />
+          </SettingsRow>
+          <SettingsRow label="Share anonymous usage" sub="Helps improve Cue">
+            <Toggle label="Share anonymous usage" checked={settings.shareUsage} onChange={toggle('shareUsage')} />
+          </SettingsRow>
+          <SettingsRow label="History" sub={history.length ? `${history.length} saved on this PC only` : 'Stored on this PC only'}>
+            <SettingsButton danger disabled={!history.length} onClick={() => window.cue?.history.clear()}>
+              Clear history
+            </SettingsButton>
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {show('about') && (
+        <SettingsGroup title="About" section="about" icon={groupIcon('about')}>
+          <SettingsRow label="Version">
+            <span className="settings-value">{version || '–'}</span>
+          </SettingsRow>
+          {updates.state !== 'unsupported' && (
+            <SettingsRow label="Updates" sub={updateText(updates)}>
+              {updates.state === 'ready' ? (
+                <SettingsButton onClick={() => window.cue?.updates.install()}>Restart to update</SettingsButton>
+              ) : (
+                <SettingsButton disabled={updates.state === 'checking' || updates.state === 'downloading'} onClick={() => window.cue?.updates.check()}>
+                  Check now
+                </SettingsButton>
+              )}
+            </SettingsRow>
+          )}
+        </SettingsGroup>
+      )}
     </div>
+  );
+}
+
+/** A fixed shortcut, read-only: keys held together, or one key pressed twice. */
+function ShortcutKeys({ keys, twice = false }: { keys: string[]; twice?: boolean }) {
+  return (
+    <span className="settings-keys" aria-label={twice ? `${keys[0]} twice` : keys.join(' + ')}>
+      {(twice ? keys.slice(0, 1) : keys).map((k, i) => (
+        <span key={k + i} className="settings-keys__part">
+          {i > 0 && <span className="settings-keys__plus">+</span>}
+          <Kbd>{k}</Kbd>
+        </span>
+      ))}
+      {twice && <span className="settings-keys__plus">twice</span>}
+    </span>
   );
 }

@@ -12,7 +12,7 @@ const { app } = require('electron');
 
 /** @type {Settings} */
 const DEFAULT_SETTINGS = {
-  talkKey: 'RightCtrl',
+  talkKey: 'CtrlAlt',
   talkMode: 'hold',
   voice: '',
   speechRate: 'normal',
@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS = {
 
 // Allowed values per key; anything else from the renderer is rejected.
 const ENUMS = {
-  talkKey: ['RightCtrl', 'RightAlt', 'CapsLock', 'F8'],
+  talkKey: ['CtrlAlt', 'RightCtrl', 'RightAlt', 'CapsLock', 'F8'],
   talkMode: ['hold', 'tap'],
   speechRate: ['slower', 'normal', 'faster'],
   cursorSize: ['small', 'medium', 'large'],

@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
   height: 640px;
-  background: var(--card);
+  font-size: 13px;
 }
 /* Own Electron window: the BrowserWindow is frameless + transparent, so the corners are drawn here.
    The edge is an overlay (not a box-shadow) so it stays visible above the sidebar and header. */
@@ -47,97 +47,96 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
 
 .main-window__content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
-/* Sidebar */
+/* Sidebar: same rows as the island's Settings sidebar (tinted tiles, raised selection). */
 .sidebar {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-height: 0;
-  padding: 0 10px 10px;
-  background: var(--side);
-  border-right: 0.5px solid var(--line);
+  padding: 0 12px 12px;
+  border-right: 1px solid var(--island-line);
 }
 
 /* Same height as .page-header so both columns share one top line. */
 .sidebar__brand {
-  height: 52px;
+  height: 56px;
   flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 6px;
-  margin-bottom: 4px;
+  padding: 0 8px;
+  margin-bottom: 2px;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .nav-item {
-  height: 30px;
+  height: 40px;
   padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   gap: 10px;
   background: transparent;
-  color: var(--ink);
+  color: var(--island-ink);
   font-size: 13px;
-  font-weight: 500;
   text-align: left;
-  transition: background .12s;
 }
-.nav-item:hover { background: var(--fill); }
-.nav-item[aria-current="page"], .nav-item[aria-current="page"]:hover { background: var(--sel); color: var(--accent-ink); }
+.nav-item:hover { background: var(--island-fill); }
+.nav-item[aria-current="page"],
+.nav-item[aria-current="page"]:hover { background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
 
 .sidebar__label { padding: 18px 10px 6px; }
 
 .sidebar__chats { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
 
 .chat-link {
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
   background: transparent;
+  color: var(--island-ink2);
   font-size: 13px;
   text-align: left;
 }
-.chat-link:hover { background: var(--fill); }
+.chat-link:hover { background: var(--island-fill); color: var(--island-ink); }
 /* Lighter than the active nav item so the page stays the main selection. */
-.chat-link--active, .chat-link--active:hover { background: var(--fill); font-weight: 500; }
+.chat-link--active,
+.chat-link--active:hover { background: var(--island-fill); color: var(--island-ink); }
 .chat-link__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sidebar__footer {
   margin-top: 8px;
-  padding: 10px 10px 2px;
-  border-top: 0.5px solid var(--line);
+  padding: 12px 2px 0 8px;
+  border-top: 1px solid var(--island-line);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
-  color: var(--ink2);
 }
+.sidebar__status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--island-ink2); }
 
-/* Header */
+/* Header: no rule under it, a tinted tile before the title (like the island's Settings head). */
 .page-header {
-  height: 52px;
+  height: 56px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 12px 0 20px;
-  border-bottom: 0.5px solid var(--line);
+  padding: 0 12px 0 24px;
 }
-.page-header__lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.page-header__title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.page-header__lead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.page-header__tile { width: 30px; height: 30px; border-radius: 9px; }
+.page-header__title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
 .page-header__trail { display: flex; align-items: center; gap: 6px; flex: none; }
-.page-header__action { width: 28px; height: 28px; }
-.page-header__divider { width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
+.page-header__divider { width: 1px; height: 16px; margin: 0 4px; background: var(--island-line); }
 
 /* Scrollable page body shared by History / Guides / Settings */
 .page-body { flex: 1; min-height: 0; overflow: auto; }

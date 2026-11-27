@@ -94,9 +94,26 @@ function tick() {
     lastDisplayId = display.id;
   }
   updateHit(p);
+  // Companions (the island) hit-test the same pointer. Over one of them the idle triangle hides:
+  // it would draw on top of Cue's own panel and flicker as the windows trade places.
+  let overCompanion = false;
+  for (const fn of pointerListeners) overCompanion = fn(p) || overCompanion;
   const win = overlays.get(display.id);
   if (!win || win.isDestroyed()) return;
-  win.webContents.send('overlay:pointer', { x: p.x - display.bounds.x, y: p.y - display.bounds.y });
+  win.webContents.send('overlay:pointer', overCompanion ? null : { x: p.x - display.bounds.x, y: p.y - display.bounds.y });
+}
+
+/** @type {((p: Electron.Point) => boolean)[]} return true while the pointer is over that surface */
+const pointerListeners = [];
+
+/** The ~60 Hz pointer poll, shared: `fn` runs on every move with the pointer in screen DIPs. */
+function onPointer(fn) {
+  pointerListeners.push(fn);
+}
+
+/** Re-sends the pointer on the next poll even if it hasn't moved (a companion's shape changed). */
+function refreshPointer() {
+  last = { x: NaN, y: NaN };
 }
 
 function createOverlays() {
@@ -173,11 +190,11 @@ let captureHolds = 0;
  * @returns {Promise<() => void>}
  */
 async function hideForCapture() {
-  if (!visible || overlays.size === 0) return () => {};
+  const wins = [...(visible ? overlays.values() : []), ...companions].filter((w) => !w.isDestroyed() && w.isVisible());
+  if (wins.length === 0) return () => {};
   captureHolds++;
   // The page hides its content and answers once a blank frame is on screen. The window itself
   // stays shown: hiding and re-showing a topmost window can close the menu the user just opened.
-  const wins = [...overlays.values()].filter((w) => !w.isDestroyed());
   await Promise.all(wins.map((win) => askToHide(win)));
   await new Promise((resolve) => setTimeout(resolve, CAPTURE_SETTLE_MS));
   let restored = false;
@@ -185,8 +202,23 @@ async function hideForCapture() {
     if (restored) return;
     restored = true;
     captureHolds = Math.max(0, captureHolds - 1);
-    if (captureHolds === 0) send('overlay:capture', false);
+    if (captureHolds === 0) {
+      send('overlay:capture', false);
+      for (const w of companions) if (!w.isDestroyed()) w.webContents.send('overlay:capture', false);
+    }
   };
+}
+
+/**
+ * Other always-on-top Cue windows (the island). They blank themselves for screenshots like the
+ * overlays, and keepOnTop raises them right after the overlays, so this one place owns the z-order.
+ */
+const companions = new Set();
+
+/** @param {Electron.BrowserWindow} win */
+function addCompanion(win) {
+  companions.add(win);
+  win.on('closed', () => companions.delete(win));
 }
 
 /** @type {Map<number, () => void>} webContents id → resolve, for overlay:capture-ready */
@@ -220,8 +252,8 @@ const ON_TOP_MS = 400;
 let onTopTimer;
 
 function keepOnTop() {
-  if (!visible) return;
-  for (const win of overlays.values()) {
+  const wins = [...(visible ? overlays.values() : []), ...companions];
+  for (const win of wins) {
     if (win.isDestroyed() || !win.isVisible()) continue;
     win.setAlwaysOnTop(true, 'screen-saver');
     win.moveTop();
@@ -239,16 +271,6 @@ function setVisible(show) {
   if (show) last = { x: NaN, y: NaN };
 }
 
-function destroyOverlays() {
-  clearInterval(followTimer);
-  clearInterval(onTopTimer);
-  screen.off('display-added', sync);
-  screen.off('display-removed', sync);
-  screen.off('display-metrics-changed', sync);
-  for (const win of overlays.values()) if (!win.isDestroyed()) win.destroy();
-  overlays.clear();
-}
-
 /** The overlay windows, for checks like "is this BrowserWindow an overlay". */
 function isOverlay(win) {
   for (const w of overlays.values()) if (w === win) return true;
@@ -258,4 +280,18 @@ function isOverlay(win) {
 /** True while the pointer is over Cue's guide bubble: clicks there are Cue's, not the app's. */
 const isOverBubble = () => overBubble;
 
-module.exports = { createOverlays, destroyOverlays, setState, setVisible, setHitRect, isOverBubble, isOverlay, initFor, hideForCapture, captureReady, send };
+module.exports = {
+  createOverlays,
+  setState,
+  setVisible,
+  setHitRect,
+  isOverBubble,
+  isOverlay,
+  initFor,
+  hideForCapture,
+  captureReady,
+  addCompanion,
+  onPointer,
+  refreshPointer,
+  send,
+};
