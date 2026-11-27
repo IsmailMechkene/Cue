@@ -30,7 +30,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Main window (Chat, History, Settings) | ✅ live data, island look (always dark); mock only in the gallery | `src/windows/main/` |
 | Frameless window, custom controls, maximise | ✅ working | `WindowControls`, `useWindowMaximized` |
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
-| Island (top centre) | ✅ floating notch; live card with your words while you talk, "Looking at {app}", the answer while Cue speaks, guide step + progress; Show me again / Clear after an answer; hover or pinned panel (Ask: recent exchanges + suggestions, History, Settings, Pause); buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
+| Island (top centre) | ✅ floating notch that leans in on hover; live card for your side (your words while you talk, "Looking at {app}", your question with a meter on Cue's voice, guide goal + progress; the answer stays at the cursor, nothing shown twice); Show me again / Clear after an answer; hover or pinned panel (Ask: recent exchanges + suggestions, History, Settings, Pause); buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
 | Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
 | Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |

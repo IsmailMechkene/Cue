@@ -20,12 +20,14 @@ Frameless and transparent, 1120×680. Same look as the island (`.island-theme`):
 
 ## Island (route `island`, `windows/island/`, created by `electron/island.cjs`)
 Cue's quick surface, top centre of the display the pointer is on, always dark (whatever Appearance says). One transparent, always-on-top, click-through window (880 × 560); main polls the pointer and hit-tests the rects the page reports, so only the open panel and the actions under the island take clicks. Everything hangs from the idle notch's top edge (4px below the screen edge) and has rounded corners all round; nothing is welded to the screen edge. One solid black surface; the only colour is the state's own (violet listening, blue dictating, pink thinking and guides, rose speaking).
-- **Idle:** a 60 × 7 black notch with a light hairline. Never takes clicks.
+
+**Who shows what.** The island is your side of the conversation: what you say, what you asked, what Cue is looking at, guide progress. The cursor is Cue's side: the answer and the step to click, next to what it points at. Nothing appears in both.
+- **Idle:** a 60 × 7 black notch with a light hairline. Never takes clicks. While the pointer rests on it (the 250ms before the panel opens) it leans in: 92 × 10 with a brighter edge, so you can tell it will open.
 - **Live card** (grows out of the notch, sized to its text: 200–460px wide, one or two lines, springs to each new size): an indicator on the left, then what matters now.
   - Listening / Dictating: a mic meter (ticks follow the level) and your words as you say them (the newest ~64 characters); "Listening" until the first word.
   - Thinking: Cue's triangle drawing itself (see Cursor overlay) and "Looking at {app}" with a light passing over it, your question under it.
-  - Speaking / Pointing: soft bars and what Cue says, up to two lines. Not found: a warning and what Cue said.
-  - Guide: "Step n of N" with one progress segment per step (done grey, current pink), then the step's instruction; "Looking…" (shimmering) while Cue checks the screen.
+  - Speaking / Pointing: your question, with a meter that moves with Cue's voice (a slow idle motion for Windows voices, which report no level). Not found: a warning and your question. With Settings → Captions off the cursor shows no text, so the card shows the answer instead.
+  - Guide: "Step n of N" with one progress segment per step (done grey, current pink), then the goal (your question), shimmering while Cue checks the screen. The step's instruction is in the bubble at the cursor.
   Listening, dictating and thinking close the panel and block hover-open.
 - **After an answer:** under the notch, "↺ Show me again" (when Cue pointed; replays it) and "× Clear" (starts a new chat). They leave after 8s unless hovered or focused, and at once when a new question or guide starts.
 - **Panel (540 × 410, 20px corners, solid surface):** opens after the pointer rests 250ms on the notch (a quick pass doesn't), scaling 0.86 → 1 from the notch with a slight spring; closes 180ms after the pointer leaves (re-entry cancels). Header: icon tabs Ask · History (sliding selected background, arrow keys), Pause/Resume pill, gear.
@@ -38,7 +40,7 @@ Cue's quick surface, top centre of the display the pointer is on, always dark (w
 - Blanked for the instant the sidecar grabs the screen, like the overlays.
 
 ## Guide mode (`windows/guide/`, drawn by the cursor overlay; demoed in `gallery/mocks/SheetMock.tsx`)
-The active control gets a `TargetRing` and the triangle. Beside it (below by default, flipped above / right / left to stay on screen and off the control), `GuideStepBubble` shows "Step n of N" (plus "· looking…" while Cue checks the screen), the instruction, an optional hint line ("I can't see it yet…", "Working out the steps from here…"), and Stop / Next (Done on the last step). With no target the bubble is parked where the guide started; it never follows the pointer. Clicking inside the ring also advances; clicking elsewhere makes Cue look again. Before an irreversible step, `ConfirmBanner` appears instead (title = the step, "Cue will wait until you continue", Stop and Continue). The overlay takes clicks only while the pointer is over the bubble or banner.
+The active control gets a `TargetRing` and the triangle. Beside it (below by default, flipped above / right / left to stay on screen and off the control), `GuideStepBubble` shows "Step n of N" (plus "· looking…" while Cue checks the screen), the instruction, an optional hint line ("I can't see it yet…", "Working out the steps from here…"), and Stop / Next (Done on the last step). While Cue is still finding a step's control there is no bubble, only the drawing triangle (progress is in the island). With no target the bubble is parked where the guide started; it never follows the pointer. Clicking inside the ring also advances; clicking elsewhere makes Cue look again. Before an irreversible step, `ConfirmBanner` appears instead (title = the step, "Cue will wait until you continue", Stop and Continue). The overlay takes clicks only while the pointer is over the bubble or banner.
 
 ## First run (route `onboarding`, `windows/onboarding/`)
 Step dots at the top of the window (current one is a wide accent pill).
@@ -52,8 +54,8 @@ Shown only on first launch (`firstRunDone` in `userData/state.json`); Done or �
 ## Cursor overlay (route `overlay`, `windows/overlay/`, created by `electron/overlay.cjs`)
 One transparent, click-through, always-on-top window per display, covering the whole display. Draws the live cursor state:
 - **idle**: triangle drifting beside the pointer (offset from Settings → Position, size from Settings → Size)
-- **listening**: live mic waveform, plus the transcript so far in a quiet grey bubble
-- **thinking**: the triangle draws itself: a faint body breathing in and out while a bright arc sweeps round the rim, speeding up and easing off (1.5 s a lap; still when motion is reduced), with the "Looking at {app}" chip
+- **listening**: live mic waveform only (your words are in the island)
+- **thinking**: the triangle draws itself: a faint body breathing in and out while a bright arc sweeps round the rim, speeding up and easing off (1.5 s a lap; still when motion is reduced). No text: "Looking at {app}" is in the island
 - **speaking**: pulsing triangle, accent caption bubble (streams in)
 - **pointing**: glides to the target (two chained springs, ~0.6 s, eases in and settles, leans slightly into the move); once it has landed the `TargetRing` blooms around the control and the caption rises in under it. Afterwards it glides back to the pointer and locks on
 - **notFound**: one shake, grey bubble
