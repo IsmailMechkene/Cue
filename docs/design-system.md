@@ -55,11 +55,11 @@ Lucide paths in `ICON_PATHS` (`constants/brand.ts`), drawn by `Icon` with a cons
 
 ## The island (and the main window)
 Shared in `src/styles/island-theme.css`, used by the island and the main window. Always dark, whatever the theme: `.island-theme` re-points `--bg`, `--ink`, `--card`, `--line`, `--fill` … at the `--island-*` tokens, so reused pages render dark inside it.
-- Surfaces: `--island-bg` (pill, black), `--island-surface` (panel, with a `--island-dots` grid), `--island-raised` / `-hover` (cards, buttons, selected rows), `--island-line` hairlines, `--island-edge` (idle sliver outline). Shadows: `--island-shadow` (panel), `--island-sliver-shadow`, `--island-pill-shadow`, `--island-tip-shadow`, `--island-chip-shadow`.
-- Status glows: `--island-listen` (violet), `--island-think` (pink), `--island-speak` (rose). Each state also differs by shape (ticks, dots, bars) and label, never by colour alone.
-- Accents: `--island-talk-from/to` (talk pill gradient, Run guide), `--island-chip-from/to` + `--island-chip-ink` (Clear and suggestion chips), `--island-tint-*` (icon tiles: settings sections, main window nav).
+- Surfaces: `--island-bg` (notch, live card, actions: black), `--island-surface` (panel, solid; the main window keeps a faint `--island-dots` grid), `--island-raised` / `-hover` (cards, buttons, selected rows), `--island-line` hairlines, `--island-edge` (idle sliver outline). Shadows: `--island-shadow` (panel), `--island-sliver-shadow`, `--island-pill-shadow`, `--island-tip-shadow`, `--island-chip-shadow`.
+- State colours (indicator only, no glows): `--island-listen` (violet), `--island-dictate` (blue), `--island-think` (pink), `--island-speak` (rose). Each state also differs by shape (meter, drawing triangle, bars, warning) and its words, never by colour alone.
+- Accents: `--island-primary` + `--island-primary-ink` (the one filled button: talk, send; solid, no gradient), `--island-accent-ink` (Show me again, current guide step), `--island-tint-*` (icon tiles: settings sections, main window nav).
 - Shared classes: `.island-theme`, `.island-surface` (dot grid), `.island-round`, `.island-pill-btn`, `.island-tip` (tooltip from `data-tip`), `.island-talk`, `.island-input`, `.island-tile` (+ `--lg` and one modifier per section / page).
-- Sizes (mirrored in `islandView.ts` and `electron/island.cjs`): sliver 60 × 7, pill 156 × 34, panel 540 × 410, wide 820 × 520, `--island-radius` 20px.
+- Sizes (mirrored in `islandView.ts` and `electron/island.cjs`): everything from `--top` 4px (the notch's top edge); notch 60 × 7, live card 200–460 wide (measured), panel 540 × 410, wide 820 × 520, `--island-radius` 20px on every corner.
 - Motion: `--island-open-ms` 250 (scale 0.85 → 1, `--island-spring`), `--island-close-ms` 180, `--island-tab-ms` 160, `--island-fade-ms` 140, `--island-chip-in-ms` 200 (6px rise, 0.98 → 1), `--island-chip-out-ms` 130. Reduced motion: opacity only, ≤100ms, no loops.
 
 ## Layout and states

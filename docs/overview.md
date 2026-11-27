@@ -30,7 +30,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Main window (Chat, History, Settings) | ✅ live data, island look (always dark); mock only in the gallery | `src/windows/main/` |
 | Frameless window, custom controls, maximise | ✅ working | `WindowControls`, `useWindowMaximized` |
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
-| Island (top centre) | ✅ idle sliver, status pill (listening / thinking / speaking), hover or pinned panel (Ask, History, Settings, Pause), Clear chip; buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
+| Island (top centre) | ✅ floating notch; live card with your words while you talk, "Looking at {app}", the answer while Cue speaks, guide step + progress; Show me again / Clear after an answer; hover or pinned panel (Ask: recent exchanges + suggestions, History, Settings, Pause); buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
 | Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
 | Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
@@ -38,10 +38,10 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Cursor state machine + ask pipeline | ✅ working, tested against fakes | `electron/state.cjs`, `pipeline.cjs` |
 | Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
 | Settings and history persistence | ✅ working | `electron/store.cjs` |
-| Mic capture, text-to-speech | ✅ working | `electron/audio.cjs`, `src/windows/audio/` |
+| Mic capture, text-to-speech | ✅ mic working · natural voices (Deepgram Aura-2) streamed from the server, Windows voices as fallback and for Arabic, preview in Settings | `electron/audio.cjs`, `src/windows/audio/` |
 | Shortcuts | ✅ talk: hold Ctrl + Alt (default) or hold / tap Right Ctrl / Right Alt / Caps Lock / F8 · dictate: hold Ctrl + Win, typed where the text cursor is · Ctrl twice: island Ask box, focused · all via the sidecar hook; Ctrl+Shift+Space talk fallback without it · ⏳ dictation not yet run with live speech-to-text | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py`, `sendkeys.py` |
 | Sidecar (hotkey, clicks, capture, UIA, redaction) | ✅ every method in `docs/protocol.md` §1; snapshot ≈ 300 ms, only the app and the taskbar (rest greyed, covered parts from the app's own rendering); `zoom` close-ups; packaged as `sidecar.exe` | `electron/sidecar.cjs`, `sidecar/` |
-| Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
+| Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` and `/v1/speak` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
 | Unit tests | ✅ Vitest (`npm test`), pytest (`npm run test:sidecar`, `npm run test:server`) | `tests/`, `sidecar/tests/`, `server/tests/` |
 | Targeting evals | ✅ raw cases replayed through today's `snapshot.build()` · ✅ 30-case suite recorded hands-free (`record_suite.py`; cases stay local, git-ignored) · ✅ baseline measured (`docs/improvements.md` item 2) · ❌ window choice not replayed, caption text not scored | `server/evals/` |
