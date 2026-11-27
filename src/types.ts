@@ -78,7 +78,7 @@ export type MorphLook = 'window' | 'panel' | 'notch';
 
 /** One step of a main window ⇄ island morph, sent to the overlay that draws it. */
 export type MorphMessage =
-  | { id: number; phase: 'start'; from: Rect; to: Rect; fromRadius: number; toRadius: number; fromLook: MorphLook; toLook: MorphLook; ms: number }
+  | { id: number; phase: 'start'; from: Rect; to: Rect; fromRadius: number; toRadius: number; fromLook: MorphLook; toLook: MorphLook; ms: number; image?: string }
   | { id: number; phase: 'go' }
   | { id: number; phase: 'clear' };
 

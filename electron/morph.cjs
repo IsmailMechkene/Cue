@@ -15,7 +15,7 @@ const overlay = require('./overlay.cjs');
 
 /** Matches MORPH_MS in src/windows/overlay/MorphLayer.tsx. */
 const MORPH_MS = 420;
-const READY_TIMEOUT_MS = 200;
+const READY_TIMEOUT_MS = 300;
 
 let seq = 0;
 /** @type {Map<number, {ready: () => void, done: () => void}>} */
@@ -34,10 +34,12 @@ const withTimeout = (promise, ms) => Promise.race([promise, new Promise((r) => s
  * Starts a morph on `display`'s overlay. Rects are screen DIPs. `fromLook` / `toLook` pick the
  * surface: 'window' (main window: surface, dot grid, edge), 'panel' (island panel), 'notch'.
  * Returns null when no overlay can draw it (paused, display gone): the caller just swaps.
+ * `image` is a snapshot of the main window (JPEG data URL): the shape wears it at the window's
+ * end, so the window itself seems to shrink into the notch and grow back out of it.
  * @param {{ display: Electron.Display, from: Electron.Rectangle, to: Electron.Rectangle,
- *           fromRadius: number, toRadius: number, fromLook: string, toLook: string }} opts
+ *           fromRadius: number, toRadius: number, fromLook: string, toLook: string, image?: string }} opts
  */
-function start({ display, from, to, fromRadius, toRadius, fromLook, toLook }) {
+function start({ display, from, to, fromRadius, toRadius, fromLook, toLook, image }) {
   const win = overlay.forDisplay(display.id);
   if (!win) return null;
   const id = ++seq;
@@ -48,7 +50,7 @@ function start({ display, from, to, fromRadius, toRadius, fromLook, toLook }) {
   const done = new Promise((r) => (doneFn = r));
   waiting.set(id, { ready: readyFn, done: doneFn });
   const send = (payload) => !win.isDestroyed() && win.webContents.send('overlay:morph', { id, ...payload });
-  send({ phase: 'start', from: local(from), to: local(to), fromRadius, toRadius, fromLook, toLook, ms: MORPH_MS });
+  send({ phase: 'start', from: local(from), to: local(to), fromRadius, toRadius, fromLook, toLook, image, ms: MORPH_MS });
   return {
     /** The shape is on screen over the leaving surface. */
     ready: withTimeout(ready, READY_TIMEOUT_MS),

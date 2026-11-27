@@ -46,10 +46,9 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
 .main-window--maximized::after { display: none; }
 
 /* Morph to and from the island (electron/morph.cjs): the frame itself never moves, the overlay's
-   shape does that. Leaving, the content fades (110ms, CONTENT_FADE_MS in main.cjs) so the bare
-   frame matches the shape that replaces it; arriving, the content fades in over the frame. */
+   shape does that, wearing a snapshot of the window. Arriving with a stale snapshot, only the
+   content fades in over the frame. */
 .main-window--standalone > * { transition: opacity .2s ease-out; }
-html.win-morph-out .main-window--standalone > * { opacity: 0; transition-duration: .11s; }
 html.win-morph-in .main-window--standalone > * { opacity: 0; transition: none; }
 
 .main-window__content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }

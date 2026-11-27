@@ -1,24 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MorphLook, MorphMessage, Rect } from '../../types';
 
-/** Matches MORPH_MS in electron/morph.cjs (the main process sends the actual value). */
 type Start = Extract<MorphMessage, { phase: 'start' }>;
 
-/** One easing for every property, so the shape moves as one piece: quick off the mark, long settle. */
+/** One easing for the whole shape, so it moves as one piece: quick off the mark, long settle. */
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
-/** The surface each end of the morph wears, read from the island tokens so it matches exactly. */
+/**
+ * The surface each end of the morph wears, from the island tokens. Edges are what each surface
+ * really draws (the window's 1px inner edge, the notch's hairline), never a large blurred
+ * shadow: a blur would be repainted every frame on a full-screen window, and the real window
+ * has none, so it would pop at the swap.
+ */
 function look(kind: MorphLook) {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(name).trim();
   switch (kind) {
     case 'notch':
-      return { background: v('--island-bg'), shadow: v('--island-sliver-shadow'), dots: 0 };
+      return { background: v('--island-bg'), edge: `0 0 0 1px ${v('--island-edge')}`, dots: 0 };
     case 'panel':
-      return { background: v('--island-surface'), shadow: v('--island-shadow'), dots: 0 };
+      return { background: v('--island-surface'), edge: `0 0 0 1px ${v('--island-line')}`, dots: 0 };
     default:
-      // The main window: surface, faint dot grid, 1px edge.
-      return { background: v('--island-surface'), shadow: `0 0 0 1px ${v('--island-line')}, 0 24px 60px -16px rgba(0, 0, 0, 0.6)`, dots: 1 };
+      return { background: v('--island-surface'), edge: `inset 0 0 0 1px ${v('--island-line')}`, dots: 1 };
   }
 }
 
@@ -26,13 +29,15 @@ const box = (r: Rect, radius: number) => ({ left: `${r.x}px`, top: `${r.y}px`, w
 
 /**
  * The shape that travels between the main window and the island (electron/morph.cjs). It is
- * drawn over the leaving surface first, so hiding that surface changes nothing on screen; then
- * it flies to the destination, which appears in exactly the spot where it lands.
+ * drawn over the leaving surface first (wearing the window's snapshot at the window's end), so
+ * hiding that surface changes nothing on screen; then it flies to the destination, which
+ * appears in exactly the spot where it lands.
  */
 export function MorphLayer() {
   const [morph, setMorph] = useState<Start | null>(null);
   const shapeRef = useRef<HTMLDivElement>(null);
   const dotsRef = useRef<HTMLDivElement>(null);
+  const shotRef = useRef<HTMLImageElement>(null);
   const current = useRef<Start | null>(null);
   const running = useRef<Animation[]>([]);
 
@@ -51,16 +56,33 @@ export function MorphLayer() {
           const a = look(m.fromLook);
           const b = look(m.toLook);
           const timing: KeyframeAnimationOptions = { duration: m.ms, easing: EASE, fill: 'forwards' };
-          const move = shape.animate(
-            [
-              { ...box(m.from, m.fromRadius), backgroundColor: a.background, boxShadow: a.shadow },
-              { ...box(m.to, m.toRadius), backgroundColor: b.background, boxShadow: b.shadow },
-            ],
-            timing,
-          );
-          const dots = dotsRef.current?.animate([{ opacity: a.dots }, { opacity: b.dots }], { ...timing, duration: m.ms * 0.6 });
-          running.current = dots ? [move, dots] : [move];
-          move.onfinish = () => window.cue?.overlay.morphEvent(m.id, 'done');
+          const anims = [
+            shape.animate(
+              [
+                { ...box(m.from, m.fromRadius), backgroundColor: a.background, boxShadow: a.edge },
+                { ...box(m.to, m.toRadius), backgroundColor: b.background, boxShadow: b.edge },
+              ],
+              timing,
+            ),
+          ];
+          const dots = dotsRef.current?.animate([{ opacity: a.dots }, { opacity: b.dots }], { ...timing, easing: 'linear', duration: m.ms * 0.5 });
+          if (dots) anims.push(dots);
+          // The window's own picture: gone in the first third when leaving it, in over the last
+          // part when arriving, so the window appears with its content already showing.
+          const shot = shotRef.current;
+          if (shot) {
+            const leaving = m.fromLook === 'window';
+            anims.push(
+              shot.animate(
+                leaving
+                  ? [{ opacity: 1 }, { opacity: 0, offset: 0.32 }, { opacity: 0 }]
+                  : [{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }],
+                { duration: m.ms, easing: 'linear', fill: 'forwards' },
+              ),
+            );
+          }
+          running.current = anims;
+          anims[0].onfinish = () => window.cue?.overlay.morphEvent(m.id, 'done');
         } else if (msg.phase === 'clear') {
           if (current.current?.id !== msg.id) return;
           current.current = null;
@@ -71,22 +93,24 @@ export function MorphLayer() {
     [],
   );
 
-  // Drawn over the leaving surface: tell main once that frame is on screen.
+  // Drawn over the leaving surface (snapshot decoded first): tell main once that frame is up.
   useLayoutEffect(() => {
     if (!morph) return;
     const id = morph.id;
-    requestAnimationFrame(() => requestAnimationFrame(() => window.cue?.overlay.morphEvent(id, 'ready')));
+    const signal = () => requestAnimationFrame(() => requestAnimationFrame(() => window.cue?.overlay.morphEvent(id, 'ready')));
+    const shot = shotRef.current;
+    if (shot) shot.decode().then(signal, signal);
+    else signal();
   }, [morph]);
 
   if (!morph) return null;
   const a = look(morph.fromLook);
   return (
-    <div
-      ref={shapeRef}
-      className="morph"
-      style={{ ...box(morph.from, morph.fromRadius), backgroundColor: a.background, boxShadow: a.shadow }}
-    >
+    <div ref={shapeRef} className="morph" style={{ ...box(morph.from, morph.fromRadius), backgroundColor: a.background, boxShadow: a.edge }}>
       <div ref={dotsRef} className="morph__dots" style={{ opacity: a.dots }} />
+      {morph.image && (
+        <img ref={shotRef} className="morph__shot" src={morph.image} alt="" style={{ opacity: morph.fromLook === 'window' ? 1 : 0 }} />
+      )}
     </div>
   );
 }
