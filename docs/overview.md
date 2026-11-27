@@ -63,7 +63,7 @@ Dev env vars: `CUE_SERVER_URL` (default `http://127.0.0.1:8000`), `CUE_PYTHON`, 
 - `src/data/*.ts` is mock data for the gallery only; in Electron everything comes from the main process over `window.cue`.
 - The main process owns all real state (cursor, chat, pause, settings). Renderers only display what they're sent.
 - Windows are transparent and frameless. Re-showing one goes through `showWhenPainted` to avoid flicker, so don't call `win.show()` directly.
-- Cue is in the taskbar **or** the tray, never both. Tray left-click opens the island panel; the island stays visible next to the main window.
+- Cue is the main window **or** the island, never both: closing or minimising the window morphs it into the island's notch, and the island's expand button (tray Open Cue, Ctrl twice) morphs it back. It is in the taskbar **or** the tray, never both. Tray left-click opens the island panel.
 - Plain BEM-ish CSS with tokens from `src/styles/tokens.css`. No hard-coded theme colours.
 
 ## Keeping this file current (cheap)
