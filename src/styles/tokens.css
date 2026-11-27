@@ -33,7 +33,7 @@
   --island-raised: #1C1C1F; /* cards, selected rows, buttons */
   --island-raised-hover: #26262A;
   --island-line: rgba(255, 255, 255, 0.09);
-  --island-edge: rgba(255, 255, 255, 0.22); /* idle sliver hairline */
+  --island-edge: rgba(255, 255, 255, 0.16); /* idle notch hairline */
   --island-ink: #F2F2F3;
   --island-ink2: #9C9CA3;
   --island-dots: rgba(255, 255, 255, 0.05);

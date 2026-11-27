@@ -90,6 +90,7 @@ interface CueBridge {
     getModel: () => Promise<import('./types').IslandModel>;
     onModel: (callback: (model: import('./types').IslandModel) => void) => () => void;
     onPeek: (callback: (peeking: boolean) => void) => () => void;
+    onSuppressed: (callback: (hidden: boolean) => void) => () => void;
     onPrompt: (callback: () => void) => () => void;
     setRects: (rects: import('./types').IslandRects) => void;
     pin: () => void;

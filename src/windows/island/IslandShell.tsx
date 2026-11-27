@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { CueTriangle } from '../../components/icons';
 import { StatusContent } from './StatusContent';
 import { ISLAND, type IslandLayout, type IslandStatus } from './islandView';
 
@@ -16,6 +17,8 @@ interface Props {
   onLiveSize: (size: { width: number; height: number } | null) => void;
   /** The pointer rests on the notch: it widens a little before the panel opens. */
   peek?: boolean;
+  /** Hidden while the main window is open: the notch's triangle pops back in on return. */
+  away?: boolean;
 }
 
 /**
@@ -24,7 +27,7 @@ interface Props {
  * of the same point. All of it hangs from the notch's top edge, never from the screen edge.
  * Both are always rendered so CSS transitions can reverse mid-animation.
  */
-export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown, onLiveSize, peek = false }: Props) {
+export function IslandShell({ layout, status, reduced, capturing, panel, chips, onPanelPointerDown, onLiveSize, peek = false, away = false }: Props) {
   const open = layout === 'panel' || layout === 'wide';
   const measureRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -50,8 +53,11 @@ export function IslandShell({ layout, status, reduced, capturing, panel, chips, 
   const liveStyle = layout === 'status' && size ? ({ width: size.width, height: size.height } as CSSProperties) : undefined;
 
   return (
-    <div className={`island island-theme island--${layout} ${reduced ? 'island--reduced' : ''} ${capturing ? 'island--capture' : ''} ${peek ? 'island--peek' : ''}`}>
+    <div className={`island island-theme island--${layout} ${reduced ? 'island--reduced' : ''} ${capturing ? 'island--capture' : ''} ${peek ? 'island--peek' : ''} ${away ? 'island--away' : ''}`}>
       <div className="island__pill" aria-hidden={!status} style={liveStyle}>
+        <span className="island__mark" aria-hidden="true">
+          <CueTriangle size={7} glow={false} />
+        </span>
         <div ref={measureRef} className="island__measure">
           {status && <StatusContent key={status.kind} status={status} />}
         </div>

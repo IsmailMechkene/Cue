@@ -19,8 +19,8 @@
   position: absolute;
   top: var(--top);
   left: 50%;
-  width: 60px;
-  height: 7px;
+  width: 30px;
+  height: 10px;
   border-radius: 999px;
   overflow: hidden;
   background: var(--island-bg);
@@ -43,7 +43,21 @@
 .island--panel .island__pill,
 .island--wide .island__pill { opacity: 0; }
 /* Resting on the notch: it leans in (wider, a touch taller, brighter edge) before the panel opens. */
-.island--peek .island__pill { width: 92px; height: 10px; box-shadow: 0 0 0 1px var(--island-scroll-hover), 0 4px 14px rgba(0, 0, 0, 0.45); }
+.island--peek .island__pill { width: 44px; height: 14px; box-shadow: 0 0 0 1px var(--island-scroll-hover), 0 4px 14px rgba(0, 0, 0, 0.45); }
+
+/* Cue's triangle in the idle notch. Gone the moment the card grows; while the island is away
+   (main window open) it waits small and invisible, and pops in when the window lands here. */
+.island__mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  transform: translate(-50%, -50%);
+  transition: opacity 120ms ease, transform 320ms var(--island-spring);
+}
+.island--peek .island__mark { transform: translate(-50%, -50%) scale(1.25); }
+.island:not(.island--idle) .island__mark { opacity: 0; transition-duration: 80ms; }
+.island--away .island__mark { opacity: 0; transform: translate(-50%, -50%) scale(0.3); transition: none; }
 
 /* The content at its natural size, centred, so the card can grow around it. */
 .island__measure {
@@ -388,6 +402,7 @@
    No scaling, sliding, spring or looping: instant changes or a ≤100 ms fade. */
 
 .island--reduced .island__pill { transition: opacity 100ms linear; }
+.island--reduced .island__mark { transition: opacity 100ms linear; transform: translate(-50%, -50%); }
 .island--reduced .island__panel,
 .island--reduced.island--panel .island__panel,
 .island--reduced.island--wide .island__panel {

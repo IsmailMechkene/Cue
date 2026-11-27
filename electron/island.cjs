@@ -33,7 +33,7 @@ const FOCUS_CHECK_MS = 400;
 // A tray click first blurs (and closes) the pinned panel; that same click must not reopen it.
 const TRAY_REOPEN_GUARD_MS = 250;
 /** The idle notch in window-local DIPs: mirrors ISLAND.top / ISLAND.sliver in islandView.ts. */
-const NOTCH = { width: 60, height: 7, top: 4 };
+const NOTCH = { width: 30, height: 10, top: 4 };
 
 /** @type {Electron.BrowserWindow | undefined} */
 let win;
@@ -133,6 +133,8 @@ function reveal() {
  */
 function setSuppressed(on) {
   suppressed = on;
+  // The page hides the notch's triangle while away and pops it back in on return.
+  send('island:suppressed', on);
   if (on) model.dismiss();
   if (!alive()) return;
   if (on) {
