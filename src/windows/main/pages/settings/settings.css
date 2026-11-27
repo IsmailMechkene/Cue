@@ -54,6 +54,3 @@
 .settings-button--danger { color: var(--danger); }
 
 /* Fixed shortcuts (Dictate, Ask box): key caps, read-only */
-.settings-keys { display: flex; align-items: center; gap: 6px; }
-.settings-keys__part { display: flex; align-items: center; gap: 6px; }
-.settings-keys__plus { font-size: 11px; color: var(--ink2); }

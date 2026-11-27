@@ -22,6 +22,11 @@ export const DEFAULT_SETTINGS: Settings = {
   shareUsage: false,
 };
 
+/** The talk shortcut as separate keys (ShortcutKeys). */
+export function talkKeys(key: TalkKey): string[] {
+  return key === 'CtrlAlt' ? ['Ctrl', 'Alt'] : [TALK_KEY_LABELS[key]];
+}
+
 export const TALK_KEY_LABELS: Record<TalkKey, string> = {
   CtrlAlt: 'Ctrl + Alt',
   RightCtrl: 'Right Ctrl',

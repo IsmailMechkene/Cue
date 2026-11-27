@@ -2,7 +2,7 @@ export type PageId = 'chat' | 'history' | 'settings';
 
 export interface NavItem { id: PageId; label: string; icon: string; }
 
-export interface ChatSummary { id: string; title: string; app: string; }
+export interface ChatSummary { id: string; title: string; app: string; /** shortTime of its latest question. */ time?: string; }
 
 export interface Message {
   id: string;
@@ -12,7 +12,7 @@ export interface Message {
   action?: string;
 }
 
-export interface HistoryItem { question: string; app: string; time: string; }
+export interface HistoryItem { question: string; app: string; time: string; /** Cue's answer, previewed under the question. */ answer?: string; }
 export interface HistoryGroup { day: string; items: HistoryItem[]; }
 
 export interface GuideStep {
