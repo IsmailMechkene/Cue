@@ -256,13 +256,20 @@ class UiaClient:
             log.warning("UI Automation failed: %s", exc)
             return default
 
+    def collect_raw(self, hwnds: int | list[int], chromium: bool = False) -> list[RawElement]:
+        """Every element of one window, or of several (topmost first), unfiltered. The live
+        references stay on the worker until keep() says which ones to hold on to."""
+        hwnd_list = [hwnds] if isinstance(hwnds, int) else list(hwnds)
+        return self._run(lambda w: w.collect(hwnd_list, chromium), COLLECT_BUDGET_S, [])
+
+    def keep(self, ids: dict[str, int]) -> None:
+        """Snapshot id → RawElement.index, for element_rect() to re-read later."""
+        self._run(lambda w: w.keep(ids), RECT_BUDGET_S, None)
+
     def collect(self, hwnds: int | list[int], display: Rect, pointer: Point | None, chromium: bool = False) -> list[Element]:
         """Elements of one window, or of several (topmost first) in one list."""
-        hwnd_list = [hwnds] if isinstance(hwnds, int) else list(hwnds)
-        raw = self._run(lambda w: w.collect(hwnd_list, chromium), COLLECT_BUDGET_S, [])
-        picked = select(raw, display, pointer)
-        ids = {el.id: index for el, index in picked}
-        self._run(lambda w: w.keep(ids), RECT_BUDGET_S, None)
+        picked = select(self.collect_raw(hwnds, chromium), display, pointer)
+        self.keep({el.id: index for el, index in picked})
         return [el for el, _ in picked]
 
     def element_rect(self, eid: str) -> Rect | None:
