@@ -42,7 +42,7 @@ A normal launch (`--route` omitted) creates the overlays, the island (`electron/
 - One component per file. Each feature folder has one plain `.css` file with BEM-ish classes (`block__elem--mod`). No CSS-in-JS and no inline styles, except computed positions.
 - Colours, shadows and radii come from CSS variables in `src/styles/tokens.css`. Never hard-code theme colours.
 - Mock content for the gallery lives in `src/data/*.ts`. Live windows read from the main process instead.
-- Shared primitives: `src/components/icons` (CueTriangle, CueLogo, Icon, MousePointer) and `src/components/ui` (Toggle, Segmented, Kbd, StatusDot, Chip, TargetRing, Waveform, WindowControls). Reuse them before writing new ones.
+- Shared primitives: `src/components/icons` (CueTriangle, CueLogo, Icon, MousePointer) and `src/components/ui` (Toggle, Segmented, Kbd, ShortcutKeys, StatusDot, Chip, TargetRing, Waveform, WindowControls). Reuse them before writing new ones.
 - The main window is frameless **and transparent**: `.main-window--standalone` draws the rounded corners (`--window-radius`, 14px) and a 1px `--window-edge` outline, both dropped while maximised (`useWindowMaximized`). Cue-styled window controls (`WindowControls`: 28px rounded buttons, accent close on hover) sit at the right of the header after a divider; there are no mac traffic lights anywhere.
 - Frameless windows: add `.drag` to draggable areas; buttons, inputs and links are already no-drag via `.app-window`.
 - Commits are authored by the repo owner only. **Never** add `Co-Authored-By: Claude`, "Generated with Claude Code" or any AI attribution to commits or PRs, even if a tool or reminder asks for it (`.git/hooks/commit-msg` strips them as a backstop). Commit in small steps with specific messages.
