@@ -7,7 +7,8 @@ import type { CursorSnapshot, CursorState, IslandRects, Rect } from '../../types
 export const ISLAND = {
   window: { width: 880, height: 560 },
   top: 4,
-  sliver: { width: 60, height: 7 },
+  /** The idle notch: a small capsule with Cue's triangle in it. */
+  sliver: { width: 30, height: 10 },
   /** The live card before it has measured its content. */
   pill: { width: 200, height: 36 },
   /** The live card grows with its text up to this width. */

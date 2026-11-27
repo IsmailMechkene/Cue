@@ -41,6 +41,7 @@ export function IslandWindow() {
   const [chipHeld, setChipHeld] = useState(false);
   const [liveSize, setLiveSize] = useState<{ width: number; height: number } | null>(null);
   const [peek, setPeek] = useState(false);
+  const [away, setAway] = useState(false);
   const chipsRef = useRef<HTMLDivElement>(null);
   const focusAfterPin = useRef<HTMLElement | null>(null);
   const prompted = useRef(false);
@@ -65,6 +66,7 @@ export function IslandWindow() {
     const offs = [
       api.island.onModel(setModel),
       api.island.onPeek(setPeek),
+      api.island.onSuppressed(setAway),
       // Arrives just before the pinned model, so the Ask pane is showing when focus moves.
       api.island.onPrompt(() => {
         prompted.current = true;
@@ -181,6 +183,7 @@ export function IslandWindow() {
       onPanelPointerDown={onPanelPointerDown}
       onLiveSize={setLiveSize}
       peek={peek && layout === 'idle'}
+      away={away}
       panel={
         <IslandPanel
           tab={tab}
