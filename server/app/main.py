@@ -10,13 +10,15 @@ from fastapi.responses import JSONResponse
 
 from . import auth
 from .config import get_settings
-from .routes import ask, health, refine, transcribe
+from .routes import ask, health, refine, speak, transcribe
 
 log = logging.getLogger("cue_server")
 
 
 def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    # httpx logs every outgoing URL (query strings included); keep only its warnings.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     app = FastAPI(title="Cue server", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -43,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(ask.router)
     app.include_router(refine.router)
     app.include_router(transcribe.router)
+    app.include_router(speak.router)
     return app
 
 
