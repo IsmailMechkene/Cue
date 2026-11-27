@@ -19,20 +19,28 @@ function setOrigin(origin) {
   root.classList.toggle('win-to-tray', Boolean(origin));
 }
 
+// Morph from the island (electron/morph.cjs): the window appears exactly where the shape landed,
+// so the frame shows at once and only the content fades in (html.win-morph-in → removed).
 ipcRenderer.on('window:will-show', (_event, origin) => {
   const root = document.documentElement;
   clearTimeout(exitTimer);
-  setOrigin(origin);
-  root.classList.remove('win-exit');
-  root.classList.add('no-hover', 'win-enter');
+  const morphed = Boolean(origin?.morph);
+  setOrigin(morphed ? null : origin);
+  root.classList.remove('win-exit', 'win-morph-out');
+  root.classList.add('no-hover', morphed ? 'win-morph-in' : 'win-enter');
   window.addEventListener('pointermove', () => root.classList.remove('no-hover'), { once: true });
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       ipcRenderer.send('window:painted');
       // Dropping the start state runs the enter transition.
-      requestAnimationFrame(() => root.classList.remove('win-enter'));
+      requestAnimationFrame(() => root.classList.remove('win-enter', 'win-morph-in'));
     }),
   );
+});
+
+// Morph into the island: the content fades, the bare frame stays for the shape to take over.
+ipcRenderer.on('window:will-morph', () => {
+  document.documentElement.classList.add('win-morph-out');
 });
 
 ipcRenderer.on('window:will-hide', (_event, origin) => {
@@ -120,6 +128,9 @@ contextBridge.exposeInMainWorld('cue', {
     onPointer: (callback) => subscribe('overlay:pointer', callback),
     /** Where the guide bubble is (local DIPs), or null: the overlay takes clicks only there. */
     setHitRect: (rect) => ipcRenderer.send('overlay:hit-rect', rect ?? null),
+    /** Main window ⇄ island morph steps (electron/morph.cjs). */
+    onMorph: (callback) => subscribe('overlay:morph', callback),
+    morphEvent: (id, kind) => ipcRenderer.send('overlay:morph-event', { id, kind }),
   },
   guide: {
     /** 'next' | 'stop' | 'confirm', from the guide bubble and the confirm banner. */

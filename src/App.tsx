@@ -1,6 +1,7 @@
 import { MainWindow } from './windows/main/MainWindow';
 import { Onboarding } from './windows/onboarding/Onboarding';
 import { CursorOverlay } from './windows/overlay/CursorOverlay';
+import { MorphLayer } from './windows/overlay/MorphLayer';
 import { Gallery } from './gallery/Gallery';
 import { AudioWorker } from './windows/audio/AudioWorker';
 import { IslandWindow } from './windows/island/IslandWindow';
@@ -18,7 +19,12 @@ export function App({ route }: { route: Route }) {
     case 'onboarding':
       return <Onboarding />;
     case 'overlay':
-      return <CursorOverlay />;
+      return (
+        <>
+          <CursorOverlay />
+          <MorphLayer />
+        </>
+      );
     case 'gallery':
       return <Gallery />;
     case 'audio':

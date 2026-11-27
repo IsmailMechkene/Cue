@@ -1,10 +1,11 @@
-const { app, BrowserWindow, nativeTheme } = require('electron');
+const { app, BrowserWindow, nativeTheme, screen } = require('electron');
 const { buildWindow } = require('./windows.cjs');
 const { createTray } = require('./tray.cjs');
 const { registerIpc, broadcast } = require('./ipc.cjs');
 const store = require('./store.cjs');
 const overlay = require('./overlay.cjs');
 const island = require('./island.cjs');
+const morph = require('./morph.cjs');
 const { createCursorMachine } = require('./state.cjs');
 const sidecar = require('./sidecar.cjs');
 const audio = require('./audio.cjs');
@@ -47,26 +48,51 @@ function createWindow(name, { showWhenReady = true } = {}) {
 }
 
 /**
- * Cue is either in the taskbar or in the tray, never both:
- * - window open      → taskbar button, no tray icon
- * - minimise / close → window (and its taskbar button) hidden, tray icon shown
- * - tray click       → island panel (pinned); its "Open Cue" (or tray menu) → window again, tray icon removed
+ * Cue is the main window or the island, never both, and in the taskbar or the tray, never both:
+ * - window open      → taskbar button, no tray icon, island hidden
+ * - minimise / close → the window morphs into the island's notch (morph.cjs); tray icon shown
+ * - tray click       → island panel (pinned); its expand button (or tray menu Open Cue) → the
+ *                      island morphs back into the window, tray icon removed
  */
-function sendToTray({ animate = false } = {}) {
-  // Tray first: it is where the window shrinks to.
+async function sendToTray({ animate = false } = {}) {
   if (!tray || tray.isDestroyed()) tray = createTray({ onClick: island.togglePinned, openMain, quit, pause });
   const win = windows.main;
-  if (!win || win.isDestroyed() || !win.isVisible()) return;
+  if (!win || win.isDestroyed() || !win.isVisible()) return island.setSuppressed(false);
   if (!animate || win.isMinimized()) {
     win.hide();
+    island.setSuppressed(false);
     return;
   }
-  // Mac-style collapse: the renderer scales the window into the tray icon, then replies
-  // window:hide-ready (see preload.cjs). The fallback hides it even if no reply comes.
+  if (win.__hiding) return;
   win.__hiding = true;
-  win.webContents.send('window:will-hide', trayOrigin(win));
-  clearTimeout(win.__hideTimer);
-  win.__hideTimer = setTimeout(() => finishHide(win), HIDE_FALLBACK_MS);
+
+  const from = win.getBounds();
+  const display = screen.getDisplayMatching(from);
+  const anchor = morphAllowed() ? island.anchorRect(display) : null;
+  const m =
+    anchor && island.islandDisplay()?.id === display.id
+      ? morph.start({ display, from, to: anchor.rect, fromRadius: windowRadius(win), toRadius: NOTCH_RADIUS, fromLook: 'window', toLook: anchor.look })
+      : null;
+
+  if (!m) {
+    // No overlay to draw on (paused, reduced motion): the old collapse into the tray icon. The
+    // renderer replies window:hide-ready (preload.cjs); the fallback hides it anyway.
+    win.webContents.send('window:will-hide', trayOrigin(win));
+    clearTimeout(win.__hideTimer);
+    win.__hideTimer = setTimeout(() => finishHide(win), HIDE_FALLBACK_MS);
+    return;
+  }
+
+  // The content fades out, leaving the bare surface; the shape is drawn over it meanwhile.
+  win.webContents.send('window:will-morph');
+  await Promise.all([m.ready, delay(CONTENT_FADE_MS)]);
+  if (win.isDestroyed() || !win.__hiding) return m.clear(); // reopened meanwhile
+  win.__hiding = false;
+  win.hide();
+  await m.go();
+  island.setSuppressed(false);
+  // One frame for the island's notch to be on screen under the shape, then drop the shape.
+  setTimeout(() => m.clear(), 50);
 }
 
 function finishHide(win) {
@@ -74,7 +100,23 @@ function finishHide(win) {
   win.__hiding = false;
   clearTimeout(win.__hideTimer);
   win.hide();
+  island.setSuppressed(false);
 }
+
+// ---------------------------------------------------------------- morph helpers
+
+/** --window-radius in tokens.css; square while maximised. */
+const WINDOW_RADIUS = 14;
+/** The notch is 7px tall and fully round. */
+const NOTCH_RADIUS = 3.5;
+/** The island panel's --island-radius. */
+const PANEL_RADIUS = 20;
+/** .win-morph-out in MainWindow.css: the window's content fading before the shape takes over. */
+const CONTENT_FADE_MS = 110;
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const windowRadius = (win) => (win.isMaximized() ? 0 : WINDOW_RADIUS);
+const morphAllowed = () => !store.settings.get().reduceMotion;
 
 /**
  * Where the window collapses to and grows from: the point of the window closest to the tray
@@ -109,13 +151,15 @@ const HIDE_FALLBACK_MS = 400;
  * opacity 0, the preload replies `window:painted` after the next real paint, then it is
  * revealed (see electron/preload.cjs).
  */
-function showWhenPainted(win, show) {
+function showWhenPainted(win, show, { morphed = false, onReveal } = {}) {
   win.__hiding = false;
   clearTimeout(win.__hideTimer);
   win.setOpacity(0);
   show();
-  // Sent after show(): a window restored from minimised only has real bounds now.
-  win.webContents.send('window:will-show', trayOrigin(win));
+  // Sent after show(): a window restored from minimised only has real bounds now. After a
+  // morph the window appears where the shape landed and only its content fades in.
+  win.webContents.send('window:will-show', morphed ? { morph: true } : trayOrigin(win));
+  win.__onReveal = onReveal;
   clearTimeout(win.__revealTimer);
   win.__revealTimer = setTimeout(() => reveal(win), REVEAL_FALLBACK_MS);
 }
@@ -124,6 +168,9 @@ function reveal(win) {
   if (!win || win.isDestroyed()) return;
   clearTimeout(win.__revealTimer);
   win.setOpacity(1);
+  const done = win.__onReveal;
+  win.__onReveal = undefined;
+  done?.();
 }
 
 function getMainWindow() {
@@ -131,7 +178,11 @@ function getMainWindow() {
   if (!win || win.isDestroyed()) {
     win = createWindow('main', { showWhenReady: false });
     // First appearance goes through the same reveal as every later one (subtle zoom in).
-    win.once('ready-to-show', () => showWhenPainted(win, () => win.show()));
+    win.once('ready-to-show', () => {
+      win.__ready = true;
+      island.setSuppressed(true);
+      showWhenPainted(win, () => win.show());
+    });
     // Only reached if Windows minimises it (Win+Down, clicking its taskbar button).
     // Windows already animated it, so it is hidden without ours.
     // Our own – button goes straight to sendToTray and never minimises.
@@ -147,16 +198,53 @@ function getMainWindow() {
   return win;
 }
 
-function openMain() {
-  island.dismiss();
+let opening = false;
+
+async function openMain() {
   const win = getMainWindow();
-  showWhenPainted(win, () => {
-    // Minimised by Windows (not our button): restore() both un-minimises and shows it.
-    if (win.isMinimized()) win.restore();
-    else win.show();
-  });
-  win.focus();
   removeTray();
+  // Still loading (first open): ready-to-show reveals it and hides the island.
+  if (!win.__ready) return;
+  if (win.isVisible() && !win.__hiding) {
+    island.setSuppressed(true);
+    win.focus();
+    return;
+  }
+  if (opening) return;
+  opening = true;
+  try {
+    // Grows out of the island (its open panel, or the notch) into the window's own rect.
+    const to = win.isMinimized() ? win.getNormalBounds() : win.getBounds();
+    const display = screen.getDisplayMatching(to);
+    const anchor = morphAllowed() && !island.isSuppressed() ? island.anchorRect() : null;
+    const m =
+      anchor && island.islandDisplay()?.id === display.id
+        ? morph.start({
+            display,
+            from: anchor.rect,
+            to,
+            fromRadius: anchor.look === 'panel' ? PANEL_RADIUS : NOTCH_RADIUS,
+            toRadius: windowRadius(win),
+            fromLook: anchor.look,
+            toLook: 'window',
+          })
+        : null;
+    if (m) await m.ready; // the shape now covers the island, so hiding it changes nothing
+    island.setSuppressed(true);
+    if (m) await m.go();
+    showWhenPainted(
+      win,
+      () => {
+        // Minimised by Windows (not our button): restore() both un-minimises and shows it.
+        if (win.isMinimized()) win.restore();
+        else win.show();
+      },
+      { morphed: Boolean(m), onReveal: () => m?.clear() },
+    );
+    win.focus();
+  } finally {
+    opening = false;
+  }
 }
 
 function quit() {
@@ -301,7 +389,11 @@ function startCore() {
   island.createIsland();
   audio.createAudio();
   sidecar.start();
-  hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused, openPrompt: island.openPrompt });
+  // Ctrl twice: the island's Ask box, or the main window while it is open (the island is hidden).
+  const openPrompt = () => {
+    if (island.openPrompt() === false) openMain();
+  };
+  hotkey = setupHotkey({ pipeline, cursor, isPaused: () => paused, openPrompt });
   updater.setupUpdater((status) => broadcast('updates:changed', status));
 }
 
@@ -315,3 +407,4 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+

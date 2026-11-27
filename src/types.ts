@@ -73,6 +73,15 @@ export interface HistoryEntry {
 /** Rectangle in screen DIPs (Electron coordinates), unless a field says otherwise. */
 export interface Rect { x: number; y: number; width: number; height: number; }
 
+/** How the morphing shape looks at each end (electron/morph.cjs). */
+export type MorphLook = 'window' | 'panel' | 'notch';
+
+/** One step of a main window ⇄ island morph, sent to the overlay that draws it. */
+export type MorphMessage =
+  | { id: number; phase: 'start'; from: Rect; to: Rect; fromRadius: number; toRadius: number; fromLook: MorphLook; toLook: MorphLook; ms: number }
+  | { id: number; phase: 'go' }
+  | { id: number; phase: 'clear' };
+
 /** States of the real cursor (electron/state.cjs). */
 /** dictating: Ctrl + Win held; what you say is typed where the text cursor is, nothing is asked. */
 export type CursorState = 'idle' | 'listening' | 'dictating' | 'thinking' | 'speaking' | 'pointing' | 'notFound' | 'guide';
