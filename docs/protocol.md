@@ -50,14 +50,20 @@ An unknown method must return an `error` with code `unknown_method`. It must nev
 | `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool, prefer_pid?: int, only_app?: bool}` | `Snapshot` (below) | 4 s |
 | `zoom` | `{center: {x, y}, size?: int (400), prefer_pid?: int, only_app?: bool, hide_sensitive?: bool}` | `{image_png, image_size, region: Rect, scale}`: a full-resolution close-up around `center`, clipped to its display; same greying and redaction as `snapshot` (fields from the latest snapshot). Sends `captured` too | 4 s |
 | `element_rect` | `{id: str}`, an id from the **latest** snapshot | `{rect: Rect}`, or error `not_found` | 0.8 s |
-| `set_hotkey` | `{key: "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
+| `set_hotkey` | `{key: "CtrlAlt" \| "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
+| `type_text` | `{text: str (≤ 5000)}` | `{"ok": true, "typed": int}`, or error `modifiers_held` if Ctrl / Alt / Win / Shift stay down for 3 s | 5 s |
+| `foreground_window` | `{}` | `{hwnd: int}` (0 if none) | 0.3 s |
+| `focus_window` | `{hwnd: int}` | `{"ok": bool}` | 1 s |
 | `set_paused` | `{paused: bool}` | `{"ok": true}` | 5 s |
 | `watch_clicks` | `{enabled: bool}` (also turns `key` events on and off) | `{"ok": true}` | 5 s |
 
 Notes:
 - **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. With `prefer_pid` (guides), that app's windows are used wherever the pointer is, falling back to the pointer rule if it has none. Elements come from the app's main window **and** its windows above it (an open menu, a dropdown, a dialog), up to 4. The `captured` event is sent the moment the screen has been grabbed. With `only_app` (default true), the image keeps only pixels whose topmost window is the app's or the taskbar; everything else is grey (48, 48, 48), and parts of the app's main window covered by other windows (Cue's own included) are filled from the app's own rendering (`PrintWindow`). Image coordinates are unchanged. Taskbar controls are added to `elements`. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
 - **`element_rect`** re-queries one element so pointing uses fresh bounds (the window may have moved). Electron falls back to the snapshot rect on error or timeout.
-- **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `RightCtrl`, `hold`, not paused.
+- **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `CtrlAlt`, `hold`, not paused. `CtrlAlt` means Ctrl and Alt held together, either side. Paused stops talking and dictating; Ctrl twice still sends `prompt`.
+- **Chords** (`CtrlAlt`, and Ctrl + Win for dictation) start once both keys have been held 0.18 s with no other key: AltGr + e (Windows sends Ctrl + Alt for AltGr) or Ctrl + Alt + T never start. Another key while one is active sends `…_cancel`. When a chord starts, the sidecar presses the unassigned key 0xE8 so letting go of Win doesn't open Start and letting go of Alt doesn't focus a menu bar. The hook ignores 0xE8 and `VK_PACKET` (typed text) always, and other injected keys unless `CUE_SIDECAR_ALLOW_INJECTED=1`.
+- **`type_text`** (dictation) waits until no modifier is held, then types into whatever has keyboard focus as Unicode `SendInput` (one line: newlines and tabs become spaces).
+- **`foreground_window` / `focus_window`**: the island remembers the focused window before taking focus and gives it back on close. `focus_window` presses 0xE8 first, because Windows only lets the process behind the last input take the foreground; that is also how Ctrl twice can focus the island's Ask box.
 - **`watch_clicks`** is enabled only while a guide is on screen. Keep the click watcher off otherwise. Never use a low-level mouse hook for it: the hook makes every click on the system wait for the sidecar.
 
 ### Events
@@ -66,6 +72,11 @@ Notes:
 | `ready` | `{}` | Optional, once the hooks are running. A successful `ping` counts as ready too |
 | `talk_down` | `{}` | Hold mode: talk key pressed. Tap mode: 1st, 3rd, … tap. Ignore key auto-repeat. Send nothing while paused |
 | `talk_up` | `{}` | Hold mode: talk key released. Tap mode: 2nd, 4th, … tap |
+| `talk_cancel` | `{}` | Another key went down while the talk chord was held: it was a shortcut. Electron drops the press without asking |
+| `dictate_down` | `{}` | Ctrl + Win held 0.18 s (no other key) |
+| `dictate_up` | `{}` | Ctrl or Win released |
+| `dictate_cancel` | `{}` | Another key went down while Ctrl + Win was held |
+| `prompt` | `{}` | Ctrl pressed twice (each ≤ 0.3 s, ≤ 0.4 s apart, nothing else in between) |
 | `click` | `{x, y, button: "left" \| "right" \| "middle"}` | Mouse **down**, only while `watch_clicks` is enabled |
 | `key` | `{}` | Any key down other than the talk key, only while `watch_clicks` is enabled, at most every 0.5 s. Never says which key |
 | `captured` | `{}` | During `snapshot`, right after the screen grab (Electron hides its overlays until then) |

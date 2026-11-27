@@ -11,17 +11,20 @@ import os
 import sys
 from typing import BinaryIO
 
-from . import __version__
+from . import __version__, sendkeys
 from .dispatcher import Dispatcher
 from .hotkey import HotkeyListener
 from .mouse import ClickListener
 from .snapshot import Snapshotter
 from .protocol import (
     ElementRectParams,
+    FocusWindowParams,
     NoParams,
     SetHotkeyParams,
     SetPausedParams,
+    SidecarError,
     SnapshotParams,
+    TypeTextParams,
     WatchClicksParams,
     ZoomParams,
     Writer,
@@ -86,6 +89,25 @@ class Sidecar:
         def set_paused(p: SetPausedParams) -> dict:
             self.hotkey.set_paused(p.paused)
             return {"ok": True}
+
+        @d.method("type_text", TypeTextParams)
+        def type_text(p: TypeTextParams) -> dict:
+            # Dictation: types into whatever has keyboard focus, once Ctrl / Win are released.
+            try:
+                typed = sendkeys.type_text(p.text)
+            except TimeoutError as exc:
+                raise SidecarError("modifiers_held", str(exc)) from exc
+            return {"ok": True, "typed": typed}
+
+        @d.method("foreground_window", NoParams)
+        def foreground_window(_: NoParams) -> dict:
+            # The island remembers it before taking focus, to hand focus back on close.
+            return {"hwnd": sendkeys.foreground_window()}
+
+        @d.method("focus_window", FocusWindowParams)
+        def focus_window(p: FocusWindowParams) -> dict:
+            # Ctrl twice: Windows only lets the process behind the last input take the foreground.
+            return {"ok": sendkeys.focus_window(p.hwnd)}
 
         @d.method("watch_clicks", WatchClicksParams)
         def watch_clicks(p: WatchClicksParams) -> dict:
