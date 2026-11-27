@@ -5,7 +5,8 @@
 @keyframes cueRingIn { from { opacity: 0; transform: scale(1.18); } to { opacity: 1; transform: scale(1); } }
 @keyframes cueBubbleIn { from { opacity: 0; transform: translateY(var(--rise, -6px)) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes cueWave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
-@keyframes cueTrace { from { stroke-dashoffset: 64; } to { stroke-dashoffset: 0; } }
+@keyframes cueTrace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes cueBreath { 0%, 100% { fill-opacity: 0.1; } 50% { fill-opacity: 0.38; } }
 @keyframes cuePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 @keyframes cueBubble { 0%, 100% { opacity: 0; transform: translateY(4px); } 12%, 88% { opacity: 1; transform: translateY(0); } }
 @keyframes cueFly {
