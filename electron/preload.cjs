@@ -19,15 +19,19 @@ function setOrigin(origin) {
   root.classList.toggle('win-to-tray', Boolean(origin));
 }
 
-// Morph from the island (electron/morph.cjs): the window appears exactly where the shape landed,
-// so the frame shows at once and only the content fades in (html.win-morph-in → removed).
+// Morph from the island (electron/morph.cjs): the window appears exactly where the shape landed.
+// The shape wore the window's snapshot, so it shows at once; if the snapshot was stale (fadeIn),
+// only the content fades in (html.win-morph-in → removed).
 ipcRenderer.on('window:will-show', (_event, origin) => {
   const root = document.documentElement;
   clearTimeout(exitTimer);
   const morphed = Boolean(origin?.morph);
   setOrigin(morphed ? null : origin);
-  root.classList.remove('win-exit', 'win-morph-out');
-  root.classList.add('no-hover', morphed ? 'win-morph-in' : 'win-enter');
+  root.classList.remove('win-exit');
+  // Arriving with its own snapshot already on the shape: nothing to fade in.
+  if (!morphed) root.classList.add('win-enter');
+  else if (origin.fadeIn !== false) root.classList.add('win-morph-in');
+  root.classList.add('no-hover');
   window.addEventListener('pointermove', () => root.classList.remove('no-hover'), { once: true });
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
@@ -36,11 +40,6 @@ ipcRenderer.on('window:will-show', (_event, origin) => {
       requestAnimationFrame(() => root.classList.remove('win-enter', 'win-morph-in'));
     }),
   );
-});
-
-// Morph into the island: the content fades, the bare frame stays for the shape to take over.
-ipcRenderer.on('window:will-morph', () => {
-  document.documentElement.classList.add('win-morph-out');
 });
 
 ipcRenderer.on('window:will-hide', (_event, origin) => {
@@ -165,6 +164,8 @@ contextBridge.exposeInMainWorld('cue', {
     onModel: (callback) => subscribe('island:model', callback),
     /** The pointer rests on the notch; the panel opens in a moment. */
     onPeek: (callback) => subscribe('island:peek', callback),
+    /** true while the main window is open and the island is hidden. */
+    onSuppressed: (callback) => subscribe('island:suppressed', callback),
     /** Ctrl twice: show the Ask tab and focus its box (the model change follows). */
     onPrompt: (callback) => subscribe('island:prompt', callback),
     /** Where the page is drawn (window-local DIPs): hover opens the panel, hit takes clicks. */

@@ -69,10 +69,12 @@ async function sendToTray({ animate = false } = {}) {
   const from = win.getBounds();
   const display = screen.getDisplayMatching(from);
   const anchor = morphAllowed() ? island.anchorRect(display) : null;
-  const m =
-    anchor && island.islandDisplay()?.id === display.id
-      ? morph.start({ display, from, to: anchor.rect, fromRadius: windowRadius(win), toRadius: NOTCH_RADIUS, fromLook: 'window', toLook: anchor.look })
-      : null;
+  const canMorph = anchor && island.islandDisplay()?.id === display.id && overlay.forDisplay(display.id);
+  // The shape wears a snapshot of the window, so the window itself seems to shrink.
+  const image = canMorph ? await snapshot(win) : undefined;
+  const m = canMorph
+    ? morph.start({ display, from, to: anchor.rect, fromRadius: windowRadius(win), toRadius: NOTCH_RADIUS, fromLook: 'window', toLook: anchor.look, image })
+    : null;
 
   if (!m) {
     // No overlay to draw on (paused, reduced motion): the old collapse into the tray icon. The
@@ -83,9 +85,8 @@ async function sendToTray({ animate = false } = {}) {
     return;
   }
 
-  // The content fades out, leaving the bare surface; the shape is drawn over it meanwhile.
-  win.webContents.send('window:will-morph');
-  await Promise.all([m.ready, delay(CONTENT_FADE_MS)]);
+  // The shape now covers the window pixel for pixel: hiding it changes nothing on screen.
+  await m.ready;
   if (win.isDestroyed() || !win.__hiding) return m.clear(); // reopened meanwhile
   win.__hiding = false;
   win.hide();
@@ -107,14 +108,29 @@ function finishHide(win) {
 
 /** --window-radius in tokens.css; square while maximised. */
 const WINDOW_RADIUS = 14;
-/** The notch is 7px tall and fully round. */
-const NOTCH_RADIUS = 3.5;
+/** The notch is 10px tall and fully round. */
+const NOTCH_RADIUS = 5;
 /** The island panel's --island-radius. */
 const PANEL_RADIUS = 20;
-/** .win-morph-out in MainWindow.css: the window's content fading before the shape takes over. */
-const CONTENT_FADE_MS = 110;
+/** The window's last snapshot (taken as it collapses), reused to grow it back out of the island. */
+let lastShot = null;
 
-const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+/**
+ * A JPEG of the window as it looks now, for the morph. JPEG encodes in a few ms where PNG takes
+ * tens; the corners it fills in black are clipped by the shape's own rounding.
+ */
+async function snapshot(win) {
+  try {
+    const img = await win.webContents.capturePage();
+    if (img.isEmpty()) return undefined;
+    const b = win.getBounds();
+    lastShot = { url: `data:image/jpeg;base64,${img.toJPEG(88).toString('base64')}`, width: b.width, height: b.height };
+    return lastShot.url;
+  } catch {
+    return undefined;
+  }
+}
+
 const windowRadius = (win) => (win.isMaximized() ? 0 : WINDOW_RADIUS);
 const morphAllowed = () => !store.settings.get().reduceMotion;
 
@@ -151,14 +167,14 @@ const HIDE_FALLBACK_MS = 400;
  * opacity 0, the preload replies `window:painted` after the next real paint, then it is
  * revealed (see electron/preload.cjs).
  */
-function showWhenPainted(win, show, { morphed = false, onReveal } = {}) {
+function showWhenPainted(win, show, { morphed = false, fadeIn = true, onReveal } = {}) {
   win.__hiding = false;
   clearTimeout(win.__hideTimer);
   win.setOpacity(0);
   show();
   // Sent after show(): a window restored from minimised only has real bounds now. After a
   // morph the window appears where the shape landed and only its content fades in.
-  win.webContents.send('window:will-show', morphed ? { morph: true } : trayOrigin(win));
+  win.webContents.send('window:will-show', morphed ? { morph: true, fadeIn } : trayOrigin(win));
   win.__onReveal = onReveal;
   clearTimeout(win.__revealTimer);
   win.__revealTimer = setTimeout(() => reveal(win), REVEAL_FALLBACK_MS);
@@ -217,6 +233,9 @@ async function openMain() {
     const to = win.isMinimized() ? win.getNormalBounds() : win.getBounds();
     const display = screen.getDisplayMatching(to);
     const anchor = morphAllowed() && !island.isSuppressed() ? island.anchorRect() : null;
+    // The window's last picture, if it still has that size and nothing it shows has changed
+    // since: it then appears with its content already showing instead of fading it in.
+    const image = lastShot && !lastShot.stale && lastShot.width === to.width && lastShot.height === to.height ? lastShot.url : undefined;
     const m =
       anchor && island.islandDisplay()?.id === display.id
         ? morph.start({
@@ -227,6 +246,7 @@ async function openMain() {
             toRadius: windowRadius(win),
             fromLook: anchor.look,
             toLook: 'window',
+            image,
           })
         : null;
     if (m) await m.ready; // the shape now covers the island, so hiding it changes nothing
@@ -239,7 +259,7 @@ async function openMain() {
         if (win.isMinimized()) win.restore();
         else win.show();
       },
-      { morphed: Boolean(m), onReveal: () => m?.clear() },
+      { morphed: Boolean(m), fadeIn: !(m && image), onReveal: () => m?.clear() },
     );
     win.focus();
   } finally {
@@ -286,7 +306,11 @@ const guide = createGuide({ cursor, pipeline });
 /** @type {ReturnType<typeof setupHotkey> | undefined} */
 let hotkey;
 
-pipeline.on('chat', (chat) => broadcast('chat:changed', chat));
+pipeline.on('chat', (chat) => {
+  broadcast('chat:changed', chat);
+  // The window's snapshot no longer matches what it would show.
+  if (lastShot) lastShot.stale = true;
+});
 // Mic level only matters to the overlays (Listening waveform) and the island's meter.
 pipeline.on('level', (level) => {
   overlay.send('cursor:level', level);
@@ -309,6 +333,7 @@ function applyLoginItem(openAtLogin) {
 }
 
 store.settings.onChange((s, changed) => {
+  if (lastShot) lastShot.stale = true;
   if ('theme' in changed) applyTheme(s.theme);
   if ('openAtLogin' in changed) applyLoginItem(s.openAtLogin);
 });
@@ -407,4 +432,5 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
 
