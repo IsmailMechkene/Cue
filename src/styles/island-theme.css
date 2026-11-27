@@ -1,6 +1,6 @@
 /* The island's look, shared by the island (src/windows/island) and the main window.
    .island-theme re-points the page tokens at the --island-* ones (always dark), so any page
-   inside it - History, Guides, Settings - renders in the island style. */
+   inside it - History, Settings - renders in the island style. */
 
 .island-theme {
   --bg: var(--island-surface);
@@ -142,7 +142,6 @@ html.no-hover .island-tip::after { opacity: 0; }
 .island-tile--privacy { --tint: var(--island-tint-privacy); }
 .island-tile--chat { --tint: var(--island-tint-chat); }
 .island-tile--history { --tint: var(--island-tint-history); }
-.island-tile--guides { --tint: var(--island-tint-guides); }
 .island-tile--settings { --tint: var(--island-tint-about); }
 
 /* ---------------------------------------------------------------- reused pages */

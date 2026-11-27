@@ -11,7 +11,6 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ChatPage } from './pages/chat/ChatPage';
 import { HistoryPage } from './pages/HistoryPage';
-import { GuidesPage } from './pages/guides/GuidesPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import './MainWindow.css';
 
@@ -22,7 +21,7 @@ interface Props {
 
 /**
  * Main app window: sidebar navigation + the selected page.
- * In Electron everything is live (chat, history, guides, settings). Embedded in the gallery
+ * In Electron everything is live (chat, history, settings). Embedded in the gallery
  * (no window.cue) it shows the mock data from src/data instead.
  */
 export function MainWindow({ standalone = false }: Props) {
@@ -72,7 +71,6 @@ export function MainWindow({ standalone = false }: Props) {
             <ChatPage messages={SAMPLE_MESSAGES} />
           ))}
         {page === 'history' && <HistoryPage live={live} entries={history} onOpen={openChat} />}
-        {page === 'guides' && <GuidesPage live={live} />}
         {page === 'settings' && <SettingsPage />}
       </main>
     </div>

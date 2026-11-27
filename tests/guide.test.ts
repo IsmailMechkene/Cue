@@ -15,7 +15,6 @@ function setup() {
     sidecar: { on: (e: string, fn: (...a: unknown[]) => void) => sidecarEvents.on(e, fn), notify: vi.fn() },
     api: { ask: vi.fn<(req: Answer) => Promise<Answer>>() },
     audio: { speak: vi.fn(), cancelSpeech: vi.fn() },
-    store: { guides: { save: vi.fn(), get: vi.fn() } },
     coords: {
       toPhysical: (r: unknown) => r,
       hit: (p: { x: number; y: number }, r: { x: number; y: number; width: number; height: number }) =>
@@ -28,7 +27,6 @@ function setup() {
     '../electron/sidecar.cjs': fakes.sidecar,
     '../electron/api.cjs': fakes.api,
     '../electron/audio.cjs': fakes.audio,
-    '../electron/store.cjs': fakes.store,
     '../electron/coords.cjs': fakes.coords,
     '../electron/overlay.cjs': fakes.overlay,
   };
@@ -179,7 +177,7 @@ describe('guide', () => {
     expect(fakes.api.ask).toHaveBeenCalledTimes(1);
   });
 
-  it('Next moves on even without a target; Stop ends without saving', async () => {
+  it('Next moves on even without a target; Stop ends the guide', async () => {
     const { cursor, start, guide, fakes } = setup();
     fakes.api.ask.mockResolvedValue(ready(null));
     start(STEPS);
@@ -189,7 +187,6 @@ describe('guide', () => {
     expect(cursor.get().step).toMatchObject({ index: 1 });
     guide.action('stop');
     expect(cursor.get().state).toBe('idle');
-    expect(fakes.store.guides.save).not.toHaveBeenCalled();
   });
 
   it('looks again once typing pauses, using the guide app and naming it', async () => {

@@ -135,13 +135,6 @@ contextBridge.exposeInMainWorld('cue', {
     open: (chatId) => ipcRenderer.send('chat:open', chatId),
     replay: () => ipcRenderer.send('chat:replay'),
   },
-  guides: {
-    list: () => ipcRenderer.invoke('guides:list'),
-    onChange: (callback) => subscribe('guides:changed', callback),
-    run: (id) => ipcRenderer.send('guides:run', id),
-    remove: (id) => ipcRenderer.send('guides:remove', id),
-  },
-  // Only used by the hidden audio window (src/windows/audio/AudioWorker.tsx).
   audio: {
     onCommand: (callback) => subscribe('audio:command', callback),
     chunk: (pcm) => ipcRenderer.send('audio:chunk', pcm),

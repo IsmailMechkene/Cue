@@ -3,19 +3,17 @@ import { Pause, Play } from 'lucide-react';
 import { ICON_PATHS } from '../../constants/brand';
 import { Icon } from '../../components/icons';
 import { HistoryPage } from '../main/pages/HistoryPage';
-import { GuidesPage } from '../main/pages/guides/GuidesPage';
 import type { SettingsSection } from '../main/pages/settings/SettingsPage';
 import type { ChatThread, HistoryEntry, Settings } from '../../types';
 import { TabStrip, type IslandTab } from './TabStrip';
 import { AskTab } from './AskTab';
 import { SettingsPanel } from './SettingsPanel';
 
-export type IslandTabId = 'ask' | 'history' | 'guides' | 'settings';
+export type IslandTabId = 'ask' | 'history' | 'settings';
 
 const TABS: IslandTab[] = [
   { id: 'ask', label: 'Ask', icon: ICON_PATHS.chat },
   { id: 'history', label: 'History', icon: ICON_PATHS.history },
-  { id: 'guides', label: 'Guides', icon: ICON_PATHS.guides },
 ];
 
 interface Props {
@@ -90,7 +88,6 @@ export const IslandPanel = memo(function IslandPanel({ tab, onTab, section, onSe
             }}
           />,
         )}
-        {pane('guides', <GuidesPage live />)}
         {pane('settings', <SettingsPanel section={section} onSection={onSection} />)}
       </div>
     </div>

@@ -138,5 +138,5 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
 .page-header__trail { display: flex; align-items: center; gap: 6px; flex: none; }
 .page-header__divider { width: 1px; height: 16px; margin: 0 4px; background: var(--island-line); }
 
-/* Scrollable page body shared by History / Guides / Settings */
+/* Scrollable page body shared by History / Settings */
 .page-body { flex: 1; min-height: 0; overflow: auto; }

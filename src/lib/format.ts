@@ -1,4 +1,4 @@
-import type { ChatSummary, ChatThread, HistoryEntry, HistoryGroup, Message, SavedGuide, StoredGuide } from '../types';
+import type { ChatSummary, ChatThread, HistoryEntry, HistoryGroup, Message } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,9 +48,4 @@ export function chatMessages(chat: ChatThread): Message[] {
   });
   if (chat.pending) messages.push({ id: `${chat.id}-pending`, from: 'me', text: chat.pending });
   return messages;
-}
-
-/** Guides page rows. */
-export function guideRows(guides: StoredGuide[], now = Date.now()): SavedGuide[] {
-  return guides.map((g) => ({ id: g.id, title: g.title, app: g.app, steps: g.steps, lastRun: shortTime(g.lastRun, now) }));
 }

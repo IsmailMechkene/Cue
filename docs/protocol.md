@@ -162,7 +162,7 @@ How Electron reacts:
 
 An `element_id` that isn't in the snapshot counts as not found, so validate on the server first.
 
-**Guide re-targeting.** For steps 2…n (every step of a saved guide being re-run, and any re-check while a step is showing), Electron takes a fresh snapshot and sends the original `question`, `turns: []`, and `guide: {steps, index}`. The reply is an `Answer` for `steps[index]` on the **new** screen, plus `guide_status`:
+**Guide re-targeting.** For steps 2…n (and any re-check while a step is showing), Electron takes a fresh snapshot and sends the original `question`, `turns: []`, and `guide: {steps, index}`. The reply is an `Answer` for `steps[index]` on the **new** screen, plus `guide_status`:
 
 | `guide_status` | Meaning | Electron |
 |---|---|---|
