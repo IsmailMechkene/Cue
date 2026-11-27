@@ -152,6 +152,8 @@ contextBridge.exposeInMainWorld('cue', {
     /** {open, pinned}: whether the panel is showing and whether it holds focus. */
     getModel: () => ipcRenderer.invoke('island:get-model'),
     onModel: (callback) => subscribe('island:model', callback),
+    /** The pointer rests on the notch; the panel opens in a moment. */
+    onPeek: (callback) => subscribe('island:peek', callback),
     /** Ctrl twice: show the Ask tab and focus its box (the model change follows). */
     onPrompt: (callback) => subscribe('island:prompt', callback),
     /** Where the page is drawn (window-local DIPs): hover opens the panel, hit takes clicks. */

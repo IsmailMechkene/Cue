@@ -48,7 +48,7 @@ let focusCheck;
 let previousHwnd = 0;
 let pinToken = 0;
 
-const model = createIslandModel({ onChange: applyModel });
+const model = createIslandModel({ onChange: applyModel, onPeek: (peeking) => send('island:peek', peeking) });
 
 const alive = () => Boolean(win && !win.isDestroyed());
 
