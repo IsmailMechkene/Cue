@@ -1,6 +1,6 @@
 .main-window {
   display: grid;
-  grid-template-columns: minmax(170px, 230px) minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr);
   height: 640px;
   font-size: 13px;
 }
@@ -47,14 +47,14 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
 
 .main-window__content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
-/* Sidebar: same rows as the island's Settings sidebar (tinted tiles, raised selection). */
+/* Sidebar: brand, New chat, chats by day, History / Settings, status card. */
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-height: 0;
-  padding: 0 12px 12px;
+  padding: 0 10px 10px;
   border-right: 1px solid var(--island-line);
+  background: rgba(0, 0, 0, 0.22);
 }
 
 /* Same height as .page-header so both columns share one top line. */
@@ -65,17 +65,76 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
   align-items: center;
   gap: 8px;
   padding: 0 8px;
-  margin-bottom: 2px;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.nav-item {
-  height: 40px;
-  padding: 0 10px;
+.sidebar__new {
+  height: 36px;
+  flex: none;
+  padding: 0 12px;
   border: 0;
   border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
+  color: var(--island-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sidebar__new:hover { background: var(--island-raised-hover); }
+.sidebar__new svg { color: var(--island-accent-ink); }
+
+.sidebar__chats {
+  flex: 1;
+  min-height: 0;
+  margin: 8px -4px 0;
+  padding: 0 4px 8px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar__group { display: flex; flex-direction: column; gap: 1px; }
+.sidebar__label { padding: 14px 10px 6px; }
+.sidebar__empty { margin: 14px 10px 0; font-size: 12px; line-height: 1.5; color: var(--island-ink2); }
+
+/* Two lines: the chat's first question, then its app. */
+.chat-link {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  background: transparent;
+  color: var(--island-ink);
+  text-align: left;
+}
+.chat-link:hover { background: var(--island-fill); }
+.chat-link--active,
+.chat-link--active:hover { background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
+.chat-link__title,
+.chat-link__app { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-link__title { font-size: 13px; }
+.chat-link__app { font-size: 11px; color: var(--island-ink2); }
+
+.sidebar__nav {
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--island-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav-item {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -88,41 +147,25 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
 .nav-item[aria-current="page"],
 .nav-item[aria-current="page"]:hover { background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
 
-.sidebar__label { padding: 18px 10px 6px; }
-
-.sidebar__chats { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
-
-.chat-link {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: transparent;
-  color: var(--island-ink2);
-  font-size: 13px;
-  text-align: left;
-}
-.chat-link:hover { background: var(--island-fill); color: var(--island-ink); }
-/* Lighter than the active nav item so the page stays the main selection. */
-.chat-link--active,
-.chat-link--active:hover { background: var(--island-fill); color: var(--island-ink); }
-.chat-link__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.sidebar__footer {
+/* Ready / Paused, the talk shortcut, and Pause. */
+.sidebar__status {
+  flex: none;
   margin-top: 8px;
-  padding: 12px 2px 0 8px;
-  border-top: 1px solid var(--island-line);
+  padding: 10px 10px 10px 12px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  background: var(--island-raised);
+  box-shadow: 0 0 0 1px var(--island-line);
 }
-.sidebar__status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--island-ink2); }
+.sidebar__status-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sidebar__status-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.sidebar__status-sub { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--island-ink2); white-space: nowrap; }
+.sidebar__status-sub .kbd { padding: 2px 6px; font-size: 10.5px; background: var(--island-raised-hover); }
+.sidebar__pause { width: 32px; height: 32px; background: var(--island-raised-hover); }
 
-/* Header: no rule under it, a tinted tile before the title (like the island's Settings head). */
+/* Header: the page or chat title and its context, window controls on the right. */
 .page-header {
   height: 56px;
   flex: none;
@@ -131,12 +174,32 @@ html.win-exit .main-window--standalone { will-change: transform, opacity; }
   justify-content: space-between;
   gap: 12px;
   padding: 0 12px 0 24px;
+  border-bottom: 1px solid var(--island-line);
 }
-.page-header__lead { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.page-header__tile { width: 30px; height: 30px; border-radius: 9px; }
-.page-header__title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.page-header__lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.page-header__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.page-header__count { font-size: 12px; color: var(--island-ink2); white-space: nowrap; }
 .page-header__trail { display: flex; align-items: center; gap: 6px; flex: none; }
-.page-header__divider { width: 1px; height: 16px; margin: 0 4px; background: var(--island-line); }
+
+/* "● VS Code" */
+.app-chip {
+  height: 24px;
+  flex: none;
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--island-fill);
+  box-shadow: inset 0 0 0 1px var(--island-line);
+  color: var(--island-ink2);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.app-chip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--island-ok-ink); box-shadow: 0 0 6px var(--island-ok-ink); }
+.app-chip--small { height: 20px; padding: 0 8px 0 7px; font-size: 11px; }
+.app-chip--small .app-chip__dot { width: 5px; height: 5px; box-shadow: none; background: var(--island-ink2); }
 
 /* Scrollable page body shared by History / Settings */
 .page-body { flex: 1; min-height: 0; overflow: auto; }

@@ -1,24 +1,30 @@
-import { useState } from 'react';
-import { ICON_PATHS } from '../../../../constants/brand';
+import type { RefObject } from 'react';
+import { ArrowUp, Mic } from 'lucide-react';
 import { TALK_KEY_LABELS } from '../../../../constants/settings';
 import { useSettings } from '../../../../hooks/useSettings';
-import { Icon, MicIcon } from '../../../../components/icons';
+
+interface Props {
+  draft: string;
+  onDraft: (text: string) => void;
+  /** The chat's app, for the hint; '' for a new chat. */
+  app: string;
+  inputRef: RefObject<HTMLInputElement | null>;
+}
 
 /**
- * Bottom of the chat, the same bar as the island's Ask tab: the talk pill (tap to talk), a text
- * box, and a send button once there is text. Sending asks about the app behind Cue's window.
+ * One card at the bottom of the chat: the text box on top, and under it the talk pill, what
+ * Cue will look at, and send. Sending asks about the app behind Cue's window.
  */
-export function Composer() {
-  const [draft, setDraft] = useState('');
+export function Composer({ draft, onDraft, app, inputRef }: Props) {
   const [settings] = useSettings();
   const hasDraft = draft.trim().length > 0;
   const key = TALK_KEY_LABELS[settings.talkKey];
-  const talkLabel = settings.talkMode === 'tap' ? `Press ${key} to talk` : `Hold ${key} to talk`;
+  const talkLabel = `${settings.talkMode === 'tap' ? 'Press' : 'Hold'} ${key} to talk`;
 
   const send = () => {
     if (!hasDraft) return;
     window.cue?.chat.ask(draft.trim());
-    setDraft('');
+    onDraft('');
   };
 
   return (
@@ -29,24 +35,28 @@ export function Composer() {
         send();
       }}
     >
-      {/* Same as the talk key: starts listening, or stops and sends if already listening. */}
-      <button type="button" className="island-talk composer__talk" onClick={() => window.cue?.chat.talk()}>
-        <MicIcon size={14} />
-        {talkLabel}
-      </button>
       <input
+        ref={inputRef}
         type="text"
-        className="island-input composer__input"
+        className="composer__input"
         // Opening Chat puts you straight in the box.
         autoFocus
         aria-label="Ask Cue"
-        placeholder="Ask Cue…"
+        placeholder={app ? `Ask a follow-up about ${app}…` : 'How do I…'}
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => onDraft(e.target.value)}
       />
-      <button type="submit" className="island-round composer__send" aria-label="Send" disabled={!hasDraft}>
-        <Icon d={ICON_PATHS.send} size={15} />
-      </button>
+      <div className="composer__bar">
+        {/* Same as the talk key: starts listening, or stops and sends if already listening. */}
+        <button type="button" className="composer__talk" onClick={() => window.cue?.chat.talk()}>
+          <Mic size={13} strokeWidth={2} />
+          {talkLabel}
+        </button>
+        <span className="composer__hint">{app ? `Cue is looking at ${app}` : 'Cue looks at the app behind this window'}</span>
+        <button type="submit" className="composer__send" aria-label="Send" disabled={!hasDraft}>
+          <ArrowUp size={16} strokeWidth={2.2} />
+        </button>
+      </div>
     </form>
   );
 }

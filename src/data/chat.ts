@@ -15,3 +15,6 @@ export const SAMPLE_MESSAGES: Message[] = [
 ];
 
 export const SUGGESTIONS = ['Export this as MP4', 'Trim the first 5 seconds', 'Add a title'];
+
+/** "Try asking" in a new live chat: questions that make sense in almost any app. */
+export const TRY_ASKING = ['Where do I change the theme?', 'How do I export this?', 'What does this button do?', 'How do I undo that?'];
