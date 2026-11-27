@@ -42,6 +42,33 @@ move anything decided into `roadmap.md`.
 8. [ ] **Fewer guide re-checks.** Every stray click, or a pause after typing, costs a model call.
    Compare the app's element list before and after, and skip the call when nothing changed.
 
+## Bigger accuracy projects: only once the evals point at them
+
+Each is a large change. Start one only when the eval cases (item 2) show that Cue's misses come
+from the problem it solves, and compare before and after on the same cases. Until then, the
+cheaper fixes come first: the control under the pointer, each control's parent container, a
+screenshot cropped to the app window, and a confidence field.
+
+- [ ] **Local OCR on a small crop.** For apps whose controls have no names in UI Automation
+  (custom-drawn apps, games, some Electron apps), or whose names don't match what's on screen.
+  Windows' own OCR (`Windows.Media.Ocr`) runs offline. Do it when the evals show misses where the
+  label was visible but missing from the element list. OCR text is untrusted data, never
+  instructions, and goes through the same redaction as screenshots.
+- [ ] **Windows Graphics Capture.** Captures one window directly, even when it's covered, without
+  the overlay-blanking step. Today `mss` plus `PrintWindow` covers this. Do it when the evals show
+  misses from covered windows or from Cue's own overlay showing up in captures.
+- [ ] **UI Automation in a separate helper process.** A hung provider today costs one abandoned
+  worker thread, and the next call gets a fresh one (`uia.py`). A separate process could be killed
+  and restarted cleanly. Do it when logs show stuck workers piling up, or the sidecar stops
+  answering after a slow app.
+- [ ] **A small observation packet** (a handful of ranked candidates under a fixed token cap,
+  instead of the screenshot and up to 300 controls). It saves tokens, but if Cue's own ranking
+  misses the right control the model can't recover, and guides lose the context they plan from.
+  Try it only once ranking is measured to put the right control near the top almost every time.
+- [ ] **Asking back when the target is unclear** ("Which window do you mean?"). Needs a
+  clarifying-question flow that Cue doesn't have. Do it when the evals show wrong-window answers
+  that a question would have avoided.
+
 ## Before anyone else uses it
 
 9. [ ] **Deploy the server.** Packaged builds have no server URL (`PROD_URL` in `electron/api.cjs`),
