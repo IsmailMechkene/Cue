@@ -44,7 +44,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Server (auth, ask, speech-to-text) | ✅ device tokens, rate limit, `/v1/ask` on Claude (Claude API or Bedrock) with SSE, `/v1/transcribe` on Deepgram · ⏳ not yet run against live keys | `electron/api.cjs`, `server/` |
 | Packaging, auto-update | ✅ config + updater; signing needs a certificate | `package.json` → `build`, `electron/updater.cjs` |
 | Unit tests | ✅ Vitest (`npm test`), pytest (`npm run test:sidecar`, `npm run test:server`) | `tests/`, `sidecar/tests/`, `server/tests/` |
-| Targeting evals | ✅ tooling (`capture_case.py`, `run_evals.py`) · ❌ no cases recorded yet | `server/evals/` |
+| Targeting evals | ✅ raw cases replayed through today's `snapshot.build()` · ✅ 30-case suite recorded hands-free (`record_suite.py`; cases stay local, git-ignored) · ✅ baseline measured (`docs/improvements.md` item 2) · ❌ window choice not replayed, caption text not scored | `server/evals/` |
 
 ## Where to look (don't duplicate these)
 - `docs/structure.md`: every file and what it holds, plus where to add new things
