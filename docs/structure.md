@@ -3,21 +3,23 @@
 ```
 electron/
   main.cjs          app entry: single-instance lock, first run (onboarding), main window + tray switching (sendToTray/removeTray/showWhenPainted), Pause flag, settings side effects (theme, login item), startCore() = overlays + audio + sidecar + talk key + updater
-  ipc.cjs           every ipcMain handler (window, theme, settings, history, pause, cursor, chat, guides, onboarding, updates, popover) + broadcast()
+  ipc.cjs           every ipcMain handler (window, theme, settings, history, pause, cursor, chat, guides, onboarding, updates, island) + broadcast()
   preload.cjs       window.cue bridge (see src/electron.d.ts) + re-show handshake (window:will-show → window:painted, html.no-hover) + mac-style open/close classes
   windows.cjs       per-route BrowserWindow presets and buildWindow(name, overrides): preload, route loading, throttling
-  tray.cjs          createTray: click toggles popover, right-click menu (Open / Pause / Quit); flicker-free showPopover + positionNearTray
+  tray.cjs          createTray: left click → onClick (island panel, pinned), right-click menu (Open / Pause / Quit)
   store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes), guides; debounced atomic writes
   state.cjs         pure cursor state machine: TRANSITIONS table, to / patch / reset, seq per snapshot
-  pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; chat threads and follow-up context; replay
+  pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; dictation (dictate_down/up → mic + transcribe → sidecar type_text); quiet cancel; 30 s recording cap; chat threads and follow-up context; replay
   guide.cjs         multi-step guides: show step, look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible, save, run saved
-  hotkey.cjs        sidecar talk_down/talk_up → pipeline; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
+  hotkey.cjs        sidecar talk_* / dictate_* → pipeline, prompt → island Ask box; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
   audio.cjs         hidden audio window: mic start/stop, PCM chunks + levels, speak with Settings voice, testMic for onboarding, mic permission for that window only
-  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer follow; re-claims the top every 400 ms; click-through without forward (no system mouse hook); takes clicks only while the pointer is inside the guide bubble rect the page reports (setHitRect, isOverBubble); hideForCapture (blank frame while the sidecar grabs the screen)
+  overlay.cjs       one cursor overlay per display, rebuilt on display changes; ~60 Hz pointer poll, shared with companions (onPointer; the island); re-claims the top every 400 ms for overlays then companions (addCompanion), so one place owns the z-order; click-through without forward (no system mouse hook); takes clicks only while the pointer is inside the guide bubble rect the page reports (setHitRect, isOverBubble); hideForCapture (overlays and companions show a blank frame while the sidecar grabs the screen)
+  island.cjs        top-centre island window: placed on the pointer's display before first show; the overlays' pointer poll → hover (islandModel) + hit test of the page's rects (setIgnoreMouseEvents, no forward; the triangle hides over the panel); pinned (text boxes, dropdowns, tray) = focusable, unpinning hands focus back (hide + showInactive at opacity 0 until island:painted); a companion of the overlays (z-order, captures)
+  islandModel.cjs   pure open/closed logic: rest-to-open (250 ms), grace-to-close (180 ms), pin / unpin / dismiss, busy (listening, thinking) closes it and blocks hover (unit-tested)
   coords.cjs        physical px ⇄ DIP via Electron's screen API (re-exports geometry)
-  geometry.cjs      pure: screenshot point → physical rect, hit test (unit-tested)
+  geometry.cjs      pure: screenshot point → physical rect, hit test, topCentre (island placement), inside (unit-tested)
   sse.cjs           pure: text/event-stream parser (unit-tested)
   updater.cjs       electron-updater from GitHub Releases, packaged builds only
   constants.cjs     values shared with src/constants/settings.ts (speech rates)
@@ -28,7 +30,7 @@ index.html          Vite entry, mounts #root
 vite.config.ts      base './' so dist works over file://; dev server on 5173
 src/
   main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
-  App.tsx           hash router: main | popover | onboarding | overlay | audio | gallery
+  App.tsx           hash router: main | island | onboarding | overlay | audio | gallery
   electron.d.ts     typings for window.cue (undefined outside Electron)
   hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useGuides, useUpdates, useVoices
   lib/format.ts     pure view helpers: shortTime, groupHistory, recentChats, chatMessages, guideRows (unit-tested)
@@ -38,13 +40,14 @@ src/
   data/             mock content for the gallery (and the browser fallback)
     navigation.ts   sidebar nav items
     chat.ts         RECENT_CHATS, SAMPLE_MESSAGES, SUGGESTIONS
-    history.ts      HISTORY groups, RECENT_QUESTIONS (popover)
+    history.ts      HISTORY groups
     guides.ts       SAVED_GUIDES, DEMO_TOOLS, DEMO_GUIDE_STEPS
   styles/
-    index.css       imports the three below
+    index.css       imports the four below
     tokens.css      colour/shadow variables, light + dark (OS or [data-theme])
     global.css      reset, body, .btn-primary/.btn-round/.btn-icon, .stage-bg, .section-label, drag regions
     animations.css  cue* keyframes + .anim-* helpers (durations ÷ --speed)
+    island-theme.css  the island look shared with the main window: .island-theme token re-pointing, dot-grid surface, round / pill buttons, tooltips, talk pill, text box, icon tiles, settings cards
   components/
     icons/          CueTriangle (solid | outline-tracing), CueLogo, Icon + SearchIcon/MicIcon/WarningIcon, MousePointer
     ui/             WindowControls (Cue-styled – ☐ ✕, `decorative` for mocks), Toggle, Segmented, Misc.tsx (Kbd, StatusDot, Chip, TargetRing, Waveform)
@@ -57,16 +60,16 @@ src/
       pages/chat/       ChatPage, EmptyChat, MessageList, MessageBubble, Composer
       pages/            HistoryPage (+ pages.css)
       pages/guides/     GuidesPage (list, one row open at a time, empty state), GuideRow (summary → steps + Run guide), guides.css
-      pages/settings/   SettingsPage, SettingsRow (SettingsGroup/Row/Select/Button)
-    popover/        Popover (the card, also used in the gallery), PopoverWindow (tray window wrapper: Esc hides, focuses ask box on show)
+      pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
+    island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (sliver/pill + panel), StatusContent (label + meter/dots/bars over a glow), IslandPanel (header, panes kept mounted), TabStrip, AskTab, SettingsPanel (sidebar + one SettingsPage section), ChipRow, islandView.ts (pure: sizes, statusFor, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
     overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), HitArea (reports the guide bubble's rect so main can make just that spot clickable)
     audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks, speechSynthesis), pcmWorklet (worklet source)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
-    sections/       Hero, CursorStates, MainWindow, Popover, Guide, FirstRun, SectionHeading
-    mocks/          CutlineMock (hero editor), SheetMock (guide demo), Taskbar
+    sections/       Hero, CursorStates, MainWindow, Guide, FirstRun, SectionHeading
+    mocks/          CutlineMock (hero editor), SheetMock (guide demo)
 ```
 
 ```
@@ -76,7 +79,8 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     __main__.py     entry: DPI awareness, Sidecar class (owns hooks, registers methods), stdin loop, exits on EOF
     protocol.py     source of truth for payload shapes (Rect, Element, Display, Snapshot, *Params), Writer (locked JSON lines)
     dispatcher.py   method → (params model, handler); validation and error replies, never raises into the loop
-    hotkey.py       TalkKey (pure hold/tap state machine) + HotkeyListener (low-level keyboard hook, swallows Caps Lock)
+    hotkey.py       pure state machines TalkKey (one key, hold/tap), Chord (Ctrl + Alt talk, Ctrl + Win dictate: hold delay, cancel on another key), DoubleTap (Ctrl twice) + HotkeyListener (one low-level keyboard hook, timers for chords, swallows Caps Lock)
+    sendkeys.py     SendInput: type_text (Unicode, after modifiers are up), send_mask (0xE8: no Start menu / menu bar on release), foreground_window, focus_window
     mouse.py        ClickListener: polls the mouse buttons (no hook) only while watch_clicks is on
     displays.py     monitors in physical px + DPI scale; display_at (nearest when between screens)
     foreground.py   window_at: topmost non-Cue window under the pointer; friendly_name (exe table, title, FileDescription)
@@ -113,7 +117,7 @@ Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python 
 
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks. `CUE_SIDECAR_ALLOW_INJECTED=1` (tests only) lets synthetic clicks and keys count.
 
-tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes (`npm test`)
+tests/              Vitest: state machine, geometry, SSE parser, format helpers, bubble placement, guide flow with fakes, island model + placement + view (`npm test`)
 docs/protocol.md    the sidecar and server contract
 release/            installer output of `npm run dist` (git-ignored)
 
