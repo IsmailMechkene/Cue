@@ -4,8 +4,6 @@ import { placeBubble, type Box, type Size } from './placement';
 interface Props {
   anchor: Box;
   area: Size;
-  /** Fade in after Cue's flight to a target instead of appearing at once. */
-  late?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -14,7 +12,7 @@ interface Props {
  * Measures its content and places it beside `anchor`, inside `area` (overlay coordinates).
  * Renders hidden for the first frame, while there's nothing measured yet.
  */
-export function Placed({ anchor, area, late, className = '', children }: Props) {
+export function Placed({ anchor, area, className = '', children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size | null>(null);
 
@@ -32,7 +30,7 @@ export function Placed({ anchor, area, late, className = '', children }: Props) 
   return (
     <div
       ref={ref}
-      className={`cursor-overlay__placed ${late ? 'cursor-overlay__placed--late' : ''} ${className}`}
+      className={`cursor-overlay__placed ${className}`}
       data-side={place?.side ?? 'below'}
       style={{
         transform: place ? `translate(${Math.round(place.x)}px, ${Math.round(place.y)}px)` : undefined,

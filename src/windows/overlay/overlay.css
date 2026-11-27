@@ -8,16 +8,22 @@
 .cursor-overlay__ring,
 .cursor-overlay__placed { position: absolute; left: 0; top: 0; will-change: transform; }
 
-/* Flying to a target: the move itself is the animation. Following the pointer stays instant. */
-.cursor-overlay__cue--flying { transition: transform calc(520ms / var(--speed)) cubic-bezier(.5, 0, .2, 1); }
-.cursor-overlay__ring { animation: cueFadeIn calc(240ms / var(--speed)) ease-out calc(380ms / var(--speed)) backwards; }
-/* A bubble at a target appears once Cue has arrived, not before. */
-.cursor-overlay__placed--late { animation: cueFadeIn calc(200ms / var(--speed)) ease-out calc(420ms / var(--speed)) backwards; }
+/* The triangle's transform is written per frame by useGlide (springs), never by a CSS transition.
+   Its tip is the top-left corner, so it leans around the tip. */
+.cursor-overlay__cue { transform-origin: 0 0; }
+.cursor-overlay__cue--away { visibility: hidden; }
+/* Once Cue has landed: the ring blooms out of the control, the bubble rises in beside it. */
+.cursor-overlay__ring > .target-ring { animation: cueRingIn calc(320ms / var(--speed)) cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.cursor-overlay__placed > * { animation: cueBubbleIn calc(260ms / var(--speed)) cubic-bezier(.2, .9, .3, 1.1) backwards; }
+.cursor-overlay__placed[data-side='above'] > * { --rise: 6px; }
+.cursor-overlay__placed[data-side='below'] > *,
+.cursor-overlay__placed[data-side='right'] > * { transform-origin: 0 0; }
+.cursor-overlay__placed[data-side='above'] > * { transform-origin: 0 100%; }
+.cursor-overlay__placed[data-side='left'] > * { transform-origin: 100% 0; }
 
-/* Reduce motion: no flight, Cue fades in at the target. */
-.cursor-overlay--reduced .cursor-overlay__cue--flying { transition: none; animation: cueFadeIn 200ms ease-out; }
-.cursor-overlay--reduced .cursor-overlay__ring,
-.cursor-overlay--reduced .cursor-overlay__placed--late { animation: cueFadeIn 200ms ease-out; }
+/* Reduce motion: no glide (useGlide jumps), things just fade in. */
+.cursor-overlay--reduced .cursor-overlay__ring > .target-ring,
+.cursor-overlay--reduced .cursor-overlay__placed > * { animation: cueFadeIn 200ms ease-out; }
 .cursor-overlay--reduced .anim-drift,
 .cursor-overlay--reduced .anim-pulse { animation: none; }
 
@@ -36,7 +42,6 @@
   line-height: 1.35;
   text-wrap: pretty;
   box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
-  animation: cueFadeIn calc(160ms / var(--speed)) ease-out;
 }
 .cursor-overlay__bubble--grey { background: var(--overlay-surface); }
 /* Live transcript while listening: quieter than an answer. */

@@ -2,6 +2,8 @@
 @keyframes cueDrift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(4px, -5px); } }
 @keyframes cueShakeOnce { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 @keyframes cueFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cueRingIn { from { opacity: 0; transform: scale(1.18); } to { opacity: 1; transform: scale(1); } }
+@keyframes cueBubbleIn { from { opacity: 0; transform: translateY(var(--rise, -6px)) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes cueWave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
 @keyframes cueTrace { from { stroke-dashoffset: 64; } to { stroke-dashoffset: 0; } }
 @keyframes cuePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
