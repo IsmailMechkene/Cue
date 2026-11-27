@@ -59,7 +59,7 @@ src/
       cursorStates.ts CURSOR_STATES registry {id, name, description, Demo}
   windows/          one folder per real app surface
     main/           MainWindow (shell, `standalone` prop), Sidebar (new chat, chats by day, pages, status card), Header (title + meta), AppChip
-      pages/chat/       ChatPage (owns the draft), EmptyChat (shortcut cards, Try asking), MessageList (follows new messages), MessageBubble (Show me again, Copy), Composer (card: box + talk pill + hint + send)
+      pages/chat/       ChatPage (owns the draft), EmptyChat (intro, shortcuts on one line, examples until the first question), MessageList (follows new messages), MessageBubble (Show me again, Copy), Composer (card: box + talk pill + hint + send)
       pages/            HistoryPage: search, app filter, day groups (+ pages.css)
       pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
     island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (notch/live card sized to its measured content + panel), StatusContent (live card: indicator, your words / "Looking at …" / the answer / guide step + progress), IslandPanel (header, panes kept mounted), TabStrip, AskTab (recent exchanges, suggestions, talk + text box), SettingsPanel (sidebar + one SettingsPage section), ChipRow (Show me again, Clear), islandView.ts (pure: sizes, statusFor, tail, layoutFor, islandRects, offersClear; unit-tested), island.css

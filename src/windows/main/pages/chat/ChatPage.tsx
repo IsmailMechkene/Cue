@@ -13,9 +13,11 @@ interface Props {
   thinking?: boolean;
   /** Real chat (Electron). Otherwise a static mock (gallery). */
   live?: boolean;
+  /** Nothing asked yet: a new chat offers a few example questions. */
+  firstTime?: boolean;
 }
 
-export function ChatPage({ messages, app, thinking = false, live = false }: Props) {
+export function ChatPage({ messages, app, thinking = false, live = false, firstTime = false }: Props) {
   const [draft, setDraft] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
@@ -28,7 +30,7 @@ export function ChatPage({ messages, app, thinking = false, live = false }: Prop
   return (
     <>
       {messages.length === 0 ? (
-        <EmptyChat live={live} onSuggest={suggest} />
+        <EmptyChat live={live} examples={firstTime || !live} onSuggest={suggest} />
       ) : (
         <MessageList messages={messages} app={app} thinking={thinking} live={live} />
       )}

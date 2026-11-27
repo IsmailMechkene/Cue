@@ -79,7 +79,9 @@ export function MainWindow({ standalone = false }: Props) {
       />
       <main className="main-window__content">
         <Header title={title} meta={meta} maximized={maximized} decorativeControls={!standalone} />
-        {page === 'chat' && <ChatPage messages={messages} app={app} thinking={live && Boolean(chat.pending)} live={live} />}
+        {page === 'chat' && (
+          <ChatPage messages={messages} app={app} thinking={live && Boolean(chat.pending)} live={live} firstTime={live && history.length === 0} />
+        )}
         {page === 'history' && <HistoryPage live={live} entries={history} onOpen={openChat} />}
         {page === 'settings' && <SettingsPage />}
       </main>
