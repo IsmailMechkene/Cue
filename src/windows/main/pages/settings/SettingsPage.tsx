@@ -170,6 +170,9 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
 
       {show('behaviour') && (
         <SettingsGroup title="Behaviour" section="behaviour" icon={groupIcon('behaviour')}>
+          <SettingsRow label="Suggestions after an answer" sub="Show me again, Clear and questions to ask next, under the island for a moment">
+            <Toggle label="Suggestions after an answer" checked={settings.suggestions} onChange={toggle('suggestions')} />
+          </SettingsRow>
           <SettingsRow label="Reduce motion" sub="Cue fades instead of flying">
             <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
           </SettingsRow>

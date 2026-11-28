@@ -397,6 +397,9 @@
 }
 .island-chip:hover { background: var(--island-raised); }
 .island-chip--primary { color: var(--island-accent-ink); }
+.island-chip--suggestion { max-width: 240px; font-weight: 500; }
+.island-chip--suggestion svg { flex: none; color: var(--island-ink2); }
+.island-chip__text { overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------------------------------------------------------- reduced motion
    No scaling, sliding, spring or looping: instant changes or a ≤100 ms fade. */

@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   reduceMotion: false,
   captions: true,
+  suggestions: true,
   openAtLogin: true,
   keepHistory: true,
   hideSensitive: true,

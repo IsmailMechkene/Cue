@@ -86,12 +86,13 @@ export function IslandWindow() {
     };
   }, []);
 
-  // An answer just finished: offer Clear. A new question takes it away at once.
+  // An answer just finished: offer the actions (unless turned off in Settings). A new question
+  // takes them away at once.
   const prevState = useRef<CursorState>('idle');
   useEffect(() => {
     const prev = prevState.current;
     prevState.current = snap.state;
-    if (offersClear(prev, snap.state)) setChipState('shown');
+    if (offersClear(prev, snap.state)) setChipState(settings.suggestions ? 'shown' : 'hidden');
     else if (snap.state === 'listening' || snap.state === 'dictating' || snap.state === 'thinking' || snap.state === 'guide') setChipState('hidden');
   }, [snap.state]);
 
@@ -120,7 +121,7 @@ export function IslandWindow() {
     // Only a model change should move focus, not a tab switch.
   }, [model]);
 
-  // ---- Clear chip: shown after an answer, leaves on its own unless hovered or focused
+  // ---- actions: shown after an answer, leaves on its own unless hovered or focused
 
   const hideChips = useCallback(() => {
     setChipState((s) => (s === 'shown' ? 'leaving' : s));
@@ -140,6 +141,11 @@ export function IslandWindow() {
   useEffect(() => {
     if (chipState === 'hidden') setChipHeld(false);
   }, [chipState]);
+
+  // Turned off in Settings while showing: leave now.
+  useEffect(() => {
+    if (!settings.suggestions) hideChips();
+  }, [settings.suggestions, hideChips]);
 
   // Only under the idle notch: the live card (a new question, a guide) takes their place.
   const showChips = chipState !== 'hidden' && layout === 'idle';
@@ -211,6 +217,11 @@ export function IslandWindow() {
                   }
                 : undefined
             }
+            suggestions={chat.suggestions ?? []}
+            onAsk={(question) => {
+              window.cue?.chat.ask(question);
+              hideChips();
+            }}
             onClear={() => {
               // Clear = forget the last answer: the next question starts a new chat.
               window.cue?.chat.newChat();

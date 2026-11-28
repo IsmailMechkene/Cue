@@ -135,4 +135,4 @@ export function offersClear(prev: CursorState, next: CursorState): boolean {
 }
 
 /** How long the actions under the island stay without being hovered or focused. */
-export const CHIP_TIMEOUT_MS = 8000;
+export const CHIP_TIMEOUT_MS = 2000;

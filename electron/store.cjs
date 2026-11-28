@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   theme: 'system',
   reduceMotion: false,
   captions: true,
+  suggestions: true,
   openAtLogin: true,
   keepHistory: true,
   hideSensitive: true,

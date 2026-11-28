@@ -72,7 +72,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   let talkStartedAt = 0;
   let voiceLimit;
 
-  /** @type {{ id: string, app: string, turns: import('../src/types').Turn[], lastAt: number, pending?: string }} */
+  /** @type {{ id: string, app: string, turns: import('../src/types').Turn[], lastAt: number, pending?: string, suggestions?: string[] }} */
   let chat = newChat();
   /** Last thing Cue pointed at, for "Show me again". */
   let lastPointing = null;
@@ -81,14 +81,28 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     return { id: `c_${Date.now().toString(36)}`, app: '', turns: [], lastAt: 0 };
   }
 
-  function publishChat() {
-    events.emit('chat', {
+  function chatView() {
+    return {
       id: chat.id,
       app: chat.app,
       turns: chat.turns,
       pending: chat.pending,
       canReplay: Boolean(lastPointing),
-    });
+      suggestions: chat.suggestions ?? [],
+    };
+  }
+
+  function publishChat() {
+    events.emit('chat', chatView());
+  }
+
+  /** The server's follow-up questions: at most three short strings. */
+  function suggestionsOf(result) {
+    const list = Array.isArray(result?.follow_ups) ? result.follow_ups : [];
+    return list
+      .filter((q) => typeof q === 'string' && q.trim())
+      .map((q) => q.trim().slice(0, 60))
+      .slice(0, 3);
   }
 
   function errorCaption(err) {
@@ -359,6 +373,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   async function answer(token, question, snapshotPromise) {
     if (Date.now() - chat.lastAt > CHAT_IDLE_MS && chat.turns.length) chat = newChat();
     chat.pending = question;
+    chat.suggestions = [];
     publishChat();
 
     const snapshot = await snapshotPromise;
@@ -397,6 +412,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     chat.turns = [...chat.turns, { question, answer: say }];
     chat.lastAt = Date.now();
     chat.pending = undefined;
+    chat.suggestions = suggestionsOf(result);
     store.history.add({ question, answer: say, app: chat.app, chatId: chat.id });
 
     const steps = Array.isArray(result?.steps) ? result.steps : [];
@@ -485,7 +501,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
       lastPointing = null;
       publishChat();
     },
-    getChat: () => ({ id: chat.id, app: chat.app, turns: chat.turns, pending: chat.pending, canReplay: Boolean(lastPointing) }),
+    getChat: chatView,
     /** "Show me again": points at the last target without asking again. */
     replay() {
       if (!lastPointing || isPaused()) return;
