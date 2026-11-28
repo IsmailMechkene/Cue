@@ -125,6 +125,8 @@ class Answer(BaseModel):
     # Only on guide re-targeting replies: is the step's control here (ready), has the step
     # already happened (done), or does the screen not fit the plan any more (off_track)?
     guide_status: GuideStatus | None = None
+    # Short questions the user might ask next, offered as chips under the island.
+    follow_ups: list[str] = Field(default_factory=list)
 
     def wire(self) -> dict:
         out = {
@@ -133,6 +135,7 @@ class Answer(BaseModel):
             "irreversible": self.irreversible,
             "steps": [s.wire() for s in self.steps],
             "kind": self.kind,
+            "follow_ups": self.follow_ups,
         }
         if self.guide_status is not None:
             out["guide_status"] = self.guide_status
@@ -171,8 +174,9 @@ MODEL_SCHEMA: dict = {
                 "additionalProperties": False,
             },
         },
+        "follow_ups": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["say", "kind", "element_id", "x", "y", "irreversible", "steps"],
+    "required": ["say", "kind", "element_id", "x", "y", "irreversible", "steps", "follow_ups"],
     "additionalProperties": False,
 }
 
@@ -221,6 +225,7 @@ class ModelAnswer(BaseModel):
     y: float | None = None
     irreversible: bool = False
     steps: list[ModelStep] = Field(default_factory=list)
+    follow_ups: list[str] = Field(default_factory=list)
 
 
 # --- refine: a close-up around a guessed point -------------------------------------------------

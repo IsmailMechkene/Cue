@@ -149,7 +149,8 @@ Answer = {
   "target":       {"element_id": str} | {"x": num, "y": num} | null,   // x, y in screenshot image px
   "irreversible": bool,                                 // delete / send / pay
   "steps":        [{"say": str, "target": Target | null, "irreversible": bool}],  // ≥ 2 → guide mode
-  "kind":         "point" | "info"                      // optional; see below
+  "kind":         "point" | "info",                     // optional; see below
+  "follow_ups":   [str]                                 // optional: ≤ 3 questions to ask next, ≤ 48 chars each (chips under the island)
 }
 ```
 How Electron reacts:

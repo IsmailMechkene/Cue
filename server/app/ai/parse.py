@@ -49,7 +49,21 @@ def answer(raw: str, req: AskRequest) -> Answer:
     say = model.say.strip() or (steps[0].say if steps else "") or FALLBACK_SAY
     kind = model.kind if target is None else "point"
     irreversible = model.irreversible or (bool(steps) and steps[0].irreversible)
-    return Answer(say=say, target=target, irreversible=irreversible, steps=steps, kind=kind)
+    return Answer(say=say, target=target, irreversible=irreversible, steps=steps, kind=kind, follow_ups=follow_ups(model.follow_ups))
+
+
+MAX_FOLLOW_UPS = 3
+MAX_FOLLOW_UP_CHARS = 48
+
+
+def follow_ups(raw: list[str]) -> list[str]:
+    """At most three short, distinct questions; long or empty ones are dropped, not cut."""
+    out: list[str] = []
+    for q in raw:
+        q = " ".join(str(q).split())
+        if q and len(q) <= MAX_FOLLOW_UP_CHARS and q.casefold() not in (o.casefold() for o in out):
+            out.append(q)
+    return out[:MAX_FOLLOW_UPS]
 
 
 def guide_answer(raw: str, req: AskRequest) -> Answer:
