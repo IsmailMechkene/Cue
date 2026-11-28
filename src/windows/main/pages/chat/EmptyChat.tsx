@@ -3,6 +3,7 @@ import { SUGGESTIONS, TRY_ASKING } from '../../../../data/chat';
 import { ShortcutKeys } from '../../../../components/ui';
 import { talkKeys } from '../../../../constants/settings';
 import { useSettings } from '../../../../hooks/useSettings';
+import { CursorDoodle } from './CursorDoodle';
 
 interface Props {
   live?: boolean;
@@ -10,6 +11,8 @@ interface Props {
   examples?: boolean;
   /** Fills the box below with an example. */
   onSuggest: (text: string) => void;
+  /** Something is typed in the box: the doodle easter egg waits. */
+  typing?: boolean;
 }
 
 /**
@@ -18,13 +21,14 @@ interface Props {
  * that your chats are in the sidebar, so nothing is listed twice). Left-aligned like the
  * conversation that replaces it.
  */
-export function EmptyChat({ live = false, examples = false, onSuggest }: Props) {
+export function EmptyChat({ live = false, examples = false, onSuggest, typing = false }: Props) {
   const [settings] = useSettings();
   const tap = settings.talkMode === 'tap';
   const questions = live ? TRY_ASKING : SUGGESTIONS;
 
   return (
     <div className="empty-chat">
+      <CursorDoodle busy={typing} />
       <div className="empty-chat__inner">
         <h1 className="empty-chat__title">Ask how to do something in the app behind this window.</h1>
         <p className="empty-chat__sub">Cue looks at it, points at what to click and says it out loud.</p>

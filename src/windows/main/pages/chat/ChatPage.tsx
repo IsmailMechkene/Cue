@@ -30,7 +30,7 @@ export function ChatPage({ messages, app, thinking = false, live = false, firstT
   return (
     <>
       {messages.length === 0 ? (
-        <EmptyChat live={live} examples={firstTime || !live} onSuggest={suggest} />
+        <EmptyChat live={live} examples={firstTime || !live} onSuggest={suggest} typing={draft.length > 0} />
       ) : (
         <MessageList messages={messages} app={app} thinking={thinking} live={live} />
       )}
