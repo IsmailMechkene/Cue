@@ -1,14 +1,13 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { Info, Mic, MousePointer2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { AudioLines, Info, Mic, MousePointer2, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { Segmented, ShortcutKeys, Toggle } from '../../../../components/ui';
-import { Icon } from '../../../../components/icons';
-import { ICON_PATHS } from '../../../../constants/brand';
 import { SettingsGroup, SettingsRow, SettingsSelect, SettingsButton } from './SettingsRow';
+import { VoicePicker } from './VoicePicker';
 import { THEME_OPTIONS, useAppTheme } from '../../../../hooks/useAppTheme';
 import { useSettings } from '../../../../hooks/useSettings';
 import { useHistory } from '../../../../hooks/useHistory';
 import { useVoices } from '../../../../hooks/useVoices';
-import { naturalVoices } from '../../../../constants/voices';
+import { useNaturalVoices } from '../../../../hooks/useNaturalVoices';
 import { useUpdates } from '../../../../hooks/useUpdates';
 import { shortTime } from '../../../../lib/format';
 import { CURSOR_POSITIONS, LANGUAGES, TALK_KEY_LABELS } from '../../../../constants/settings';
@@ -44,6 +43,7 @@ function updateText(u: UpdateStatus) {
 /** The groups on this page, in order. The island's Settings sidebar shows one at a time. */
 export const SETTINGS_SECTIONS = [
   { id: 'talk', label: 'Talking to Cue' },
+  { id: 'voice', label: 'Voice' },
   { id: 'cursor', label: 'Cursor' },
   { id: 'behaviour', label: 'Behaviour' },
   { id: 'privacy', label: 'Privacy' },
@@ -54,6 +54,7 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];
 /** One icon per section: group titles here, and the island's Settings sidebar. */
 export const SETTINGS_ICONS: Record<SettingsSection, ComponentType<{ size?: number; strokeWidth?: number }>> = {
   talk: Mic,
+  voice: AudioLines,
   cursor: MousePointer2,
   behaviour: SlidersHorizontal,
   privacy: ShieldCheck,
@@ -76,6 +77,7 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
   const [theme, setTheme] = useAppTheme();
   const history = useHistory();
   const voices = useVoices();
+  const natural = useNaturalVoices();
   const [version, setVersion] = useState('');
   const updates = useUpdates();
 
@@ -86,17 +88,9 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
   const show = (id: SettingsSection) => !section || section === id;
   const toggle = (key: keyof Settings) => () => update({ [key]: !settings[key] });
 
-  // Natural voices (from the server) first, then the Windows voices installed for the language.
-  // '' is the language's natural default, or Windows' own pick where there is no natural voice.
+  // The Windows voices installed for the language; the Voice grid shows them after the natural ones.
   const lang = settings.language.split('-')[0];
-  const natural = naturalVoices(settings.language);
-  const voiceOptions = [
-    { value: '', label: natural.length ? `${natural[0].name} (default)` : 'Windows default' },
-    ...natural.slice(1).map((v) => ({ value: v.id, label: `${v.name} · ${v.tone}`, group: 'Natural voices' })),
-    ...voices
-      .filter((v) => v.lang.startsWith(lang))
-      .map((v) => ({ value: v.name, label: v.name.replace(/^Microsoft\s+/, '').replace(/\s+-.*$/, ''), group: 'Windows voices' })),
-  ];
+  const windowsVoices = voices.filter((v) => v.lang.startsWith(lang)).map((v) => v.name);
 
   return (
     <div className={`page-body settings ${section ? 'settings--section' : ''}`}>
@@ -119,26 +113,35 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
               label="Shortcut mode"
             />
           </SettingsRow>
-          <SettingsRow label="Voice" sub={natural.length ? 'Natural voices need the internet; Windows voices work offline' : undefined}>
-            <span className="settings-voice">
-              <button type="button" className="settings-voice__play" aria-label="Play a sample" title="Play a sample" onClick={() => window.cue?.settings.previewVoice(settings.voice)}>
-                <Icon d={ICON_PATHS.play} size={12} />
-              </button>
-              <SettingsSelect label="Voice" value={settings.voice} options={voiceOptions} onChange={(voice) => update({ voice })} />
-            </span>
-          </SettingsRow>
-          <SettingsRow label="Speaking speed">
-            <Segmented
-              options={Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]}
-              value={labelOf(SPEEDS, settings.speechRate)}
-              onChange={(v) => update({ speechRate: SPEEDS[v] })}
-              label="Speaking speed"
+          <SettingsRow label="Language" sub="What you speak, and what Cue answers in">
+            <SettingsSelect
+              label="Language"
+              value={settings.language}
+              options={LANGUAGES}
+              // Natural voices speak every language; only a Windows voice is tied to one.
+              onChange={(language) => update(windowsVoices.includes(settings.voice) ? { language, voice: '' } : { language })}
             />
           </SettingsRow>
-          <SettingsRow label="Language">
-            <SettingsSelect label="Language" value={settings.language} options={LANGUAGES} onChange={(language) => update({ language, voice: '' })} />
-          </SettingsRow>
         </SettingsGroup>
+      )}
+
+      {show('voice') && (
+        <>
+          <SettingsGroup title="Voice" section="voice" icon={groupIcon('voice')}>
+            <SettingsRow label="Speaking speed">
+              <Segmented
+                options={Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]}
+                value={labelOf(SPEEDS, settings.speechRate)}
+                onChange={(v) => update({ speechRate: SPEEDS[v] })}
+                label="Speaking speed"
+              />
+            </SettingsRow>
+            <SettingsRow label="Show captions" sub="What Cue says, in a bubble by its cursor">
+              <Toggle label="Show captions" checked={settings.captions} onChange={toggle('captions')} />
+            </SettingsRow>
+          </SettingsGroup>
+          <VoicePicker value={settings.voice} natural={natural} windows={windowsVoices} onChange={(voice) => update({ voice })} />
+        </>
       )}
 
       {show('cursor') && (
@@ -169,9 +172,6 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
         <SettingsGroup title="Behaviour" section="behaviour" icon={groupIcon('behaviour')}>
           <SettingsRow label="Reduce motion" sub="Cue fades instead of flying">
             <Toggle label="Reduce motion" checked={settings.reduceMotion} onChange={toggle('reduceMotion')} />
-          </SettingsRow>
-          <SettingsRow label="Show captions" sub="Display what Cue says in a bubble">
-            <Toggle label="Show captions" checked={settings.captions} onChange={toggle('captions')} />
           </SettingsRow>
           <SettingsRow label="Open at login" sub="Start Cue with Windows">
             <Toggle label="Open at login" checked={settings.openAtLogin} onChange={toggle('openAtLogin')} />

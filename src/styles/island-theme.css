@@ -137,6 +137,7 @@ html.no-hover .island-tip::after { opacity: 0; }
 }
 .island-tile--lg { width: 38px; height: 38px; border-radius: 10px; }
 .island-tile--talk { --tint: var(--island-tint-talk); }
+.island-tile--voice { --tint: var(--island-tint-voice); }
 .island-tile--cursor { --tint: var(--island-tint-cursor); }
 .island-tile--behaviour { --tint: var(--island-tint-behaviour); }
 .island-tile--privacy { --tint: var(--island-tint-privacy); }
@@ -148,3 +149,5 @@ html.no-hover .island-tip::after { opacity: 0; }
 
 .island-theme .settings-group__rows { border-radius: 12px; background: var(--island-raised); box-shadow: 0 0 0 1px var(--island-line); }
 .island-theme .settings-button { background: var(--island-raised-hover); }
+.island-theme .voice-card { background: var(--island-raised); }
+.island-theme .voice-card:hover { background: var(--island-raised-hover); }

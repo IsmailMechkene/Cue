@@ -27,11 +27,25 @@ export interface GuideStep {
 /** CtrlAlt: both held together (either side). The others are one key on its own. */
 export type TalkKey = 'CtrlAlt' | 'RightCtrl' | 'RightAlt' | 'CapsLock' | 'F8';
 
+/** A natural voice the server speaks with (GET /v1/voices, ElevenLabs). */
+export interface NaturalVoice {
+  id: string;
+  name: string;
+  /** A few words on how it sounds, shown in the picker. */
+  tone: string;
+}
+
+export interface NaturalVoices {
+  /** Default first. Empty when the server is off or has no text-to-speech key. */
+  voices: NaturalVoice[];
+  default: string;
+}
+
 /** Everything on the Settings page, persisted in userData/settings.json (electron/store.cjs). */
 export interface Settings {
   talkKey: TalkKey;
   talkMode: 'hold' | 'tap';
-  /** speechSynthesis voice name; '' picks the default voice for `language`. */
+  /** A natural voice id (ElevenLabs) or a Windows voice name; '' picks the default voice. */
   voice: string;
   speechRate: 'slower' | 'normal' | 'faster';
   /** BCP 47 tag, used for speech-to-text and for picking a voice. */
