@@ -1,6 +1,6 @@
 // Mic and voice, run by a hidden renderer (src/windows/audio/AudioWorker.tsx) because
 // getUserMedia, AudioWorklet and speechSynthesis only exist in Chromium.
-//   main → audio:  audio:command {type: mic-start | mic-stop | speak | speech-cancel}
+//   main → audio:  audio:command {type: mic-start | mic-stop | speak | speech-cancel | sfx}
 //   audio → main:  audio:chunk (PCM16 16 kHz mono ArrayBuffer), audio:level (0..1), audio:event
 const { EventEmitter } = require('node:events');
 const { ipcMain, session } = require('electron');
@@ -85,8 +85,11 @@ let speechRun = 0;
 let speechAbort = null;
 let naturalOffUntil = 0;
 
-/** A saved Windows voice name (older settings) rather than a natural voice id. */
-const isWindowsVoice = (voice) => Boolean(voice) && !voice.startsWith('aura-');
+/**
+ * A Windows voice name rather than a natural voice: an ElevenLabs id (20 letters and digits), or
+ * an old Deepgram `aura-` id from earlier settings, which the server swaps for its default voice.
+ */
+const isWindowsVoice = (voice) => Boolean(voice) && !/^[A-Za-z0-9]{20}$/.test(voice) && !voice.startsWith('aura-');
 
 /** Stops whatever is being said, and any stream still arriving. */
 function cancelSpeech() {
@@ -175,6 +178,8 @@ module.exports = {
   stopMic: () => send({ type: 'mic-stop' }),
   speak,
   cancelSpeech,
+  /** A short interface sound, synthesised in the audio window (src/windows/audio/sfx.ts). */
+  sfx: (name) => send({ type: 'sfx', name }),
   /** Settings → Voice preview: a sample sentence in `voice` ('' = the default). */
   preview(voice) {
     const lang = store.settings.get().language;

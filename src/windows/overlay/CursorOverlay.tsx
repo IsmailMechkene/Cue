@@ -7,6 +7,7 @@ import { useSettings } from '../../hooks/useSettings';
 import type { CursorSnapshot, Rect, Settings } from '../../types';
 import { Placed } from './Placed';
 import { HitArea } from './HitArea';
+import { DwellRing } from './DwellRing';
 import { clampPoint, type Box } from './placement';
 import { useGlide } from './useGlide';
 import './overlay.css';
@@ -41,6 +42,9 @@ export function CursorOverlay() {
   const [pointer, setPointer] = useState<Point | null>(null);
   const [snap, setSnap] = useState<CursorSnapshot>({ state: 'idle', seq: 0 });
   const [level, setLevel] = useState(0);
+  // > 0 while the pointer rests on the island: the triangle becomes a ring filling over that long.
+  const [dwell, setDwell] = useState(0);
+  const [dwellKey, setDwellKey] = useState(0);
   // Hidden for the instant the sidecar grabs the screen, so the model never sees Cue itself.
   const [capturing, setCapturing] = useState(false);
   const cueRef = useRef<HTMLDivElement>(null);
@@ -59,6 +63,10 @@ export function CursorOverlay() {
     const offs = [
       api.overlay.onInit(init),
       api.overlay.onPointer(setPointer),
+      api.overlay.onDwell((ms) => {
+        setDwell(ms);
+        if (ms) setDwellKey((k) => k + 1);
+      }),
       api.cursor.onState((s) => setSnap((prev) => (s.seq >= prev.seq ? s : prev))),
       api.cursor.onLevel(setLevel),
       api.overlay.onCapture(setCapturing),
@@ -180,6 +188,8 @@ export function CursorOverlay() {
       <div ref={cueRef} className="cursor-overlay__cue">
         {snap.state === 'listening' || snap.state === 'dictating' ? (
           <Waveform level={level} />
+        ) : dwell > 0 && snap.state === 'idle' ? (
+          <DwellRing key={dwellKey} ms={dwell} size={size} />
         ) : (
           <CueTriangle
             size={size}

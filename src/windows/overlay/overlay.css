@@ -65,3 +65,17 @@
    the window's size, so the stretch never shows). The inset edge is drawn over it. */
 .morph__shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: inherit; will-change: opacity; }
 .morph__dots { position: absolute; inset: 0; background: radial-gradient(var(--island-dots) 1px, transparent 1.2px) 0 0 / 14px 14px; }
+
+/* Resting on the island: the triangle becomes a ring that fills, then the panel opens. */
+.dwell-ring { display: block; transform: rotate(-90deg); animation: dwellIn 160ms cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.dwell-ring circle { fill: none; stroke-width: 2.5; }
+.dwell-ring__track { stroke: var(--accent-soft); }
+.dwell-ring__fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dashoffset: var(--dwell-length);
+  animation: dwellFill var(--dwell-ms) linear forwards;
+}
+.cursor-overlay--reduced .dwell-ring { animation: none; }
+@keyframes dwellFill { to { stroke-dashoffset: 0; } }
+@keyframes dwellIn { from { opacity: 0; transform: rotate(-90deg) scale(0.4); } }

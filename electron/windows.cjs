@@ -20,7 +20,7 @@ function windowPresets() {
     overlay: { width, height, x: 0, y: 0, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false },
     // Top-centre island (electron/island.cjs sets its bounds). Click-through and never focused
     // except while its panel is pinned.
-    island: { width: 880, height: 560, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false },
+    island: { width: 980, height: 640, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false },
     // Never shown: hosts mic capture and speech synthesis (src/windows/audio).
     audio: { width: 200, height: 100, show: false, skipTaskbar: true, focusable: false },
   };

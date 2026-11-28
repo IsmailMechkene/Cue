@@ -19,13 +19,15 @@
 // Page sends:   island:rects {hover, hit[]}  ·  island:pin  ·  island:dismiss  ·  island:painted
 const { screen } = require('electron');
 const { buildWindow } = require('./windows.cjs');
-const { createIslandModel } = require('./islandModel.cjs');
+const { createIslandModel, REST_MS } = require('./islandModel.cjs');
 const { topCentre, inside } = require('./geometry.cjs');
 const overlay = require('./overlay.cjs');
 const sidecar = require('./sidecar.cjs');
+const audio = require('./audio.cjs');
 
-/** Big enough for the widest state (Settings, 820 × 520) plus its shadow. */
-const WINDOW_SIZE = { width: 880, height: 560 };
+/** Big enough for the widest state (Settings, 820 × 520) plus its shadow (--island-shadow reaches
+ * ~70px past the sides and ~100px below). Click-through outside the panel, so the extra costs nothing. */
+const WINDOW_SIZE = { width: 980, height: 640 };
 const REVEAL_FALLBACK_MS = 150;
 // Windows can refuse focus (foreground lock). A pinned panel without focus would never get the
 // blur that closes it, so after this long it becomes a hover panel again.
@@ -52,7 +54,15 @@ let pinToken = 0;
 /** Hidden while the main window is open: Cue is one or the other, never both (morph.cjs). */
 let suppressed = false;
 
-const model = createIslandModel({ onChange: applyModel, onPeek: (peeking) => send('island:peek', peeking) });
+const model = createIslandModel({
+  onChange: applyModel,
+  onPeek: (peeking) => {
+    send('island:peek', peeking);
+    // Cue's cursor turns into a ring that fills while the pointer rests (0 = back to the triangle).
+    overlay.send('overlay:dwell', peeking ? REST_MS : 0);
+  },
+});
+let wasOpen = false;
 
 const alive = () => Boolean(win && !win.isDestroyed());
 
@@ -64,6 +74,8 @@ const ownHwnd = () => Number(win.getNativeWindowHandle().readBigUInt64LE(0));
 
 function applyModel(state) {
   send('island:model', state);
+  if (state.open && !wasOpen && !suppressed) audio.sfx('island-open');
+  wasOpen = state.open;
   if (!alive()) return;
   clearTimeout(focusCheck);
   const token = ++pinToken;

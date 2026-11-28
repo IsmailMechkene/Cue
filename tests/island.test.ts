@@ -63,7 +63,7 @@ describe('island model: hover', () => {
 
   it('ignores repeated polls with the same answer', () => {
     const { m, changes } = model();
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < REST_MS / 50 + 5; i++) {
       m.pointer(true);
       vi.advanceTimersByTime(50);
     }

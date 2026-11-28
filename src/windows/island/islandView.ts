@@ -5,7 +5,7 @@ import type { CursorSnapshot, CursorState, IslandRects, Rect } from '../../types
 
 /** Mirrors WINDOW_SIZE in electron/island.cjs. Everything hangs from `top`, the idle notch's top edge. */
 export const ISLAND = {
-  window: { width: 880, height: 560 },
+  window: { width: 980, height: 640 },
   top: 4,
   /** The idle notch: a small capsule with Cue's triangle in it. */
   sliver: { width: 30, height: 10 },

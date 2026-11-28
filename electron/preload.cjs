@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('cue', {
     set: (patch) => ipcRenderer.invoke('settings:set', patch),
     onChange: (callback) => subscribe('settings:changed', callback),
     previewVoice: (voice) => ipcRenderer.send('settings:preview-voice', voice),
+    voices: () => ipcRenderer.invoke('settings:voices'),
   },
   history: {
     list: () => ipcRenderer.invoke('history:list'),
@@ -131,6 +132,7 @@ contextBridge.exposeInMainWorld('cue', {
     captureReady: () => ipcRenderer.send('overlay:capture-ready'),
     /** Pointer position in this overlay's local DIPs, or null when it's on another display. */
     onPointer: (callback) => subscribe('overlay:pointer', callback),
+    onDwell: (callback) => subscribe('overlay:dwell', callback),
     /** Where the guide bubble is (local DIPs), or null: the overlay takes clicks only there. */
     setHitRect: (rect) => ipcRenderer.send('overlay:hit-rect', rect ?? null),
     /** Main window ⇄ island morph steps (electron/morph.cjs). */
