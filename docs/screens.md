@@ -15,7 +15,7 @@ Frameless and transparent, 1120×680. Same look as the island (`.island-theme`):
   - Talking to Cue: shortcut key (Ctrl + Alt / Right Ctrl / Right Alt / Caps Lock / F8), Dictate (Ctrl + Win, read-only), Ask box (Ctrl twice, read-only), mode (Hold / Tap to start), language
   - Cursor: size, appearance (Light/Dark/Auto), position (beside / below / above pointer)
   - Voice: speaking speed, captions, then a grid of voice cards (icon, name, one tone word): the natural voices on the server's ElevenLabs account grouped by mood (Warm, Bright, Calm, Deep, Clear, More voices; the default carries a badge), then the installed Windows voices (offline). Picking a card selects it and plays a sample. Without the server, a note says natural voices appear once it is reachable
-  - Behaviour: reduce motion, open at login
+  - Behaviour: suggestions after an answer, reduce motion, open at login
   - Privacy: keep history, hide sensitive fields, share only the app, share usage, Clear history ("N saved on this PC only", disabled when empty)
   - About: version (`app.getVersion()`); Updates row with Check now / Restart to update, packaged builds only
 
@@ -30,7 +30,7 @@ Cue's quick surface, top centre of the display the pointer is on, always dark (w
   - Speaking / Pointing: your question, with a meter that moves with Cue's voice (a slow idle motion for Windows voices, which report no level). Not found: a warning and your question. With Settings → Captions off the cursor shows no text, so the card shows the answer instead.
   - Guide: "Step n of N" with one progress segment per step (done grey, current pink), then the goal (your question), shimmering while Cue checks the screen. The step's instruction is in the bubble at the cursor.
   Listening, dictating and thinking close the panel and block hover-open.
-- **After an answer:** under the notch, "↺ Show me again" (when Cue pointed; replays it) and "× Clear" (starts a new chat). They leave after 8s unless hovered or focused, and at once when a new question or guide starts.
+- **After an answer:** under the notch, "↺ Show me again" (when Cue pointed; replays it), up to three follow-up questions the answer suggests (clicking one asks it) and "× Clear" (starts a new chat). They leave after 2s unless hovered or focused, and at once when a new question or guide starts. Settings → Behaviour → Suggestions after an answer turns them off.
 - **Panel (540 × 410, 20px corners, solid surface):** opens after the pointer rests 1.5s on the notch (a quick pass doesn't), scaling 0.86 → 1 from the notch with a slight spring and a soft two-note sound; closes 600ms after the pointer leaves (re-entry cancels), fading over 280ms. Header: icon tabs Ask · History (sliding selected background, arrow keys), Pause/Resume pill, gear.
   - **Ask:** the current chat's last 4 exchanges (the app on top, your questions as raised bubbles on the right, Cue's answers as text, "Show me again" under the latest one when it pointed, "Looking at {app}…" while answering), kept scrolled to the newest. Empty: "What are you trying to do?" and four questions that ask at once when clicked. Bar: "Hold ⟨talk key⟩ to talk" (solid pink, sized to its label), the text box with a round send button inside it ("Ask Cue…" or "Ask a follow-up about {app}…"), and expand (opens the main window).
   - **History** reuses the main window page. Each pane keeps its scroll position, and the last tab is kept between opens.

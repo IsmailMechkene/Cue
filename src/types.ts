@@ -55,6 +55,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   reduceMotion: boolean;
   captions: boolean;
+  /** After an answer, show Show me again, Clear and follow-up questions under the island. */
+  suggestions: boolean;
   openAtLogin: boolean;
   keepHistory: boolean;
   hideSensitive: boolean;
@@ -139,6 +141,8 @@ export interface Answer {
   kind?: 'point' | 'info';
   /** Guide re-targeting replies only (docs/protocol.md). */
   guide_status?: 'ready' | 'done' | 'off_track';
+  /** Up to three short questions the user might ask next. */
+  follow_ups?: string[];
 }
 
 /** One past exchange sent with follow-up questions. */
@@ -153,6 +157,8 @@ export interface ChatThread {
   pending?: string;
   /** The last answer pointed at something, so "Show me again" can replay it. */
   canReplay?: boolean;
+  /** Questions the last answer suggests asking next (chips under the island). */
+  suggestions?: string[];
 }
 
 // ---------------------------------------------------------------- island
