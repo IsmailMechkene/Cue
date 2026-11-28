@@ -194,19 +194,28 @@ RefineAnswer  = {"found": bool, "x": num | null, "y": num | null}   // close-up 
 Plain JSON. Errors: `502 {"error": {code, message}}` with the same codes as `/v1/ask`. Electron
 keeps the first guess when this fails, says `found: false`, or takes longer than 3 s.
 
+### `GET /v1/voices`
+The natural voices on offer: those on the server's ElevenLabs account (My Voices), default first
+(`ELEVENLABS_VOICE_ID`, else the first one). Cached for 10 minutes.
+```jsonc
+NaturalVoices = {"voices": [{"id": str, "name": str, "tone": str}], "default": str}
+```
+Errors as for `/v1/speak`. Electron shows no natural voices when this fails.
+
 ### `POST /v1/speak`
-Natural speech (Deepgram Aura-2) for what Cue says.
+Natural speech (ElevenLabs, `eleven_flash_v2_5`) for what Cue says.
 ```jsonc
 SpeakRequest = {"text": str,            // 1–2000 chars
-                "voice": str,           // an Aura-2 id ("aura-2-thalia-en"); "" or unknown = the language's default
-                "language": str,        // BCP 47, picks the default voice
-                "speed": num}           // 0.5–2, Settings → Speaking speed; only English and Spanish voices change speed
+                "voice": str,           // an id from GET /v1/voices; "" or unknown = the default voice
+                "language": str,        // BCP 47, sent as language_code; every voice speaks every language
+                "speed": num}           // 0.5–2, Settings → Speaking speed; clamped to ElevenLabs' 0.7–1.2
 ```
 Reply: `200`, `content-type: audio/L16;rate=24000;channels=1`, raw PCM16 LE mono **streamed** (the
 first chunk arrives in ~0.3 s), with `x-cue-voice` (the voice used) and `x-cue-sample-rate`.
-Errors before any audio, as `{"error": {code, message}}`: `404 no_voice` (no natural voice for
-the language, e.g. Arabic), `503 tts_unavailable` (no `DEEPGRAM_API_KEY`), `502`
-`upstream_auth` / `upstream_error` / `upstream_unreachable`, `429 upstream_busy`. Electron then
+Errors before any audio, as `{"error": {code, message}}`: `404 no_voice` (a language ElevenLabs
+doesn't speak, or a voice not on the account), `503 tts_unavailable` (no `ELEVENLABS_API_KEY`, or
+no voices), `502` `upstream_auth` / `upstream_error` / `upstream_unreachable`, `429 upstream_busy` /
+`upstream_quota` (the month's free characters are used up). Electron then
 speaks with a Windows voice instead, and skips the server for 60 s unless the error was `404`.
 No rate limit beyond the device token: one call per answer or guide step.
 
