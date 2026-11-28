@@ -52,6 +52,13 @@
   --island-primary: #FF7AA0; /* the one filled button: talk, send */
   --island-primary-ink: #2A0B18;
   --island-tint-talk: #8B6CF0; /* settings sidebar icon tiles */
+  --island-tint-voice: #F08A4B;
+  --voice-warm: #F08A4B; /* Voice tab: one tint per mood */
+  --voice-bright: #E8B931;
+  --voice-calm: #3FBF9F;
+  --voice-deep: #8B6CF0;
+  --voice-clear: #4FA3E0;
+  --voice-other: #E2489A;
   --island-tint-cursor: #E2489A;
   --island-tint-behaviour: #4FA3E0;
   --island-tint-privacy: #3FBF7F;
@@ -67,7 +74,7 @@
   --island-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --island-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --island-open-ms: 250ms;
-  --island-close-ms: 180ms;
+  --island-close-ms: 280ms;
   --island-tab-ms: 160ms;
   --island-fade-ms: 140ms;
   --island-chip-in-ms: 200ms;

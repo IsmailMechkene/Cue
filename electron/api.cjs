@@ -1,6 +1,8 @@
 // Client for the cloud proxy (server/, see docs/protocol.md).
 //   POST /v1/device      → {token}                       once per install, kept in state.json
 //   POST /v1/ask         → text/event-stream: `say` {text} chunks, then `answer` Answer
+//   GET  /v1/voices      → {voices: [{id, name, tone}], default}   natural voices on offer
+//   POST /v1/speak       → raw PCM16 24 kHz mono, streamed
 //   WS   /v1/transcribe  → JSON {type:"start", language}, binary PCM16 16 kHz mono, {type:"stop"};
 //                          server sends {partial} / {final} / {error}
 // The server URL is CUE_SERVER_URL, or http://127.0.0.1:8000 in dev. Nothing here logs bodies.
@@ -169,6 +171,15 @@ async function speak(req, { onStart, onChunk, signal }) {
   }
 }
 
+/**
+ * The natural voices the server can speak with (its ElevenLabs account), default first.
+ * @returns {Promise<import('../src/types').NaturalVoices>}
+ */
+async function voices() {
+  const res = await authed('/v1/voices', { signal: AbortSignal.timeout(8000) });
+  return res.json();
+}
+
 // ---------------------------------------------------------------- transcribe
 
 /**
@@ -251,4 +262,4 @@ async function openTranscribe({ language, onPartial }) {
   };
 }
 
-module.exports = { ask, refine, speak, openTranscribe };
+module.exports = { ask, refine, speak, voices, openTranscribe };

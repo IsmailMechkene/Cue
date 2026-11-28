@@ -6,6 +6,7 @@ const overlay = require('./overlay.cjs');
 const island = require('./island.cjs');
 const audio = require('./audio.cjs');
 const updater = require('./updater.cjs');
+const api = require('./api.cjs');
 
 /** Sends to every open window. */
 function broadcast(channel, payload) {
@@ -62,6 +63,8 @@ function registerIpc(ctx) {
   ipcMain.handle('settings:get', () => store.settings.get());
   ipcMain.handle('settings:set', (_e, patch) => store.settings.set(patch));
   store.settings.onChange((s) => broadcast('settings:changed', s));
+  // Natural voices for the Voice picker; none when the server is off or has no TTS key.
+  ipcMain.handle('settings:voices', () => api.voices().catch(() => ({ voices: [], default: '' })));
   ipcMain.on('settings:preview-voice', (_e, voice) => {
     if (typeof voice === 'string' && voice.length < 200) audio.preview(voice);
   });
