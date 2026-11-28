@@ -33,11 +33,11 @@ src/
   main.tsx          imports fonts + styles, sets body[data-route], renders <App route>
   App.tsx           hash router: main | island | onboarding | overlay | audio | gallery
   electron.d.ts     typings for window.cue (undefined outside Electron)
-  hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useUpdates, useVoices
+  hooks/            useWindowMaximized, useAppTheme (Light/Dark/Auto, persisted), useSettings, usePaused, useHistory, useChat, useUpdates, useVoices (Windows voices), useNaturalVoices (the server's voices)
+  lib/voiceMoods.ts pure: groups natural voices by mood (warm, bright, calm, deep, clear) from their tone words (unit-tested)
   lib/format.ts     pure view helpers: shortTime, dayLabel, groupHistory, filterHistory, historyApps, recentChats, chatGroups, chatMessages (unit-tested)
   types.ts          view types (PageId, NavItem, Message, …) + IPC payloads (Settings, HistoryEntry, StoredGuide, CursorSnapshot, Answer, ChatThread, UpdateStatus)
   constants/brand.ts  ACCENT, TRIANGLE_PATH, LOGO_PATHS (generated), ICON_PATHS (stroke icon `d` strings)
-  constants/voices.ts  natural voices per language (default first; matches server/app/tts/client.py)
   constants/settings.ts  DEFAULT_SETTINGS (mirror of store.cjs), talk key labels, speech rates, languages, cursor positions
   data/             mock content for the gallery (and the browser fallback)
     navigation.ts   sidebar nav items
@@ -61,12 +61,12 @@ src/
     main/           MainWindow (shell, `standalone` prop), Sidebar (new chat, chats by day, pages, status card), Header (title + meta), AppChip
       pages/chat/       ChatPage (owns the draft), EmptyChat (intro, shortcuts on one line, examples until the first question), CursorDoodle + doodles.ts + brush.ts (the easter egg: guide shapes, hand-drawn brush stroke), MessageList (follows new messages), MessageBubble (Show me again, Copy), Composer (card: box + talk pill + hint + send)
       pages/            HistoryPage: search, app filter, day groups (+ pages.css)
-      pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button)
+      pages/settings/   SettingsPage (`section` shows one group; SETTINGS_SECTIONS, SETTINGS_ICONS), SettingsRow (SettingsGroup with optional icon tile, Row/Select/Button), VoicePicker (Voice tab: voice cards grouped by mood, then Windows voices; picking plays a sample)
     island/         IslandWindow (route: model + cursor state → layout, reports rects, Escape, pin on click, Clear chip timer), IslandShell (notch/live card sized to its measured content + panel), StatusContent (live card: indicator, your words / "Looking at …" / the answer / guide step + progress), IslandPanel (header, panes kept mounted), TabStrip, AskTab (recent exchanges, suggestions, talk + text box), SettingsPanel (sidebar + one SettingsPage section), ChipRow (Show me again, Clear), islandView.ts (pure: sizes, statusFor, tail, layoutFor, islandRects, offersClear; unit-tested), island.css
     guide/          GuideStepBubble (Step n of N, hint line, "looking…", Next/Stop), ConfirmBanner (irreversible-step warning)
     onboarding/     Onboarding (stepper window, first run only), steps/Welcome|Permissions (real mic check)|TryIt
-    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), glide.ts (pure spring motion) + useGlide (moves the triangle per frame, reports when a flight lands so bubbles wait for it), HitArea (reports the guide bubble's rect so main can make just that spot clickable), MorphLayer (the shape that flies between the main window and the island)
-    audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks; speech: streamed natural voice or speechSynthesis), pcmWorklet (worklet source), pcmPlayer (plays streamed PCM16 gaplessly)
+    overlay/        CursorOverlay (one per display: cursor beside the pointer, at the target, or parked during a guide), Placed + placement.ts (bubbles flip/clamp to stay on screen and off the target), glide.ts (pure spring motion) + useGlide (moves the triangle per frame, reports when a flight lands so bubbles wait for it), HitArea (reports the guide bubble's rect so main can make just that spot clickable), MorphLayer (the shape that flies between the main window and the island), DwellRing (Cue's cursor while resting on the island: a ring that fills, then the panel opens)
+    audio/          AudioWorker (hidden: mic via AudioWorklet → PCM16 chunks; speech: streamed natural voice or speechSynthesis), pcmWorklet (worklet source), pcmPlayer (plays streamed PCM16 gaplessly), sfx.ts (interface sounds synthesised with Web Audio: island-open)
   gallery/          design overview page (route #/gallery); not part of the shipped app
     Gallery.tsx     header nav + sections
     sections/       Hero, CursorStates, MainWindow, Guide, FirstRun, SectionHeading
@@ -104,9 +104,9 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
     auth.py         POST /v1/device; HMAC device tokens; require_device dependency
     ratelimit.py    per-device token bucket; `limit` dependency → 429 + Retry-After
     routes/         health.py (GET /health), ask.py (POST /v1/ask: SSE say deltas → answer, or plain JSON), refine.py (POST /v1/refine),
-                    transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap), speak.py (POST /v1/speak: text → streamed PCM)
+                    transcribe.py (WS /v1/transcribe: audio → provider, partials back, one final; 30 s cap), speak.py (POST /v1/speak: text → streamed PCM; GET /v1/voices)
     stt/client.py   the only file that knows the STT provider: Transcript (pure) + DeepgramSTT session
-    tts/client.py   the only file that knows the TTS provider: Deepgram Aura-2 over REST, streamed PCM16; default voice per language
+    tts/client.py   the only file that knows the TTS provider: ElevenLabs (eleven_flash_v2_5) over REST, streamed PCM16; lists the account's voices (cached 10 min), no hard-coded ids
     ai/
       schema.py     source of truth for AskRequest / Answer / Target, plus MODEL_SCHEMA (what the model fills)
       prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting)
@@ -115,7 +115,7 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
   tests/            pytest (`npm run test:server`), provider mocked
   evals/            capture_case.py (sidecar venv: records a raw case in two phases, snapshot then hover the answer), record_suite.py (sidecar venv: records the standard 30-case suite hands-free in clean app windows; --probe lists what UIA sees), build_inputs.py (sidecar venv: case → model input for a variant via snapshot.build), run_evals.py (builds, calls the model, reports hit / wrong / missed / abstentions, wrong-window, latency, text and image tokens), cases/<name>/{case.json, screen.png}
 ```
-Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and fill in the AI provider (Bedrock: `AI_PROVIDER=bedrock`, `AWS_REGION`, AWS credentials) and `DEEPGRAM_API_KEY`. Then `npm run dev:server` next to `npm run dev`.
+Server setup (once): `cd server && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`, copy `.env.example` to `.env` and fill in the AI provider (Bedrock: `AI_PROVIDER=bedrock`, `AWS_REGION`, AWS credentials) `DEEPGRAM_API_KEY` (speech-to-text) and `ELEVENLABS_API_KEY` (voice). Then `npm run dev:server` next to `npm run dev`.
 
 Sidecar setup (once): `cd sidecar && python -m venv .venv && .venv/Scripts/python -m pip install -e ".[dev]"`. `npm run dev` then picks up `sidecar/.venv` on its own. `CUE_SIDECAR_NO_HOOKS=1` runs it without system hooks. `CUE_SIDECAR_ALLOW_INJECTED=1` (tests only) lets synthetic clicks and keys count.
 
