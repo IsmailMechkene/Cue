@@ -15,7 +15,7 @@ def raw(**kw):
 
 def test_element_target(req):
     a = answer(raw(element_id="e2"), req)
-    assert a.wire() == {"say": "Click Export.", "target": {"element_id": "e2"}, "irreversible": False, "steps": [], "kind": "point"}
+    assert a.wire() == {"say": "Click Export.", "target": {"element_id": "e2"}, "irreversible": False, "steps": [], "kind": "point", "follow_ups": []}
 
 
 def test_point_target_inside_image(req):
@@ -60,6 +60,11 @@ def test_a_single_step_is_not_a_guide(req):
     steps = [{"say": "Open File.", "element_id": "e1", "x": None, "y": None, "irreversible": False}]
     assert answer(raw(steps=steps), req).steps == []
 
+
+def test_follow_ups_are_short_distinct_and_at_most_three(req):
+    asked = ["  How do I undo that? ", "how do i undo that?", "", "x" * 49, "Export as PDF", "Change the size", "One more"]
+    assert answer(raw(follow_ups=asked), req).follow_ups == ["How do I undo that?", "Export as PDF", "Change the size"]
+    assert answer(raw(), req).follow_ups == []
 
 def test_fenced_json_is_accepted(req):
     assert answer("```json\n" + raw(element_id="e2") + "\n```", req).target == Target(element_id="e2")
