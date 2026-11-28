@@ -45,6 +45,13 @@ class Settings(BaseSettings):
     stt_model: str = "nova-3"
     stt_max_seconds: float = 30.0
 
+    # Text-to-speech (ElevenLabs). Without a key Cue speaks with Windows voices.
+    elevenlabs_api_key: str | None = None
+    # The default voice; empty = the first voice on the account.
+    elevenlabs_voice_id: str = ""
+    # eleven_flash_v2_5: lowest latency, 32 languages, half the credits per character.
+    tts_model: str = "eleven_flash_v2_5"
+
     # Device tokens are HMAC-signed with this. Without one, a random secret is used and every
     # device re-registers after a restart (Electron does that on its own after a 401).
     token_secret: str = ""
