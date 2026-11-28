@@ -1,7 +1,7 @@
 // The island's open/closed logic. Pure: no Electron imports, timers injected, so it can be
 // unit-tested. island.cjs feeds it pointer, pin, dismiss and busy events and applies the result.
 //
-//   closed ──(pointer rests REST_MS on the hover region)──► open (hover)
+//   closed ──(pointer rests REST_MS on the hover region; Cue's cursor fills a ring)──► open (hover)
 //   open (hover) ──(pointer outside GRACE_MS)──► closed      re-entry cancels the close
 //   any ──pin()──► open + pinned (focusable)                 click in the panel, tray left-click
 //   any ──dismiss()──► closed                                Escape, blur, ask sent, guide run
@@ -9,8 +9,11 @@
 // After a dismiss with the pointer still on the island, it stays closed until the pointer
 // leaves once (Escape while hovering must not reopen 250 ms later).
 
-const REST_MS = 250;
-const GRACE_MS = 180;
+// Long enough that passing the top edge on the way to a tab or title bar never opens it; the
+// overlay shows the wait as a ring filling around Cue's cursor (onPeek).
+const REST_MS = 1500;
+// Slipping off the panel by mistake: come back within this and it stays open.
+const GRACE_MS = 600;
 
 /**
  * @param {{

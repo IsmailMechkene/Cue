@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { PCM_WORKLET } from './pcmWorklet';
 import { createPcmPlayer } from './pcmPlayer';
+import { playSfx } from './sfx';
 
 const SAMPLE_RATE = 16000;
 // RMS of normal speech sits around 0.02–0.2; this maps it onto the 0..1 waveform level.
@@ -111,6 +112,9 @@ export function AudioWorker() {
         case 'speech-cancel':
           player.stop();
           window.speechSynthesis.cancel();
+          break;
+        case 'sfx':
+          playSfx(cmd.name);
           break;
       }
     });

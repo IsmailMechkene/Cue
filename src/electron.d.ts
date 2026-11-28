@@ -27,6 +27,8 @@ interface CueBridge {
     onChange: (callback: (settings: import('./types').Settings) => void) => () => void;
     /** Says a sample sentence in `voice` ('' = the language's default). */
     previewVoice: (voice: string) => void;
+    /** Natural voices from the server, default first; empty when it can't speak. */
+    voices: () => Promise<import('./types').NaturalVoices>;
   };
   history: {
     list: () => Promise<import('./types').HistoryEntry[]>;
@@ -48,6 +50,8 @@ interface CueBridge {
     onCapture: (callback: (hidden: boolean) => void) => () => void;
     captureReady: () => void;
     onPointer: (callback: (point: { x: number; y: number } | null) => void) => () => void;
+    /** The island is about to open on hover: fill a ring over `ms` (0 = stop). */
+    onDwell: (callback: (ms: number) => void) => () => void;
     setHitRect: (rect: import('./types').Rect | null) => void;
     onMorph: (callback: (msg: import('./types').MorphMessage) => void) => () => void;
     morphEvent: (id: number, kind: 'ready' | 'done') => void;
@@ -74,7 +78,8 @@ interface CueBridge {
           | { type: 'pcm-start'; sampleRate: number }
           | { type: 'pcm-chunk'; data: Uint8Array }
           | { type: 'pcm-end' }
-          | { type: 'speech-cancel' },
+          | { type: 'speech-cancel' }
+          | { type: 'sfx'; name: 'island-open' },
       ) => void,
     ) => () => void;
     chunk: (pcm: ArrayBuffer) => void;
