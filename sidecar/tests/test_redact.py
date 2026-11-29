@@ -69,3 +69,61 @@ def test_apply_blurs_inside_and_leaves_outside_untouched():
 def test_apply_without_rects_returns_same_image():
     img = Image.new("RGB", (4, 4))
     assert apply(img, [], Rect(x=0, y=0, width=4, height=4), 1.0) is img
+
+
+# --- account details ----------------------------------------------------------------------------
+
+
+def account_header():
+    """The Settings home header: photo, name, email, then an unrelated control."""
+    return [
+        el("", role="Image", x=20, y=60, w=64, h=64, eid="photo"),
+        el("Ada Lovelace", role="Text", x=100, y=64, w=160, h=24, eid="name"),
+        el("ada.l@example.com", role="Text", x=100, y=90, w=200, h=20, eid="mail"),
+        el("Bluetooth & devices", role="ListItem", x=20, y=200, w=240, h=36, eid="bt"),
+        el("Signed in as Ada Lovelace", role="Hyperlink", x=20, y=300, w=240, h=20, eid="again"),
+    ]
+
+
+def test_account_name_is_the_line_above_an_email():
+    from cue_sidecar.redact import account_names
+
+    assert account_names(account_header()) == ["Ada Lovelace"]
+    # Nothing above the email, or a line far from it: no name.
+    assert account_names([el("ada@example.com", role="Text", y=90)]) == []
+    assert account_names([el("Ada", role="Text", y=10), el("ada@example.com", role="Text", y=200)]) == []
+
+
+def test_scrub_masks_account_details_and_keeps_the_rest():
+    out = {e.id: e.name for e in scrub(account_header())}
+    assert out == {
+        "photo": "",
+        "name": "[private]",
+        "mail": "[private]",
+        "bt": "Bluetooth & devices",
+        "again": "Signed in as [private]",
+    }
+
+
+def test_emails_are_masked_in_names_and_help_text():
+    e = Element(id="e1", name="Reply to bob@corp.co.uk", role="Button", rect=Rect(x=0, y=0, width=10, height=10), help="From bob@corp.co.uk")
+    [out] = scrub([e])
+    assert (out.name, out.help) == ("Reply to [private]", "From [private]")
+
+
+def test_private_rects_cover_name_email_photo_and_repeats():
+    from cue_sidecar.redact import hidden_rects
+
+    els = account_header()
+    by = {e.id: e.rect for e in els}
+    rects = hidden_rects(els)
+    for eid in ("photo", "name", "mail", "again"):
+        assert by[eid] in rects
+    assert by["bt"] not in rects
+
+
+def test_a_name_inside_a_word_is_not_masked():
+    from cue_sidecar.redact import mask
+
+    assert mask("Adam", ["Ada"]) == "Adam"
+    assert mask("ada's files", ["Ada"]) == "[private]'s files"

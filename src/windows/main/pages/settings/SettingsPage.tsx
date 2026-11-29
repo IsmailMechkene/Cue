@@ -187,7 +187,7 @@ export function SettingsPage({ section }: { section?: SettingsSection } = {}) {
           <SettingsRow label="Keep history" sub="Save your questions and answers">
             <Toggle label="Keep history" checked={settings.keepHistory} onChange={toggle('keepHistory')} />
           </SettingsRow>
-          <SettingsRow label="Hide sensitive fields" sub="Cue ignores password and card fields">
+          <SettingsRow label="Hide sensitive fields" sub="Cue hides password and card fields, and your email and account name">
             <Toggle label="Hide sensitive fields" checked={settings.hideSensitive} onChange={toggle('hideSensitive')} />
           </SettingsRow>
           <SettingsRow label="Share only the app" sub="Screenshots show the app you ask about, not your other windows">

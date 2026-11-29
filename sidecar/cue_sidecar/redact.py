@@ -3,6 +3,11 @@
 Password fields (UIA IsPassword) and inputs labelled like card, security-code, bank or
 one-time-code fields are blurred in the screenshot, and their names are dropped from the
 element list.
+
+Account details are hidden too: any element showing an email address, the name shown right
+above an email address (the account header of Settings, Office, browsers), every other element
+showing that name, and the picture beside them (the account photo). Those are blurred, and the
+email or name in their text becomes "[private]", so "Signed in as [private]" still reads.
 """
 
 from __future__ import annotations
@@ -43,9 +48,94 @@ def sensitive_rects(elements: list[Element]) -> list[Rect]:
     return [el.rect for el in elements if is_sensitive(el)]
 
 
-def scrub(elements: list[Element]) -> list[Element]:
-    """Same elements, with the names of sensitive ones removed."""
-    return [el.model_copy(update={"name": "", "help": ""}) if is_sensitive(el) and (el.name or el.help) else el for el in elements]
+# --- account details ----------------------------------------------------------------------------
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+PRIVATE = "[private]"
+_NAME_ROLES = {"Text", "Hyperlink", "Button", "ListItem", "Group", "Custom"}
+_PHOTO_ROLES = {"Image", "Button", "Hyperlink"}
+
+
+def _email_in(el: Element) -> bool:
+    return bool(EMAIL.search(el.name) or EMAIL.search(el.help))
+
+
+def _just_above(name: Rect, mail: Rect) -> bool:
+    """`name` is the line right above `mail`, starting at about the same left edge."""
+    gap = mail.y - (name.y + name.height)
+    return -4 <= gap <= max(12, mail.height) and abs(name.x - mail.x) <= 40
+
+
+def account_names(elements: list[Element]) -> list[str]:
+    """Names shown right above an email address: who is signed in (or who a contact is)."""
+    mails = [el for el in elements if EMAIL.search(el.name)]
+    names: list[str] = []
+    for mail in mails:
+        for el in elements:
+            text = el.name.strip()
+            if el is mail or el.role not in _NAME_ROLES or EMAIL.search(text) or not 3 <= len(text) <= 60:
+                continue
+            if _just_above(el.rect, mail.rect):
+                names.append(text)
+    return list(dict.fromkeys(names))
+
+
+def _name_pattern(names: list[str]) -> re.Pattern[str] | None:
+    if not names:
+        return None
+    alts = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.compile(rf"(?<![\w])(?:{alts})(?![\w])", re.IGNORECASE)
+
+
+def mask(text: str, names: list[str]) -> str:
+    """`text` with email addresses and the account names replaced by "[private]"."""
+    text = EMAIL.sub(PRIVATE, text)
+    pattern = _name_pattern(names)
+    return pattern.sub(PRIVATE, text) if pattern else text
+
+
+def is_private(el: Element, names: list[str]) -> bool:
+    return mask(el.name, names) != el.name or mask(el.help, names) != el.help
+
+
+def private_rects(elements: list[Element], names: list[str] | None = None) -> list[Rect]:
+    """Elements showing account details, plus the picture right beside them (the photo)."""
+    if names is None:
+        names = account_names(elements)
+    rects = [el.rect for el in elements if is_private(el, names)]
+    photos = [
+        el.rect
+        for el in elements
+        if el.role in _PHOTO_ROLES
+        and not el.name.strip()
+        and el.rect.width <= 200
+        and el.rect.height <= 200
+        and any(
+            abs(el.rect.x + el.rect.width - r.x) < 60 and el.rect.y < r.y + r.height and r.y < el.rect.y + el.rect.height
+            for r in rects
+        )
+    ]
+    return rects + photos
+
+
+def hidden_rects(elements: list[Element]) -> list[Rect]:
+    """Everything to blur in the screenshot: sensitive fields and account details."""
+    return sensitive_rects(elements) + private_rects(elements)
+
+
+def scrub(elements: list[Element], names: list[str] | None = None) -> list[Element]:
+    """Same elements, with the names of sensitive ones removed and account details masked.
+    `names`: the account names, found on every element read (default: these elements)."""
+    if names is None:
+        names = account_names(elements)
+    out = []
+    for el in elements:
+        if is_sensitive(el) and (el.name or el.help):
+            el = el.model_copy(update={"name": "", "help": ""})
+        elif is_private(el, names):
+            el = el.model_copy(update={"name": mask(el.name, names), "help": mask(el.help, names)})
+        out.append(el)
+    return out
 
 
 def to_image(rect: Rect, origin: Rect, scale: float, size: tuple[int, int], pad: int = PAD) -> tuple[int, int, int, int] | None:
