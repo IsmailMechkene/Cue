@@ -89,7 +89,7 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     uia.py          select (pure: filter, dedupe, rank, ids) + UiaClient (COM worker thread, time budgets, collect_raw / keep, element_rect re-query)
     capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes, print_window (PrintWindow, full content)
     compose.py      only the app: visible_mask (painter's algorithm over the window stack), compose (grey rest, fill covered parts)
-    redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names
+    redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names; account details (email addresses, the name right above one, repeats of it, the photo beside them): blur + "[private]" in names
     snapshot.py     Snapshotter.gather (live: window → UIA ∥ capture → only the app → Capture) + build (pure: Capture → element list, downscale, redact → Snapshot; evals replay it); zoom (full-res close-up)
     cases.py        eval cases: a Capture saved redacted (no window title, no exe path) and loaded back
   entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)

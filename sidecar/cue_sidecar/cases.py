@@ -16,7 +16,7 @@ from PIL import Image
 
 from . import foreground, redact
 from .protocol import Display, Point, Rect
-from .snapshot import Capture, as_element, sensitive_rects
+from .snapshot import Capture, account_names, as_element, sensitive_rects
 from .uia import RawElement
 
 VERSION = 2
@@ -57,11 +57,16 @@ def raw_from_dict(d: dict) -> RawElement:
 
 
 def scrub_raw(raw: list[RawElement]) -> list[RawElement]:
-    """Same elements, with the names of sensitive ones removed (redact.scrub for raw ones)."""
+    """Same elements, with the names of sensitive ones removed and account details masked
+    (redact.scrub for raw ones)."""
+    names = account_names(raw)
     out = []
     for el in raw:
-        if el.name and redact.is_sensitive(as_element(el)):
+        e = as_element(el)
+        if (el.name or el.help) and redact.is_sensitive(e):
             el = replace(el, name="", help="")
+        elif redact.is_private(e, names):
+            el = replace(el, name=redact.mask(el.name, names), help=redact.mask(el.help, names))
         out.append(el)
     return out
 

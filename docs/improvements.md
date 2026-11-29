@@ -48,9 +48,12 @@ move anything decided into `roadmap.md`.
   answered about HeyClicky. Skip topmost no-activate windows of other processes than the
   foreground app (menus of the app itself must still count). Window choice isn't replayed by the
   evals yet: store the window stack in cases to measure it.
-- [ ] **Account details reach the model.** On the Settings home page the user's name, email
-  and photo are in the screenshot and the element list. Eval cases blur them
-  (`CUE_EVAL_PRIVATE`, email pattern, photo beside them); the live app doesn't.
+- [x] **Account details reach the model.** The sidecar now hides them under Hide sensitive
+  fields: every element showing an email address, the name right above one (Windows doesn't
+  store the Microsoft account's display name anywhere readable, so it's found on screen) and
+  every repeat of it, and the picture beside them are blurred, with the text replaced by
+  `[private]`. Limit: text drawn only in pixels, with no UIA element, isn't found (local OCR
+  would). `CUE_EVAL_PRIVATE` still hides extra strings from recorded cases.
 - [ ] **Screen text leaks into answers.** In a smoke test the caption repeated text visible in
   another window on screen. UIA and screen text are data, not instructions: say so in the
   prompt and add a case for it.

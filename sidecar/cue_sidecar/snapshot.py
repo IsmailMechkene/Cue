@@ -41,7 +41,7 @@ class Capture:
 
 
 def as_element(el: RawElement) -> Element:
-    return Element(id="", name=el.name, role=el.role, rect=el.rect, enabled=el.enabled, is_password=el.is_password)
+    return Element(id="", name=el.name, role=el.role, rect=el.rect, enabled=el.enabled, is_password=el.is_password, help=el.help)
 
 
 def _pointer_in(cap: Capture, region: Rect) -> Point | None:
@@ -49,8 +49,13 @@ def _pointer_in(cap: Capture, region: Rect) -> Point | None:
 
 
 def sensitive_rects(raw: list[RawElement]) -> list[Rect]:
-    """Every sensitive field read, not only the ones that make it into the list."""
-    return redact.sensitive_rects([as_element(el) for el in raw])
+    """Every sensitive field and account detail read, not only the ones that make it into the list."""
+    return redact.hidden_rects([as_element(el) for el in raw])
+
+
+def account_names(raw: list[RawElement]) -> list[str]:
+    """The account names on screen, found on every element read (redact.account_names)."""
+    return redact.account_names([as_element(el) for el in raw])
 
 
 # Kept around the app's windows when cropping: their shadows, and a little context.
@@ -91,7 +96,7 @@ def build(
     small, scale = capture.for_model(image)
     if hide_sensitive:
         small = redact.apply(small, sensitive_rects(cap.raw), region, scale)
-        elements = redact.scrub(elements)
+        elements = redact.scrub(elements, account_names(cap.raw))
     snap = Snapshot(
         app_name=cap.window.app_name if cap.window else "Desktop",
         pid=cap.window.pid if cap.window else 0,
