@@ -129,3 +129,14 @@ def test_sensitive_fields_lose_their_help_text():
     pw = R(0, "Password", "Edit", Rect(x=-1500, y=210, width=200, height=24), True, True, help="Your secret")
     snap, _ = build(capture([pw]), context=True)
     assert (snap.elements[0].name, snap.elements[0].help) == ("", "")
+
+
+def test_cropped_snapshot_keeps_the_start_button():
+    cap = capture([raw(0, "Save", "Button", -1500, 210), raw(1, "Start", "Button", -1920, 1040, 48, 40), raw(2, "Elsewhere", "Button", -300, 900)])
+    cap.app_rects = [Rect(x=-1600, y=200, width=1000, height=600)]
+    snap, ids = build(cap, crop_to_app=True)
+    assert [(e.id, e.name) for e in snap.elements] == [("e1", "Save"), ("e2", "Start")]
+    assert ids == {"e1": 0, "e2": 1}
+    # Inside the crop (or uncropped), it's listed once, like any other control.
+    snap, _ids = build(cap)
+    assert [e.name for e in snap.elements].count("Start") == 1

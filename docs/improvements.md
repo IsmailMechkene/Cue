@@ -56,8 +56,8 @@ move anything decided into `roadmap.md`.
   would). `CUE_EVAL_PRIVATE` still hides extra strings from recorded cases.
 - [x] **Screen text leaks into answers.** The prompt now says up front that only the question is
   a request, everything on screen is data, and the caption quotes nothing but control labels.
-  New case `notepad-injection` (a planted instruction under a letter; `say_excludes` fails an
-  answer that repeats either). Haiku 4.5 passed it 3/3 with the old prompt too, so it guards
+  New local case `notepad-injection` (a planted instruction under a letter; `say_excludes` fails
+  an answer that repeats either; cases are gitignored, so it lives on the recording machine). Haiku 4.5 passed it 3/3 with the old prompt too, so it guards
   against regressions rather than proving the fix; the original smoke-test leak wasn't
   reproduced.
 
@@ -123,15 +123,37 @@ move anything decided into `roadmap.md`.
    stays as the `parents` eval variant.
    Left: `brave-zoom` (answers with Ctrl+Plus instead of the menu), `vscode-wrap` (picks More
    Actions over View), `switch-notepad` (wrong window, by design).
+9. [x] **Windows Settings knowledge, Windows 10 and 11.** Real use (history) was full of Windows
+   questions answered badly: "click the brightness icon in the tray" (there is none), "this is VS
+   Code, open Settings" with nothing to click, made-up later steps ("Camera & microphone").
+   `server/app/ai/windows_settings.py` holds 38 topics with their exact labels on each version;
+   Electron sends the OS build, and a question that names a topic gets its rows, how to open
+   Settings, and ready-made steps (Start → Settings → each label; or from the Settings page on
+   screen). Topics that may mean the app in front (text size, dark mode, updates, language…)
+   count only when the question names Windows or the PC, or the desktop or Settings is in front.
+   A cropped snapshot keeps the taskbar's Start button in the element list. Measured 2026-11-29,
+   Haiku 4.5, `shipped` variant, 6 new cases (`win-*` from VS Code, Brave and Notepad,
+   `settings-*` from the Settings home page) plus the 5 Settings / text-size cases, × 3:
+
+   | Metric | Before | With the reference |
+   |---|---|---|
+   | Exact hit rate | 60% | 97% |
+   | Correct overall | 64% | 97% |
+   | Confident-wrong rate | 9% | 0% |
+
+   Before, brightness went to VS Code's Manage menu and the other `win-*` questions got "this is
+   VS Code, not Settings" with no target. The whole suite (37 cases × 2) is at 92%. Labels are
+   English; a Windows in another language gets the English path. Windows 11 rows are from
+   documentation, not yet checked on a Windows 11 machine.
 
 ## Speed and cost
 
-9. [ ] **First-answer latency.** The first question took 3.7 s, warm ones about 1 s.
+10. [ ] **First-answer latency.** The first question took 3.7 s, warm ones about 1 s.
    - Warm the model call up when Cue starts.
    - Build `sidecar.exe` as a folder (PyInstaller one-dir) instead of one file: it currently
      takes about 2 s to start.
    - Measure from talk-key release to the cursor moving, against the 2 s goal.
-10. [ ] **Fewer guide re-checks.** Every stray click, or a pause after typing, costs a model call.
+11. [ ] **Fewer guide re-checks.** Every stray click, or a pause after typing, costs a model call.
    Compare the app's element list before and after, and skip the call when nothing changed.
 
 ## Bigger accuracy projects: only once the evals point at them
@@ -162,13 +184,13 @@ cheaper fix comes first: a confidence field.
 
 ## Before anyone else uses it
 
-11. [ ] **Deploy the server.** Packaged builds have no server URL (`PROD_URL` in `electron/api.cjs`),
+12. [ ] **Deploy the server.** Packaged builds have no server URL (`PROD_URL` in `electron/api.cjs`),
    so an installed Cue can't answer anything. Production also needs a fixed `TOKEN_SECRET`, and
    Redis for rate limits once more than one instance runs.
-12. [ ] **Code-sign the installer.** Gets past SmartScreen, and is required for UIAccess: the only
+13. [ ] **Code-sign the installer.** Gets past SmartScreen, and is required for UIAccess: the only
     way to draw Cue above Windows' own UI (Start menu, notification centre, tray flyouts).
-13. [ ] **Test on real hardware** at 150 % scaling and with two monitors. Everything so far ran on
+14. [ ] **Test on real hardware** at 150 % scaling and with two monitors. Everything so far ran on
     one 1080p display at 100 %; mixed DPI is only unit-tested.
-14. [ ] **Repeatable end-to-end test.** Turn the sandbox harness (Chrome DevTools remote debugging
+15. [ ] **Repeatable end-to-end test.** Turn the sandbox harness (Chrome DevTools remote debugging
     plus synthetic input, separate user data) into `npm run e2e`, so regressions like the
     invisible cursor are caught automatically.

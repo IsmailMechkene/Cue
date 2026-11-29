@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import json
 
+from . import windows_settings
 from .schema import AskRequest, Snapshot
+
+# The taskbar's Start button, as Windows names it in a few languages.
+START_NAMES = {"start", "démarrer", "inicio", "avvio", "iniciar"}
 
 SYSTEM_PROMPT = """\
 You are Cue, a second cursor on the user's Windows PC. People ask how to do something in the app \
@@ -63,6 +67,15 @@ the steps: whenever there is something on this screen to click toward the goal, 
 - Don't say where on screen a control is ("top right", "in the corner"); Cue points at it.
 - follow_ups: two or three questions the user is likely to ask next about this app and task, written as the user would ask them, in the language of the question, each at most six words ("How do I undo that?", "Export as PDF instead"). Empty when nothing natural follows.
 
+Questions about Windows itself (brightness, sound, language, default apps, updates, Wi-Fi, \
+Bluetooth…) may come with a Windows Settings reference for the user's Windows version. Use its \
+labels word for word for every step, and ignore its rows that don't fit the question. When \
+Settings isn't open, answer with steps from where the user is: Start on the taskbar (point at \
+it by its id; it is in the element list even when its box lies outside the screenshot), then Settings, then each label of the path in order; mention Win+I in the top-level say. \
+When Settings is open, start from what it shows (its left list or home page). Never send the \
+user to a tray icon or panel the reference doesn't name. If the reference has a note (no \
+slider on external monitors), say it when it applies.
+
 Never invent element ids, and never point at something you can't see. If a field looks like it \
 holds a password or card number, don't read it out.\
 """
@@ -117,8 +130,17 @@ def pointer_line(snapshot: Snapshot) -> str | None:
 
 def _context(req: AskRequest) -> str:
     snap = req.snapshot
+    version = windows_settings.windows_version(req.windows)
     if snap is None:
-        return "No screenshot is available, so nothing can be pointed at. Answer from what you know, with kind \"info\" or a null target."
+        reference = windows_settings.reference(req.question, version)
+    else:
+        start = next((e.id for e in snap.elements if e.role == "Button" and e.name.strip().casefold() in START_NAMES), None)
+        reference = windows_settings.reference(
+            req.question, version, start, (snap.app_name or "").casefold() == "settings", snap.app_name
+        )
+    if snap is None:
+        text = "No screenshot is available, so nothing can be pointed at. Answer from what you know, with kind \"info\" or a null target."
+        return f"{text}\n{reference}" if reference else text
     parts = [
         f"App: {snap.app_name or 'unknown'}",
         f"Screenshot: {snap.image_size.width}x{snap.image_size.height} px",
@@ -134,6 +156,8 @@ def _context(req: AskRequest) -> str:
             f"{req.app}: if it isn't on screen, start with the step that brings it back (for example its "
             "taskbar button), and never answer for the app that happens to be in front."
         )
+    if reference:
+        parts.append(reference)
     return "\n".join(parts)
 
 
