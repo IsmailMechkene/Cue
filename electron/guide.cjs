@@ -6,6 +6,8 @@
 //      from what's on screen now)
 //   3. irreversible step → ConfirmBanner first, nothing advances until Continue
 //   4. advance when the user clicks inside the target (sidecar mouse hook) or presses Next
+// Between steps, the ring appears as soon as the fresh screen is read when the step's label
+// matches exactly one control there (stepMatch.cjs); the server's answer confirms or moves it.
 // The user doesn't always follow along, so the screen is checked again after a click outside
 // the target and after a while without progress.
 const { screen } = require('electron');
@@ -14,9 +16,12 @@ const api = require('./api.cjs');
 const audio = require('./audio.cjs');
 const coords = require('./coords.cjs');
 const overlay = require('./overlay.cjs');
+const { matchStep } = require('./stepMatch.cjs');
 
 // Give the app time to react to a click (open the menu) before looking again.
-const SETTLE_MS = 700;
+const SETTLE_MS = 450;
+// A step's first look found nothing (the menu may still have been opening): look once more.
+const RETRY_MS = 1000;
 // Without progress for this long, look at the screen again (twice at most per step).
 const IDLE_CHECK_MS = [15000, 35000];
 // Re-checks closer together than this are merged.
@@ -58,7 +63,7 @@ function createGuide({ cursor, pipeline }) {
    *   target: import('../src/types').Rect | null, hint?: string, checking: boolean,
    *   confirmed: boolean, advancing: boolean, park?: {x: number, y: number},
    *   replans: number, spoken: string, lastCheck: number, idleTimers: NodeJS.Timeout[],
-   *   pid?: number, keyTimer?: NodeJS.Timeout,
+   *   pid?: number, keyTimer?: NodeJS.Timeout, retried?: boolean,
    * }} Guide
    */
   /** @type {Guide | null} */
@@ -104,14 +109,18 @@ function createGuide({ cursor, pipeline }) {
   }
 
   /**
-   * Asks the server about the current step on a fresh snapshot.
+   * Asks the server about the current step on a fresh snapshot. `onSnapshot` runs as soon as the
+   * screen is read, before the server answers.
+   * @param {Guide} g
+   * @param {(snapshot: any) => void} [onSnapshot]
    * @returns {Promise<{status: 'ready'|'done'|'off_track'|'error', rect: any, irreversible?: boolean, say?: string}>}
    */
-  async function look(g) {
+  async function look(g, onSnapshot) {
     // Look at the guide's own app (and its open menus), not whatever the pointer rests on.
     const snapshot = await pipeline.takeSnapshot({ preferPid: g.pid });
     if (!snapshot) return { status: 'error', rect: null };
     if (!g.pid && snapshot.pid) g.pid = snapshot.pid;
+    onSnapshot?.(snapshot);
     try {
       const answer = await api.ask({
         question: g.question,
@@ -144,6 +153,23 @@ function createGuide({ cursor, pipeline }) {
     g.physTarget = null;
   }
 
+  /**
+   * The step's control found on the fresh screen by its label, shown before the server answers.
+   * The server's answer then confirms it, moves it, skips the step or re-plans.
+   */
+  async function quickTarget(g, snapshot) {
+    const myGen = g.gen;
+    const index = g.index;
+    const step = g.steps[index];
+    const id = matchStep(step.say, snapshot?.elements);
+    if (!id) return;
+    const rect = await pipeline.resolveTarget({ element_id: id }, snapshot, { question: g.question, say: step.say });
+    if (!rect || !live(g, myGen) || g.index !== index || g.target || g.advancing) return;
+    setTarget(g, rect, Boolean(step.irreversible));
+    g.checking = true; // the server is still looking; a correction may follow
+    speakOnce(g);
+  }
+
   /** Shows step g.index: from the original snapshot when possible, otherwise by looking. */
   async function show(g) {
     const myGen = g.gen;
@@ -151,6 +177,9 @@ function createGuide({ cursor, pipeline }) {
     const step = g.steps[index];
     clearIdle(g);
     g.advancing = false;
+    g.retried = false;
+    // Later steps are spoken while Cue looks, so the voice covers the wait.
+    if (index > 0) speakOnce(g);
 
     if (index === 0 && g.snapshot && step.target) {
       const snapshot = g.snapshot;
@@ -170,11 +199,12 @@ function createGuide({ cursor, pipeline }) {
   /**
    * Looks at the screen for the current step and reacts to what the server says.
    * `first`: the step is new, so the bubble shows "looking…" without a stale target.
+   * `retry`: the step's planned second look, never merged with the first.
    */
-  async function check(g, { first = false } = {}) {
+  async function check(g, { first = false, retry = false } = {}) {
     const myGen = g.gen;
     const index = g.index;
-    if (!first && (g.checking || Date.now() - g.lastCheck < MIN_CHECK_GAP_MS)) return;
+    if (!first && (g.checking || (!retry && Date.now() - g.lastCheck < MIN_CHECK_GAP_MS))) return;
     g.lastCheck = Date.now();
     g.checking = true;
     if (first) {
@@ -183,7 +213,7 @@ function createGuide({ cursor, pipeline }) {
     }
     render(g);
 
-    const result = await look(g);
+    const result = await look(g, first ? (snapshot) => quickTarget(g, snapshot) : undefined);
     if (!live(g, myGen) || g.index !== index) return;
     g.checking = false;
 
@@ -198,6 +228,13 @@ function createGuide({ cursor, pipeline }) {
         g.hint = result.status === 'error' ? HINTS.noScreen : own || HINTS.notVisible;
       }
       render(g);
+      // The first look may have come before the app finished reacting (a menu still opening).
+      if (first && !g.target && !g.retried) {
+        g.retried = true;
+        setTimeout(() => {
+          if (live(g, myGen) && g.index === index && !g.target && !g.advancing) check(g, { retry: true });
+        }, RETRY_MS);
+      }
     }
     speakOnce(g);
     armIdle(g);

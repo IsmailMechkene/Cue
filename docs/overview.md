@@ -36,7 +36,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
 | Cursor overlay | ✅ per display, follows the pointer, draws live state; left out of screenshots | `electron/overlay.cjs`, `src/windows/overlay/` |
 | Cursor state machine + ask pipeline | ✅ working, tested against fakes | `electron/state.cjs`, `pipeline.cjs` |
-| Guide mode | ✅ working (click to advance, confirm, save, re-run) | `electron/guide.cjs`, `src/windows/guide/` |
+| Guide mode | ✅ working (click to advance, confirm, save, re-run; the next step's ring shows as soon as the screen is read when its label matches one control, the server confirms or moves it) | `electron/guide.cjs`, `src/windows/guide/` |
 | Settings and history persistence | ✅ working | `electron/store.cjs` |
 | Mic capture, text-to-speech | ✅ mic working · natural voices (ElevenLabs, the voices on the server's account, every Settings language incl. Arabic) streamed from the server, Windows voices as fallback, preview in Settings · ⏳ not yet run with a live ElevenLabs key | `electron/audio.cjs`, `src/windows/audio/` |
 | Shortcuts | ✅ talk: hold Ctrl + Alt (default) or hold / tap Right Ctrl / Right Alt / Caps Lock / F8 · dictate: hold Ctrl + Win, typed where the text cursor is · Ctrl twice: island Ask box, focused · all via the sidecar hook; Ctrl+Shift+Space talk fallback without it · ⏳ dictation not yet run with live speech-to-text | `electron/hotkey.cjs`, `sidecar/cue_sidecar/hotkey.py`, `sendkeys.py` |

@@ -10,7 +10,8 @@ electron/
   store.cjs         userData JSON: settings (validated, defaults), state (firstRunDone, deviceToken), history (cap 500, off = no writes); debounced atomic writes
   state.cjs         pure cursor state machine: TRANSITIONS table, to / patch / reset, seq per snapshot
   pipeline.cjs      the ask loop: talk_down/up → mic + transcribe + snapshot → api.ask → point / speak / not found; dictation (dictate_down/up → mic + transcribe → sidecar type_text); quiet cancel; 30 s recording cap; chat threads and follow-up context; replay
-  guide.cjs         multi-step guides: show step, look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible
+  stepMatch.cjs     pure: finds a guide step's control on a fresh snapshot by its label, before the server answers (unit-tested)
+  guide.cjs         multi-step guides: show step (ring at once when the label matches one control, spoken while looking, a second look after 1 s if the first finds nothing), look again on fresh snapshots (ready / done → skip / off_track → re-plan, max 2), re-check after off-target clicks and 15 s idle, click-to-advance, confirm irreversible
   hotkey.cjs        sidecar talk_* / dictate_* → pipeline, prompt → island Ask box; pushes set_hotkey / set_paused; Ctrl+Shift+Space fallback while the sidecar is missing
   sidecar.cjs       stdio JSON-lines client for sidecar/: spawn (dev venv / packaged exe / CUE_SIDECAR_CMD), call(method) with timeouts, events, restart backoff
   api.cjs           server client: device token, /v1/ask (SSE or JSON), /v1/transcribe WebSocket
