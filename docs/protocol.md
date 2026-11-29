@@ -47,7 +47,7 @@ An unknown method must return an `error` with code `unknown_method`. It must nev
 | Method | Params | Result | Electron's timeout |
 |---|---|---|---|
 | `ping` | `{}` | anything, e.g. `{"ok": true}` | 3 s |
-| `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool, prefer_pid?: int, only_app?: bool}` | `Snapshot` (below) | 4 s |
+| `snapshot` | `{pointer: {x, y}, exclude_pids: int[], hide_sensitive: bool, prefer_pid?: int, only_app?: bool, crop_to_app?: bool, share_pointer?: bool}` | `Snapshot` (below) | 4 s |
 | `zoom` | `{center: {x, y}, size?: int (400), prefer_pid?: int, only_app?: bool, hide_sensitive?: bool}` | `{image_png, image_size, region: Rect, scale}`: a full-resolution close-up around `center`, clipped to its display; same greying and redaction as `snapshot` (fields from the latest snapshot). Sends `captured` too | 4 s |
 | `element_rect` | `{id: str}`, an id from the **latest** snapshot | `{rect: Rect}`, or error `not_found` | 0.8 s |
 | `set_hotkey` | `{key: "CtrlAlt" \| "RightCtrl" \| "RightAlt" \| "CapsLock" \| "F8", mode: "hold" \| "tap"}` | `{"ok": true}` | 5 s |
@@ -58,7 +58,7 @@ An unknown method must return an `error` with code `unknown_method`. It must nev
 | `watch_clicks` | `{enabled: bool}` (also turns `key` events on and off) | `{"ok": true}` | 5 s |
 
 Notes:
-- **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. With `prefer_pid` (guides), that app's windows are used wherever the pointer is, falling back to the pointer rule if it has none. Elements come from the app's main window **and** its windows above it (an open menu, a dropdown, a dialog), up to 4. The `captured` event is sent the moment the screen has been grabbed. With `only_app` (default true), the image keeps only pixels whose topmost window is the app's or the taskbar; everything else is grey (48, 48, 48), and parts of the app's main window covered by other windows (Cue's own included) are filled from the app's own rendering (`PrintWindow`). Image coordinates are unchanged. Taskbar controls are added to `elements`. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
+- **`snapshot`**: the target window is the topmost visible window under or near `pointer` whose pid is **not** in `exclude_pids` (those are Cue's own processes, so typing in Cue's window asks about the app behind it). If none qualifies, use the foreground window. With `prefer_pid` (guides), that app's windows are used wherever the pointer is, falling back to the pointer rule if it has none. Elements come from the app's main window **and** its windows above it (an open menu, a dropdown, a dialog), up to 4. The `captured` event is sent the moment the screen has been grabbed. With `only_app` (default true), the image keeps only pixels whose topmost window is the app's or the taskbar; everything else is grey (48, 48, 48), and parts of the app's main window covered by other windows (Cue's own included) are filled from the app's own rendering (`PrintWindow`). Taskbar controls are added to `elements`. With `crop_to_app` (default true), the image is only the app's windows (main window, menus, dialogs) plus a 12 px margin, so a big display is shrunk less; `region` says where it is, and controls outside it are left out. A guide whose `prefer_pid` app has no window gets the whole display, so its taskbar button can be pointed at. With `share_pointer` (default true; Electron turns it off for typed questions, where the pointer is on Cue) the snapshot says where the pointer is, and the server tells the model which control is under it. When `hide_sensitive` is true, blur sensitive areas and drop their `name` before replying. When it is false, skip redaction.
 - **`element_rect`** re-queries one element so pointing uses fresh bounds (the window may have moved). Electron falls back to the snapshot rect on error or timeout.
 - **`set_hotkey` / `set_paused`** are sent once the sidecar answers `ping` (or emits `ready`), and again whenever they change. Defaults until then: `CtrlAlt`, `hold`, not paused. `CtrlAlt` means Ctrl and Alt held together, either side. Paused stops talking and dictating; Ctrl twice still sends `prompt`.
 - **Chords** (`CtrlAlt`, and Ctrl + Win for dictation) start once both keys have been held 0.18 s with no other key: AltGr + e (Windows sends Ctrl + Alt for AltGr) or Ctrl + Alt + T never start. Another key while one is active sends `…_cancel`. When a chord starts, the sidecar presses the unassigned key 0xE8 so letting go of Win doesn't open Start and letting go of Alt doesn't focus a menu bar. The hook ignores 0xE8 and `VK_PACKET` (typed text) always, and other injected keys unless `CUE_SIDECAR_ALLOW_INJECTED=1`.
@@ -86,7 +86,13 @@ Electron treats a press shorter than 250 ms as accidental and drops it.
 ### Shapes
 ```jsonc
 Rect     = {"x": int, "y": int, "width": int, "height": int}          // physical px
-Element  = {"id": str, "name": str, "role": str, "rect": Rect, "enabled": bool, "is_password": bool}
+Element  = {"id": str, "name": str, "role": str, "rect": Rect, "enabled": bool, "is_password": bool,
+            // context, each empty when unknown:
+            "parent": str,      // smallest named container around it, from the boxes: 'Menu "File"'
+            "state": str,       // "on" | "off" | "mixed" | "expanded" | "collapsed" | "selected", comma-joined
+            "help": str,        // UIA HelpText (≤ 80 chars; dropped for sensitive fields)
+            "shortcut": str,    // UIA AcceleratorKey, else AccessKey
+            "focused": bool}
 Snapshot = {
   "app_name":   str,                // friendly name: "Excel", not "EXCEL.EXE"
   "pid":        int,                // the app's process id (0 if no window), for prefer_pid
@@ -94,11 +100,13 @@ Snapshot = {
   "image_png":  str,                // base64 PNG of that display, downscaled (longest side ≤ 1568), redacted
   "image_size": {"width": int, "height": int},
   "scale":      float,              // image px per physical px (e.g. 1568 / 3840)
-  "elements":   Element[]           // ≤ 300, visible and on screen; ids stable within this snapshot only
+  "elements":   Element[],          // ≤ 300, visible and on screen; ids stable within this snapshot only
+  "region":     Rect | null,        // the screen area the image shows (physical px); null = display.bounds
+  "pointer":    {"x": int, "y": int} | null   // the pointer (physical px) when inside the image and share_pointer is on
 }
 ```
 Electron maps a model point `(x, y)` in image pixels back with
-`physical = display.bounds.origin + (x, y) / scale` (`electron/geometry.cjs`, unit-tested).
+`physical = (region ?? display.bounds).origin + (x, y) / scale` (`electron/geometry.cjs`, unit-tested).
 
 ---
 

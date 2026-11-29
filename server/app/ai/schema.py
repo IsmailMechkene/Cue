@@ -25,6 +25,11 @@ class Size(BaseModel):
     height: int
 
 
+class Point(BaseModel):
+    x: int
+    y: int
+
+
 class Element(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str
@@ -33,6 +38,12 @@ class Element(BaseModel):
     rect: Rect
     enabled: bool = True
     is_password: bool = False
+    # Context from the sidecar; empty when the app doesn't say (docs/protocol.md).
+    parent: str = Field(default="", max_length=120)
+    state: str = Field(default="", max_length=60)
+    help: str = Field(default="", max_length=200)
+    shortcut: str = Field(default="", max_length=60)
+    focused: bool = False
 
 
 class Display(BaseModel):
@@ -51,6 +62,14 @@ class Snapshot(BaseModel):
     image_size: Size
     scale: float = Field(gt=0)
     elements: list[Element] = Field(default_factory=list, max_length=400)
+    # The screen area the image shows; absent = the whole display (docs/protocol.md).
+    region: Rect | None = None
+    # Where the user's pointer is (physical px); absent when it says nothing (typed questions).
+    pointer: Point | None = None
+
+    def origin(self) -> Rect:
+        """Where image px (0, 0) is on screen: image px = (physical - origin) × scale."""
+        return self.region or self.display.bounds
 
 
 # --- request ------------------------------------------------------------------------------------

@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import client as ai
-from app.ai.prompts import build_messages, element_lines
+from app.ai.prompts import build_messages, element_lines, pointer_line
 from app.ai.schema import AskRequest
 from app.config import Settings, get_settings
 from app.main import create_app
@@ -150,3 +150,25 @@ def test_app_context_when_another_app_is_in_front():
     assert "the question is about Notepad, but the screen shows Excel" in text
     same = build_messages(AskRequest.model_validate({"question": "Change the font", "snapshot": snap, "app": "excel"}))
     assert "the question is about" not in same[-1]["content"][-1]["text"]
+
+
+def test_element_lines_carry_container_state_shortcut_and_help():
+    el = {
+        "id": "e3", "name": "Bold", "role": "Button", "rect": {"x": 0, "y": 0, "width": 20, "height": 20},
+        "parent": 'ToolBar "Font"', "state": "on", "focused": True, "shortcut": "Ctrl+B", "help": "Make text bold",
+    }
+    snap = AskRequest.model_validate({"question": "q", "snapshot": {**snapshot_dict([el]), "scale": 1.0}}).snapshot
+    assert element_lines(snap) == ['e3 Button "Bold" [0, 0, 20, 20] in ToolBar "Font" (on, focused) shortcut Ctrl+B help "Make text bold"']
+
+
+def test_pointer_line_names_the_smallest_element_under_it():
+    els = [
+        {"id": "e1", "name": "Ribbon", "role": "Group", "rect": {"x": 0, "y": 0, "width": 500, "height": 100}},
+        {"id": "e2", "name": "Bold", "role": "Button", "rect": {"x": 100, "y": 20, "width": 20, "height": 20}},
+    ]
+    base = {**snapshot_dict(els), "scale": 0.5, "region": {"x": 50, "y": 0, "width": 800, "height": 600}}
+    snap = AskRequest.model_validate({"question": "q", "snapshot": {**base, "pointer": {"x": 110, "y": 30}}}).snapshot
+    assert pointer_line(snap) == 'Pointer: at (30, 15), over e2 Button "Bold".'
+    off = AskRequest.model_validate({"question": "q", "snapshot": {**base, "pointer": {"x": 700, "y": 500}}}).snapshot
+    assert pointer_line(off) == "Pointer: at (325, 250), over no listed element."
+    assert pointer_line(AskRequest.model_validate({"question": "q", "snapshot": base}).snapshot) is None

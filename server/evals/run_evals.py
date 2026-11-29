@@ -55,7 +55,7 @@ def point_of(a: Answer, snap: Snapshot) -> tuple[float, float] | None:
         if el is None:
             return None
         return (el.rect.x + el.rect.width / 2, el.rect.y + el.rect.height / 2)
-    o, s = snap.display.bounds, snap.scale
+    o, s = snap.origin(), snap.scale
     return (o.x + target.x / s, o.y + target.y / s)
 
 

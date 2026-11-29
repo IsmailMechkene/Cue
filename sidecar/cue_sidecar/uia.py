@@ -18,7 +18,7 @@ import threading
 import time
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable
 
 from .protocol import Element, Point, Rect
@@ -52,9 +52,26 @@ CONTAINERS = {"Pane", "Window", "Custom", "Group", "Document", "List", "Tree", "
 NEVER = {"ScrollBar", "Thumb", "Separator", "ToolTip", "TitleBar", "ProgressBar"}
 BIG_FRACTION = 0.25
 
+# Named containers that make a useful "in ..." for the controls inside them.
+PARENT_ROLES = {
+    "Menu", "MenuBar", "ToolBar", "Group", "Tab", "List", "Tree", "Pane", "Window", "Custom",
+    "Table", "DataGrid", "AppBar", "StatusBar", "Header",
+}
+PARENT_MAX_FRACTION = 0.5  # bigger ones are the whole app, which says nothing
+PARENT_NAME_MAX = 40
+HELP_MAX = 80
+SHORTCUT_MAX = 30
+
 # UIA property ids
 P_BOUNDS, P_TYPE, P_NAME, P_ENABLED, P_PASSWORD, P_OFFSCREEN = 30001, 30003, 30005, 30010, 30019, 30022
+P_ACCELERATOR, P_ACCESS_KEY, P_FOCUSED, P_HELP = 30006, 30007, 30008, 30013
+P_EXPAND, P_SELECTED, P_TOGGLE = 30070, 30079, 30086
+# Is…PatternAvailable: without the pattern, the values above are defaults (toggle 2, leaf 3).
+P_HAS_EXPAND, P_HAS_SELECTION_ITEM, P_HAS_TOGGLE = 30028, 30036, 30041
 TREE_SCOPE_DESCENDANTS = 4
+
+TOGGLE = {0: "off", 1: "on", 2: "mixed"}
+EXPAND = {0: "collapsed", 1: "expanded", 2: "expanded"}  # 3 = leaf: nothing to expand
 
 
 @dataclass(frozen=True)
@@ -65,6 +82,51 @@ class RawElement:
     rect: Rect
     enabled: bool
     is_password: bool
+    help: str = ""
+    shortcut: str = ""
+    state: str = ""
+    focused: bool = False
+
+
+def _cut(text: str, limit: int) -> str:
+    text = re.sub(r"\s+", " ", text or "").strip()
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def state_of(toggle: Any, expand: Any, selected: Any) -> str:
+    """UIA pattern values → "on", "expanded", "selected"…; None for a pattern the element lacks."""
+    parts = []
+    if isinstance(toggle, int) and not isinstance(toggle, bool) and toggle in TOGGLE:
+        parts.append(TOGGLE[toggle])
+    if isinstance(expand, int) and not isinstance(expand, bool) and expand in EXPAND:
+        parts.append(EXPAND[expand])
+    if selected is True:
+        parts.append("selected")
+    return ", ".join(parts)
+
+
+def parents(kept: list[RawElement], raw: list[RawElement], display: Rect) -> dict[int, str]:
+    """RawElement.index → the smallest named container whose box holds it ('Menu "File"').
+    From the boxes alone, so it needs no extra UI Automation calls."""
+    limit = PARENT_MAX_FRACTION * display.width * display.height
+    boxes = []
+    for el in raw:
+        name = clean_name(el.name)
+        area = el.rect.width * el.rect.height
+        if name and el.role in PARENT_ROLES and 0 < area <= limit:
+            boxes.append((area, el, name))
+    boxes.sort(key=lambda b: b[0])
+    out: dict[int, str] = {}
+    for el in kept:
+        r = el.rect
+        for _area, box, name in boxes:
+            b = box.rect
+            if box.index == el.index or b == r or name == el.name:
+                continue
+            if b.x <= r.x and b.y <= r.y and b.x + b.width >= r.x + r.width and b.y + b.height >= r.y + r.height:
+                out[el.index] = f'{box.role} "{_cut(name, PARENT_NAME_MAX)}"'
+                break
+    return out
 
 
 def clean_name(name: str) -> str:
@@ -77,8 +139,12 @@ def select(
     display: Rect,
     pointer: Point | None = None,
     limit: int = LIMIT,
+    context: bool = False,
+    with_parents: bool = False,
 ) -> list[tuple[Element, int]]:
-    """Keeps pointable, on-screen elements; returns (Element with id, raw index) in tree order."""
+    """Keeps pointable, on-screen elements; returns (Element with id, raw index) in tree order.
+    `context` adds each one's state, help text, shortcut and focus; `with_parents` its container
+    (off in the app: it didn't help in the evals, see docs/improvements.md)."""
     display_area = display.width * display.height
     kept: list[RawElement] = []
     seen: set[tuple[str, int, int, int, int]] = set()
@@ -98,7 +164,7 @@ def select(
         if name and key in seen:
             continue  # Chromium nests a group and its text with the same label and bounds
         seen.add(key)
-        kept.append(RawElement(el.index, name, el.role, el.rect, el.enabled, el.is_password))
+        kept.append(replace(el, name=name))
 
     if len(kept) > limit:
         def rank(el: RawElement) -> tuple[int, float]:
@@ -111,6 +177,13 @@ def select(
         chosen = {id(el) for el in sorted(kept, key=rank)[:limit]}
         kept = [el for el in kept if id(el) in chosen]
 
+    up = parents(kept, raw, display) if with_parents else {}
+
+    def extra(el: RawElement) -> dict:
+        if not context:
+            return {}
+        return {"parent": up.get(el.index, ""), "state": el.state, "help": el.help, "shortcut": el.shortcut, "focused": el.focused}
+
     return [
         (
             Element(
@@ -120,6 +193,7 @@ def select(
                 rect=el.rect,
                 enabled=el.enabled,
                 is_password=el.is_password,
+                **extra(el),
             ),
             el.index,
         )
@@ -172,7 +246,7 @@ class _Worker(threading.Thread):
         if self.uia is None:
             return []
         cache = self.uia.CreateCacheRequest()
-        for prop in (P_BOUNDS, P_TYPE, P_NAME, P_ENABLED, P_PASSWORD):
+        for prop in (P_BOUNDS, P_TYPE, P_NAME, P_ENABLED, P_PASSWORD, P_ACCELERATOR, P_ACCESS_KEY, P_FOCUSED, P_HELP, P_EXPAND, P_SELECTED, P_TOGGLE, P_HAS_EXPAND, P_HAS_SELECTION_ITEM, P_HAS_TOGGLE):
             cache.AddProperty(prop)
         on_screen = self.uia.CreatePropertyCondition(P_OFFSCREEN, False)
         self.last = []
@@ -200,13 +274,23 @@ class _Worker(threading.Thread):
     def _raw(self, el, index: int) -> RawElement | None:
         try:
             r = el.CachedBoundingRectangle
+            name = el.CachedName or ""
+            help_text = _cut(_text(el, P_HELP), HELP_MAX)
             return RawElement(
                 index=index,
-                name=el.CachedName or "",
+                name=name,
                 role=ROLE.get(el.CachedControlType, "Custom"),
                 rect=Rect(x=r.left, y=r.top, width=r.right - r.left, height=r.bottom - r.top),
                 enabled=bool(el.CachedIsEnabled),
                 is_password=bool(el.CachedIsPassword),
+                help="" if help_text.casefold() == name.strip().casefold() else help_text,
+                shortcut=_cut(_text(el, P_ACCELERATOR) or _text(el, P_ACCESS_KEY), SHORTCUT_MAX),
+                state=state_of(
+                    _value(el, P_TOGGLE) if _value(el, P_HAS_TOGGLE) is True else None,
+                    _value(el, P_EXPAND) if _value(el, P_HAS_EXPAND) is True else None,
+                    _value(el, P_SELECTED) if _value(el, P_HAS_SELECTION_ITEM) is True else None,
+                ),
+                focused=_value(el, P_FOCUSED) is True,
             )
         except Exception:  # noqa: BLE001 - element vanished mid-read
             return None
@@ -226,6 +310,19 @@ class _Worker(threading.Thread):
         if r.right <= r.left or r.bottom <= r.top:
             return None
         return Rect(x=r.left, y=r.top, width=r.right - r.left, height=r.bottom - r.top)
+
+
+def _value(el, prop: int) -> Any:
+    """A cached property; None when it can't be read. Unsupported ones come back as a COM object."""
+    try:
+        return el.GetCachedPropertyValue(prop)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _text(el, prop: int) -> str:
+    v = _value(el, prop)
+    return v if isinstance(v, str) else ""
 
 
 class UiaClient:

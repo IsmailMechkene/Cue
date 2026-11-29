@@ -42,6 +42,15 @@ class Rect(Model):
             return None
         return Rect(x=left, y=top, width=right - left, height=bottom - top)
 
+    def union(self, other: Rect) -> Rect:
+        left, top = min(self.x, other.x), min(self.y, other.y)
+        right = max(self.x + self.width, other.x + other.width)
+        bottom = max(self.y + self.height, other.y + other.height)
+        return Rect(x=left, y=top, width=right - left, height=bottom - top)
+
+    def grow(self, by: int) -> Rect:
+        return Rect(x=self.x - by, y=self.y - by, width=self.width + 2 * by, height=self.height + 2 * by)
+
 
 class Size(Model):
     width: int
@@ -55,6 +64,12 @@ class Element(Model):
     rect: Rect
     enabled: bool = True
     is_password: bool = False
+    # Context for the model (each empty when unknown):
+    parent: str = ""  # the smallest named container around it: 'Menu "File"'
+    state: str = ""  # "on", "off", "mixed", "expanded", "collapsed", "selected", comma-joined
+    help: str = ""  # UIA HelpText (often the tooltip of an icon-only button)
+    shortcut: str = ""  # UIA AcceleratorKey, else AccessKey
+    focused: bool = False
 
 
 class Display(Model):
@@ -72,6 +87,12 @@ class Snapshot(Model):
     image_size: Size
     scale: float
     elements: list[Element]
+    # The screen area the image shows (physical px). Absent = the whole display.
+    # image px = (physical px - region origin) × scale.
+    region: Rect | None = None
+    # Where the user's pointer is (physical px), when it means something: inside the image, and
+    # the question was spoken rather than typed into Cue.
+    pointer: Point | None = None
 
 
 # --- method params ----------------------------------------------------------------------------
@@ -92,6 +113,10 @@ class SnapshotParams(Model):
     prefer_pid: int | None = None
     # Grey out everything that isn't the app (and the taskbar). Off = the whole display.
     only_app: bool = True
+    # Send only the area of the app's windows, so a big display isn't shrunk as much.
+    crop_to_app: bool = True
+    # Tell the model where the pointer is. Off for typed questions: the pointer is on Cue then.
+    share_pointer: bool = True
 
 
 class ZoomParams(Model):
