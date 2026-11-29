@@ -229,6 +229,65 @@ describe('guide', () => {
   });
 });
 
+describe('guide: between steps', () => {
+  it('rings a step whose label is on the fresh screen before the server answers', async () => {
+    const { cursor, start, click, fakes, pipeline } = setup();
+    start(STEPS);
+    await flush();
+    pipeline.takeSnapshot.mockResolvedValueOnce({
+      elements: [
+        { id: 'e5', name: 'Export...', role: 'MenuItem' },
+        { id: 'e6', name: 'Exit', role: 'MenuItem' },
+      ],
+    } as never);
+    let answer: (a: Answer) => void = () => {};
+    fakes.api.ask.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    click(120, 110);
+    await vi.advanceTimersByTimeAsync(500);
+    await flush();
+    expect(cursor.get()).toMatchObject({ caption: 'Click Export.', target: { id: 'e5' }, step: { index: 1 } });
+    expect(fakes.audio.speak).toHaveBeenLastCalledWith('Click Export.');
+
+    answer(ready('e9')); // the server knows better: the ring moves
+    await flush();
+    expect(cursor.get().target).toMatchObject({ id: 'e9' });
+  });
+
+  it('looks once more soon when the first look of a step finds nothing', async () => {
+    const { cursor, start, click, fakes } = setup();
+    start(STEPS);
+    await flush();
+    fakes.api.ask.mockResolvedValueOnce(ready(null)).mockResolvedValueOnce(ready('e2'));
+    click(120, 110);
+    await vi.advanceTimersByTimeAsync(500);
+    await flush();
+    expect(cursor.get().target).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1100);
+    await flush();
+    expect(fakes.api.ask).toHaveBeenCalledTimes(2);
+    expect(cursor.get().target).toMatchObject({ id: 'e2' });
+  });
+});
+
+describe('matchStep', () => {
+  const { matchStep } = require('../electron/stepMatch.cjs');
+  const el = (id: string, name: string, role = 'MenuItem', enabled = true) => ({ id, name, role, enabled });
+
+  it('takes the one clickable control the step names, by its longest label', () => {
+    expect(matchStep('Click Save As in the File menu.', [el('e1', 'Save'), el('e2', 'Save &As...'), el('e3', 'File', 'MenuItem')])).toBe('e2');
+    expect(matchStep('Click Font.', [el('e1', 'Font…'), el('e2', 'Fonts', 'Text')])).toBe('e1');
+  });
+
+  it('gives up when it is not sure', () => {
+    expect(matchStep('Click Close.', [el('e1', 'Close'), el('e2', 'Close')])).toBeNull(); // two of them
+    expect(matchStep('Click Copy or Edit.', [el('e1', 'Copy'), el('e2', 'Edit')])).toBeNull(); // two labels
+    expect(matchStep('Click Export.', [el('e1', 'Export', 'MenuItem', false)])).toBeNull(); // disabled
+    expect(matchStep('Click Exporter.', [el('e1', 'Export')])).toBeNull(); // not a whole word
+    expect(matchStep('Click Export.', [el('e1', 'Export', 'Text')])).toBeNull(); // not clickable
+    expect(matchStep('Click Export.', [])).toBeNull();
+  });
+});
+
 describe('repeats', () => {
   it('spots hints that restate the step', () => {
     setup(); // installs the fakes guide.cjs needs
