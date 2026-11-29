@@ -45,7 +45,7 @@ def sensitive_rects(elements: list[Element]) -> list[Rect]:
 
 def scrub(elements: list[Element]) -> list[Element]:
     """Same elements, with the names of sensitive ones removed."""
-    return [el.model_copy(update={"name": ""}) if is_sensitive(el) and el.name else el for el in elements]
+    return [el.model_copy(update={"name": "", "help": ""}) if is_sensitive(el) and (el.name or el.help) else el for el in elements]
 
 
 def to_image(rect: Rect, origin: Rect, scale: float, size: tuple[int, int], pad: int = PAD) -> tuple[int, int, int, int] | None:

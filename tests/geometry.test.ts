@@ -16,6 +16,11 @@ describe('imagePointToPhysical', () => {
     expect(imagePointToPhysical({ x: 100, y: 50 }, capture, 10)).toEqual({ x: -1725, y: -105, width: 10, height: 10 });
   });
 
+  it('maps from the snapshot region when the image is cropped to the app', () => {
+    const capture = { display: { bounds: { x: 0, y: 0, width: 3840, height: 2160 } }, region: { x: 600, y: 300, width: 1500, height: 900 }, scale: 1 };
+    expect(imagePointToPhysical({ x: 100, y: 50 }, capture, 10)).toEqual({ x: 695, y: 345, width: 10, height: 10 });
+  });
+
   it('treats a zero scale as 1', () => {
     const capture = { display: { bounds: { x: 0, y: 0, width: 100, height: 100 } }, scale: 0 };
     expect(imagePointToPhysical({ x: 50, y: 50 }, capture, 2)).toEqual({ x: 49, y: 49, width: 2, height: 2 });

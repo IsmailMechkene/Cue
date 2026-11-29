@@ -3,7 +3,7 @@ import sys
 import pytest
 
 from cue_sidecar.protocol import Point, Rect
-from cue_sidecar.uia import NAME_MAX, RawElement, clean_name, select
+from cue_sidecar.uia import NAME_MAX, RawElement, clean_name, parents, select, state_of
 
 DISPLAY = Rect(x=0, y=0, width=1920, height=1080)
 
@@ -78,3 +78,35 @@ def test_collect_and_requery_a_real_window():
     if elements:
         assert client.element_rect(elements[0].id) is not None
     assert client.element_rect("e999999") is None
+
+
+def test_state_from_pattern_values():
+    unsupported = object()  # UIA hands back a "not supported" COM object
+    assert state_of(1, unsupported, False) == "on"
+    assert state_of(unsupported, 0, unsupported) == "collapsed"
+    assert state_of(None, 3, True) == "selected"  # 3 = leaf, nothing to expand
+    assert state_of(0, 1, True) == "off, expanded, selected"
+    assert state_of(True, None, None) == ""  # a bool is not a toggle state
+
+
+def test_parent_is_the_smallest_named_container_around_it():
+    items = [
+        raw(0, "Pane", "Ribbon", 0, 0, 1000, 120),
+        raw(1, "Group", "Font", 10, 10, 300, 100),
+        raw(2, "Button", "Bold", 20, 20, 24, 24),
+        raw(3, "Button", "Share", 900, 20, 60, 24),
+        raw(4, "Group", "", 890, 10, 100, 50),  # unnamed: no
+        raw(5, "Window", "App", 0, 0, 1920, 1080),  # whole app: no
+        raw(6, "Button", "Close", 1800, 0, 40, 30),
+    ]
+    kept = [items[2], items[3], items[6]]
+    assert parents(kept, items, DISPLAY) == {2: 'Group "Font"', 3: 'Pane "Ribbon"'}
+
+
+def test_context_reaches_elements_only_when_asked():
+    el = RawElement(0, "Bold", "Button", Rect(x=20, y=20, width=24, height=24), True, False, help="Bold (Ctrl+B)", shortcut="Ctrl+B", state="on", focused=True)
+    plain = select([el], DISPLAY)[0][0]
+    assert (plain.help, plain.state, plain.focused) == ("", "", False)
+    rich = select([el], DISPLAY, context=True)[0][0]
+    assert rich.parent == ""  # containers only with with_parents
+    assert (rich.help, rich.shortcut, rich.state, rich.focused) == ("Bold (Ctrl+B)", "Ctrl+B", "on", True)

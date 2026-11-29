@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import ntpath
+from dataclasses import replace
 
 from PIL import Image
 
@@ -33,6 +34,10 @@ def raw_to_dict(el: RawElement) -> dict:
         "rect": el.rect.model_dump(),
         "enabled": el.enabled,
         "is_password": el.is_password,
+        "help": el.help,
+        "shortcut": el.shortcut,
+        "state": el.state,
+        "focused": el.focused,
     }
 
 
@@ -44,6 +49,10 @@ def raw_from_dict(d: dict) -> RawElement:
         rect=_rect(d["rect"]),
         enabled=d["enabled"],
         is_password=d["is_password"],
+        help=d.get("help", ""),
+        shortcut=d.get("shortcut", ""),
+        state=d.get("state", ""),
+        focused=d.get("focused", False),
     )
 
 
@@ -52,7 +61,7 @@ def scrub_raw(raw: list[RawElement]) -> list[RawElement]:
     out = []
     for el in raw:
         if el.name and redact.is_sensitive(as_element(el)):
-            el = RawElement(el.index, "", el.role, el.rect, el.enabled, el.is_password)
+            el = replace(el, name="", help="")
         out.append(el)
     return out
 

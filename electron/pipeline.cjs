@@ -137,12 +137,14 @@ function createPipeline({ cursor, isPaused, cuePids }) {
   /**
    * Screenshot + UI elements of the app the user means. Cue's overlays are hidden until the
    * sidecar has grabbed the screen (its `captured` event), so the model never sees Cue itself.
-   * @param {{ preferPid?: number }} [opts] during a guide: that app's windows, wherever the pointer is
+   * @param {{ preferPid?: number, typed?: boolean }} [opts] preferPid: during a guide, that app's
+   *   windows wherever the pointer is. typed: the question was typed into Cue, so the pointer is
+   *   on Cue and says nothing about what "this" means; the model isn't told where it is.
    */
-  async function takeSnapshot({ preferPid } = {}) {
+  async function takeSnapshot({ preferPid, typed = false } = {}) {
     const p = screen.getCursorScreenPoint();
     const pointer = coords.pointToPhysical(p);
-    const params = { pointer, exclude_pids: cuePids(), ...privacy() };
+    const params = { pointer, exclude_pids: cuePids(), share_pointer: !typed, ...privacy() };
     if (preferPid) params.prefer_pid = preferPid;
     return capture('snapshot', params, SNAPSHOT_TIMEOUT_MS);
   }
@@ -356,7 +358,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
     cancel();
     const token = run;
     cursor.to('thinking', { transcript: question });
-    await answer(token, question, takeSnapshot());
+    await answer(token, question, takeSnapshot({ typed: true }));
   }
 
   function fail(token, err) {

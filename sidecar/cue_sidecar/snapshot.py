@@ -44,19 +44,53 @@ def as_element(el: RawElement) -> Element:
     return Element(id="", name=el.name, role=el.role, rect=el.rect, enabled=el.enabled, is_password=el.is_password)
 
 
+def _pointer_in(cap: Capture, region: Rect) -> Point | None:
+    return cap.pointer if region.contains(cap.pointer.x, cap.pointer.y) else None
+
+
 def sensitive_rects(raw: list[RawElement]) -> list[Rect]:
     """Every sensitive field read, not only the ones that make it into the list."""
     return redact.sensitive_rects([as_element(el) for el in raw])
 
 
-def build(cap: Capture, hide_sensitive: bool = True) -> tuple[Snapshot, dict[str, int]]:
+# Kept around the app's windows when cropping: their shadows, and a little context.
+CROP_MARGIN = 12
+
+
+def app_region(cap: Capture) -> Rect:
+    """The app's windows (main window, menus, dialogs) with a margin, on this display. The whole
+    display when there are none."""
+    d = cap.display.bounds
+    if not cap.app_rects:
+        return d
+    area = cap.app_rects[0]
+    for r in cap.app_rects[1:]:
+        area = area.union(r)
+    return area.grow(CROP_MARGIN).intersect(d) or d
+
+
+def build(
+    cap: Capture,
+    hide_sensitive: bool = True,
+    crop_to_app: bool = False,
+    with_pointer: bool = False,
+    context: bool = False,
+    with_parents: bool = False,
+) -> tuple[Snapshot, dict[str, int]]:
     """What the model gets for a capture, and snapshot id → RawElement.index (for element_rect).
-    Pure: no screen, no UI Automation."""
-    picked = select(cap.raw, cap.display.bounds, cap.pointer)
+    Pure: no screen, no UI Automation. `crop_to_app` sends only the app's area of the display,
+    `with_pointer` where the pointer is, `context` each control's state, help text, shortcut and
+    focus, `with_parents` its container. Live snapshots use all but the last; the evals compare them."""
+    d = cap.display.bounds
+    region = app_region(cap) if crop_to_app else d
+    image = cap.image
+    if region != d:
+        image = image.crop((region.x - d.x, region.y - d.y, region.x - d.x + region.width, region.y - d.y + region.height))
+    picked = select(cap.raw, region, cap.pointer, context=context, with_parents=with_parents)
     elements = [el for el, _ in picked]
-    small, scale = capture.for_model(cap.image)
+    small, scale = capture.for_model(image)
     if hide_sensitive:
-        small = redact.apply(small, sensitive_rects(cap.raw), cap.display.bounds, scale)
+        small = redact.apply(small, sensitive_rects(cap.raw), region, scale)
         elements = redact.scrub(elements)
     snap = Snapshot(
         app_name=cap.window.app_name if cap.window else "Desktop",
@@ -66,6 +100,8 @@ def build(cap: Capture, hide_sensitive: bool = True) -> tuple[Snapshot, dict[str
         image_size=Size(width=small.size[0], height=small.size[1]),
         scale=scale,
         elements=elements,
+        region=region if region != d else None,
+        pointer=_pointer_in(cap, region) if with_pointer else None,
     )
     return snap, {el.id: index for el, index in picked}
 
@@ -147,7 +183,10 @@ class Snapshotter:
     def take(self, p: SnapshotParams) -> Snapshot:
         t0 = time.perf_counter()
         cap = self.gather(p)
-        snap, ids = build(cap, p.hide_sensitive)
+        # A guide whose app has no window here needs the whole screen: its taskbar button is
+        # how Cue brings it back.
+        lost = p.prefer_pid is not None and (cap.window is None or cap.window.pid != p.prefer_pid)
+        snap, ids = build(cap, p.hide_sensitive, p.crop_to_app and not lost, with_pointer=p.share_pointer, context=True)
         self.uia.keep(ids)
         # Remembered for zoom(), which redacts the same fields in its close-up.
         self._sensitive = sensitive_rects(cap.raw)

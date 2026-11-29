@@ -36,6 +36,25 @@ def test_build_ids_scale_and_app():
     assert snap.app_name == "App" and snap.pid == 42
     assert snap.image_size.width == 1568 and snap.scale == pytest.approx(1568 / 1920)
     assert snap.display.bounds.x == -1920  # negative origin kept for mapping back
+    assert snap.region is None  # the whole display
+
+
+def test_build_crops_to_the_app_and_keeps_its_detail():
+    cap = capture([raw(0, "Save", "Button", -1500, 210), raw(1, "Elsewhere", "Button", -300, 900)])
+    cap.app_rects = [Rect(x=-1600, y=200, width=1000, height=600), Rect(x=-700, y=300, width=200, height=200)]  # window, menu
+    snap, _ids = build(cap, crop_to_app=True)
+    # The union of the app's windows plus the margin, at full resolution (it fits in 1568 px).
+    assert snap.region == Rect(x=-1612, y=188, width=1124, height=624)
+    assert (snap.image_size.width, snap.image_size.height) == (1124, 624) and snap.scale == 1.0
+    assert [e.name for e in snap.elements] == ["Save"]  # controls outside the crop are left out
+    assert decode(snap).size == (1124, 624)
+
+
+def test_build_without_app_windows_sends_the_whole_display():
+    cap = capture([])
+    cap.app_rects = []
+    snap, _ids = build(cap, crop_to_app=True)
+    assert snap.region is None and snap.image_size.width == 1568
 
 
 def test_build_blurs_and_scrubs_password_fields():
@@ -95,3 +114,18 @@ def test_old_case_format_is_refused():
     data["version"] = 1
     with pytest.raises(ValueError, match="record it again"):
         cases.load(data, png)
+
+
+def test_pointer_is_shared_only_when_asked_and_inside_the_image():
+    cap = capture([raw(0, "Save", "Button", -1500, 210)])
+    assert build(cap)[0].pointer is None
+    assert build(cap, with_pointer=True)[0].pointer == Point(x=-1000, y=500)
+    cap.app_rects = [Rect(x=-1900, y=100, width=400, height=300)]  # pointer is outside the crop
+    assert build(cap, crop_to_app=True, with_pointer=True)[0].pointer is None
+
+
+def test_sensitive_fields_lose_their_help_text():
+    from cue_sidecar.uia import RawElement as R
+    pw = R(0, "Password", "Edit", Rect(x=-1500, y=210, width=200, height=24), True, True, help="Your secret")
+    snap, _ = build(capture([pw]), context=True)
+    assert (snap.elements[0].name, snap.elements[0].help) == ("", "")

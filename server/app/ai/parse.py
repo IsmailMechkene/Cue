@@ -101,7 +101,7 @@ SNAP_MAX_FRACTION = 0.05
 
 def element_at(snap: Snapshot, x: float, y: float) -> str | None:
     """The smallest element whose box (in image px) contains the point, if it's control-sized."""
-    ox, oy, s = snap.display.bounds.x, snap.display.bounds.y, snap.scale
+    ox, oy, s = snap.origin().x, snap.origin().y, snap.scale
     image_area = snap.image_size.width * snap.image_size.height
     best: tuple[float, str] | None = None
     for el in snap.elements:

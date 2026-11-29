@@ -22,6 +22,12 @@ CASES = Path(__file__).parent / "cases"
 # arguments; "baseline" is Cue as it ships.
 VARIANTS: dict[str, dict] = {
     "baseline": {},
+    "crop": {"crop_to_app": True},
+    "pointer": {"crop_to_app": True, "with_pointer": True},
+    "parents": {"crop_to_app": True, "context": True, "with_parents": True},
+    "all": {"crop_to_app": True, "with_pointer": True, "context": True, "with_parents": True},
+    # What the app sends today.
+    "shipped": {"crop_to_app": True, "with_pointer": True, "context": True},
 }
 
 

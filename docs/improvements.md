@@ -30,8 +30,8 @@ move anything decided into `roadmap.md`.
    | Latency p50 / p95 (model call) | 1.3 s / 2.1 s |
    | Input tokens, text / image (est.) | 4,224 / 1,844 |
 
-   What the misses say: 6 of 11 are "what does this do?" questions, because the model is never
-   told where the pointer is (step 1 of the accuracy plan: send the control under the pointer).
+   What the misses said: 6 of 11 were "what does this do?" questions, because the model was never
+   told where the pointer is (fixed by item 8).
    Visible, named controls (menus, ribbon, status bar, 20 px icons, duplicate labels, dialogs,
    a covered window) were hit. Not covered: poor-UIA apps, mixed DPI, several monitors, the live
    refine pass, window choice (frozen at recording) and caption wording (not scored; wrong
@@ -68,23 +68,71 @@ move anything decided into `roadmap.md`.
 6. [x] **Asking from Cue's main window.** Parts of the app covered by other windows, Cue's own
    included, are filled from the app's own rendering (`PrintWindow`), so the model sees the
    whole app and nothing of what covers it.
+7. [x] **Screenshot cropped to the app.** The image is only the app's windows (main window,
+   menus, dialogs) plus a 12 px margin, instead of the whole display, so it is shrunk less or not
+   at all; `region` in the snapshot maps it back, and controls outside it are left out. A guide
+   whose app has no window still gets the whole display (its taskbar button). Measured
+   2026-11-28, 30 cases × 2, Haiku 4.5, effort low, same prompt for both:
+
+   | Metric | Whole display | Cropped |
+   |---|---|---|
+   | Exact hit rate | 77% | 79% |
+   | Correct overall | 78% | 82% |
+   | Confident-wrong rate | 7% | 0% |
+   | Missed | 9 | 11 |
+   | Correct abstentions | 7/8 | 8/8 |
+   | Latency p50 / p95 | 1.6 s / 2.5 s | 1.5 s / 2.7 s |
+   | Input tokens, text / image | 4,514 / 1,844 | 4,061 / 1,531 |
+
+   Only 4 cases changed, each by one run in two, so the accuracy gain is within noise; the
+   wrong answers turned into misses or hits, and the request is about 15% smaller. Every case
+   is a 1080p display, where the whole screen was shrunk to 82%; on 1440p and 4K displays the
+   crop keeps far more detail, which these cases don't measure.
+8. [x] **The control under the pointer, and more about each control.** For spoken questions the
+   snapshot says where the pointer is and the prompt names the control under it; the model uses
+   it only for questions that don't name what they want ("what does this do?"), and still
+   points at that control. Typed questions leave it out (the pointer is on Cue). Each control
+   also carries its state (on, off, expanded, collapsed, selected), focus, keyboard shortcut and
+   UIA help text (the tooltip of many icon-only buttons), read in the same cached UIA call
+   (about 240 ms for 350 controls). Measured 2026-11-28, Haiku 4.5, effort low:
+
+   | Metric | Cropped (30 × 2) | + pointer and control state (30 × 3) |
+   |---|---|---|
+   | Exact hit rate | 75% | 90% |
+   | Correct overall | 78% | 91% |
+   | Confident-wrong rate | 5% | 2% |
+   | Missed | 10 | 6 |
+   | Correct abstentions | 8/8 | 12/12 |
+   | Latency p50 / p95 | 1.4 s / 2.7 s | 1.5 s / 2.4 s |
+   | Input tokens, text | 4,169 | 4,255 |
+
+   All four "what does this do?" cases now hit every time. The prompt line that limits the
+   pointer to unnamed references matters: without it, the two Settings cases (pointer resting on
+   Search) answered "Click Search". Run-to-run noise is about ±4 points (the same setup scored
+   81% and 85%). The recorded cases predate state, focus, shortcut and help text, so those are
+   in the app but not yet measured: re-record the suite to measure them.
+
+   Each control's container ('in Menu "File"', from the boxes) was measured too and is off: it
+   added 400 tokens and made pointing answers worse (the model picked neighbouring toggles). It
+   stays as the `parents` eval variant.
+   Left: `brave-zoom` (answers with Ctrl+Plus instead of the menu), `vscode-wrap` (picks More
+   Actions over View), `switch-notepad` (wrong window, by design).
 
 ## Speed and cost
 
-7. [ ] **First-answer latency.** The first question took 3.7 s, warm ones about 1 s.
+9. [ ] **First-answer latency.** The first question took 3.7 s, warm ones about 1 s.
    - Warm the model call up when Cue starts.
    - Build `sidecar.exe` as a folder (PyInstaller one-dir) instead of one file: it currently
      takes about 2 s to start.
    - Measure from talk-key release to the cursor moving, against the 2 s goal.
-8. [ ] **Fewer guide re-checks.** Every stray click, or a pause after typing, costs a model call.
+10. [ ] **Fewer guide re-checks.** Every stray click, or a pause after typing, costs a model call.
    Compare the app's element list before and after, and skip the call when nothing changed.
 
 ## Bigger accuracy projects: only once the evals point at them
 
 Each is a large change. Start one only when the eval cases (item 2) show that Cue's misses come
 from the problem it solves, and compare before and after on the same cases. Until then, the
-cheaper fixes come first: the control under the pointer, each control's parent container, a
-screenshot cropped to the app window, and a confidence field.
+cheaper fix comes first: a confidence field.
 
 - [ ] **Local OCR on a small crop.** For apps whose controls have no names in UI Automation
   (custom-drawn apps, games, some Electron apps), or whose names don't match what's on screen.
@@ -108,13 +156,13 @@ screenshot cropped to the app window, and a confidence field.
 
 ## Before anyone else uses it
 
-9. [ ] **Deploy the server.** Packaged builds have no server URL (`PROD_URL` in `electron/api.cjs`),
+11. [ ] **Deploy the server.** Packaged builds have no server URL (`PROD_URL` in `electron/api.cjs`),
    so an installed Cue can't answer anything. Production also needs a fixed `TOKEN_SECRET`, and
    Redis for rate limits once more than one instance runs.
-10. [ ] **Code-sign the installer.** Gets past SmartScreen, and is required for UIAccess: the only
+12. [ ] **Code-sign the installer.** Gets past SmartScreen, and is required for UIAccess: the only
     way to draw Cue above Windows' own UI (Start menu, notification centre, tray flyouts).
-11. [ ] **Test on real hardware** at 150 % scaling and with two monitors. Everything so far ran on
+13. [ ] **Test on real hardware** at 150 % scaling and with two monitors. Everything so far ran on
     one 1080p display at 100 %; mixed DPI is only unit-tested.
-12. [ ] **Repeatable end-to-end test.** Turn the sandbox harness (Chrome DevTools remote debugging
+14. [ ] **Repeatable end-to-end test.** Turn the sandbox harness (Chrome DevTools remote debugging
     plus synthetic input, separate user data) into `npm run e2e`, so regressions like the
     invisible cursor are caught automatically.
