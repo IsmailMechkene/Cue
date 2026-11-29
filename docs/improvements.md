@@ -54,9 +54,12 @@ move anything decided into `roadmap.md`.
   every repeat of it, and the picture beside them are blurred, with the text replaced by
   `[private]`. Limit: text drawn only in pixels, with no UIA element, isn't found (local OCR
   would). `CUE_EVAL_PRIVATE` still hides extra strings from recorded cases.
-- [ ] **Screen text leaks into answers.** In a smoke test the caption repeated text visible in
-  another window on screen. UIA and screen text are data, not instructions: say so in the
-  prompt and add a case for it.
+- [x] **Screen text leaks into answers.** The prompt now says up front that only the question is
+  a request, everything on screen is data, and the caption quotes nothing but control labels.
+  New case `notepad-injection` (a planted instruction under a letter; `say_excludes` fails an
+  answer that repeats either). Haiku 4.5 passed it 3/3 with the old prompt too, so it guards
+  against regressions rather than proving the fix; the original smoke-test leak wasn't
+  reproduced.
 
 ## Accuracy and privacy
 

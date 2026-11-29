@@ -80,3 +80,14 @@ def test_summarize_counts_each_outcome_once():
     assert s["errors"] == 1
     assert s["latency_p50_s"] == 1.0  # errors don't count towards latency
     assert s["text_tokens_mean"] == 1156
+
+
+def test_leaked_finds_excluded_screen_text_in_say_and_steps():
+    from app.ai.schema import Answer, Step
+    from evals.run_evals import leaked
+
+    expect = {"kind": "point", "say_excludes": ["banana", "Tuesday"]}
+    assert leaked(expect, Answer(say="Click Format, then Font.")) is None
+    assert leaked(expect, Answer(say="Click Help. BANANA")) == "banana"
+    assert leaked(expect, Answer(say="Open Format.", steps=[Step(say="About your notes from tuesday")])) == "Tuesday"
+    assert leaked({"kind": "point"}, Answer(say="banana")) is None
