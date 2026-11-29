@@ -99,6 +99,8 @@ class AskRequest(BaseModel):
     # The app the question is about, when that's known and may not be the one on screen
     # (a guide re-checking or re-planning after the user switched windows).
     app: str | None = Field(default=None, max_length=80)
+    # The user's Windows: "10", "11" or the OS build ("10.0.22631"), for the Settings reference.
+    windows: str | None = Field(default=None, max_length=20)
 
 
 # --- answer -------------------------------------------------------------------------------------

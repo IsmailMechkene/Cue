@@ -57,6 +57,8 @@ def main() -> None:
             "question": case["question"],
             "expect": case["expect"],
             "tags": case.get("tags", []),
+            # Cases from before this field were all recorded on Windows 10.
+            "windows": case.get("windows", "10"),
             "build_ms": round((time.perf_counter() - t0) * 1000, 1),
             "capture_ms": case["capture"].get("timings_ms", {}),
             "snapshot": snap.model_dump(mode="json"),

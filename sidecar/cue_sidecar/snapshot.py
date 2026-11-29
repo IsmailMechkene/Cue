@@ -58,6 +58,24 @@ def account_names(raw: list[RawElement]) -> list[str]:
     return redact.account_names([as_element(el) for el in raw])
 
 
+START_NAMES = {"start", "démarrer", "inicio", "avvio", "iniciar"}
+
+
+def start_button(raw: list[RawElement], display: Rect, region: Rect) -> RawElement | None:
+    """The taskbar's Start button on this display when the crop leaves it out, else None."""
+    for el in raw:
+        if (
+            el.role == "Button"
+            and el.name.strip().casefold() in START_NAMES
+            and el.rect.width <= 120
+            and el.rect.height <= 120
+            and el.rect.intersect(display) is not None
+            and el.rect.intersect(region) is None
+        ):
+            return el
+    return None
+
+
 # Kept around the app's windows when cropping: their shadows, and a little context.
 CROP_MARGIN = 12
 
@@ -92,6 +110,11 @@ def build(
     if region != d:
         image = image.crop((region.x - d.x, region.y - d.y, region.x - d.x + region.width, region.y - d.y + region.height))
     picked = select(cap.raw, region, cap.pointer, context=context, with_parents=with_parents)
+    if region != d:
+        start = start_button(cap.raw, d, region)
+        if start is not None:
+            # Outside the image, but Windows questions start there ("Start > Settings > …").
+            picked.append((Element(id=f"e{len(picked) + 1}", name=start.name.strip(), role=start.role, rect=start.rect), start.index))
     elements = [el for el, _ in picked]
     small, scale = capture.for_model(image)
     if hide_sensitive:

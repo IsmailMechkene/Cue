@@ -131,6 +131,7 @@ AskRequest = {
   "turns":    [{"question": str, "answer": str}],   // ≤ 4, oldest first: same chat, same app, < 10 min apart
   "guide":    {"steps": [str], "index": int}         // only when re-targeting step `index` of a guide (see below)
   "app":      str                                    // optional: the app the question is about (guides), when another may be in front
+  "windows":  str                                    // optional: the OS build ("10.0.22631") or "10" / "11", for the Windows Settings reference
 }
 ```
 **Reply A, preferred:** `Content-Type: text/event-stream`

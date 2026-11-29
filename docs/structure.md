@@ -90,7 +90,7 @@ sidecar/            Python 3.12+ local helper, spawned by electron/sidecar.cjs (
     capture.py      grab (mss), for_model (≤ 1568 px, exact scale), png_bytes, print_window (PrintWindow, full content)
     compose.py      only the app: visible_mask (painter's algorithm over the window stack), compose (grey rest, fill covered parts)
     redact.py       is_sensitive (passwords, card/CVV/IBAN/PIN/OTP labels, FR/DE too), blur + drop names; account details (email addresses, the name right above one, repeats of it, the photo beside them): blur + "[private]" in names
-    snapshot.py     Snapshotter.gather (live: window → UIA ∥ capture → only the app → Capture) + build (pure: Capture → element list, downscale, redact → Snapshot; evals replay it); zoom (full-res close-up)
+    snapshot.py     Snapshotter.gather (live: window → UIA ∥ capture → only the app → Capture) + build (pure: Capture → element list, downscale, redact → Snapshot; evals replay it); zoom (full-res close-up); a crop still lists the taskbar's Start button
     cases.py        eval cases: a Capture saved redacted (no window title, no exe path) and loaded back
   entry.py          PyInstaller entry; sidecar.spec builds dist/sidecar.exe (`npm run build:sidecar`)
   tests/            pytest (`npm run test:sidecar`)
@@ -110,7 +110,8 @@ server/             Python 3.12+ cloud proxy (FastAPI); Electron reaches it at C
     tts/client.py   the only file that knows the TTS provider: ElevenLabs (eleven_flash_v2_5) over REST, streamed PCM16; lists the account's voices (cached 10 min), no hard-coded ids
     ai/
       schema.py     source of truth for AskRequest / Answer / Target, plus MODEL_SCHEMA (what the model fills)
-      prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting)
+      prompts.py    SYSTEM_PROMPT; build_messages (turns, screenshot, element list in image px, guide re-targeting, Windows Settings reference)
+      windows_settings.py  pure: common Windows settings with exact Windows 10 / 11 labels; picks the rows a question names and writes ready-made steps
       client.py     the only file that knows the AI provider: Claude API or Bedrock (Mantle), structured outputs, typed errors
       parse.py      answer(): validate and resolve targets against the snapshot; SayStream: say out of partial JSON
   tests/            pytest (`npm run test:server`), provider mocked

@@ -183,7 +183,7 @@ def build_inputs(variant: str, only: list[str] | None, out: Path, cases: str | N
 
 async def run_one(name: str, built: dict, settings) -> Result:
     snap = Snapshot.model_validate(built["snapshot"])
-    req = AskRequest(question=built["question"], snapshot=snap)
+    req = AskRequest(question=built["question"], snapshot=snap, windows=built.get("windows"))
     expect = built["expect"]
     started = time.perf_counter()
     first_say = 0.0

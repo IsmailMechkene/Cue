@@ -7,6 +7,7 @@
 //                          server sends {partial} / {final} / {error}
 // The server URL is CUE_SERVER_URL, or http://127.0.0.1:8000 in dev. Nothing here logs bodies.
 const { app } = require('electron');
+const os = require('node:os');
 const store = require('./store.cjs');
 const { readSse } = require('./sse.cjs');
 
@@ -103,7 +104,8 @@ async function ask(req, { onSay, signal } = {}) {
   const res = await authed('/v1/ask', {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-    body: JSON.stringify(req),
+    // The OS build ("10.0.22631") tells the server Windows 10 from 11, for its Settings reference.
+    body: JSON.stringify({ ...req, windows: process.platform === 'win32' ? os.release() : undefined }),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
 

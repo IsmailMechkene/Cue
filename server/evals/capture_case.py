@@ -190,7 +190,10 @@ def record(
     png, data = cases.dump(cap)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "screen.png").write_bytes(png)
-    case = {"question": question, "expect": out, "tags": tags or [], "note": note, "capture": data}
+    import platform
+
+    # "10.0.22631" → the server's Settings reference picks Windows 10 or 11 from the build.
+    case = {"question": question, "expect": out, "tags": tags or [], "note": note, "windows": platform.version(), "capture": data}
     (folder / "case.json").write_text(json.dumps(case, indent=1, ensure_ascii=False), encoding="utf-8")
     return case
 
