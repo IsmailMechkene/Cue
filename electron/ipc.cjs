@@ -118,6 +118,14 @@ function registerIpc(ctx) {
   ipcMain.handle('onboarding:test-mic', () => audio.testMic());
   ipcMain.on('onboarding:open-mic-settings', () => shell.openExternal('ms-settings:privacy-microphone'));
   ipcMain.on('onboarding:done', () => ctx.finishOnboarding());
+  // Cue reads each first-run step aloud. Hushing only stops the narration: once the user is
+  // asking a real question (Try it), the voice belongs to the answer.
+  ipcMain.on('onboarding:narrate', (_e, text) => {
+    if (typeof text === 'string' && text.length < 400 && ctx.cursor.get().state === 'idle') audio.speak(text);
+  });
+  ipcMain.on('onboarding:hush', () => {
+    if (ctx.cursor.get().state === 'idle') audio.cancelSpeech();
+  });
 
   // Top-centre island (src/windows/island, electron/island.cjs).
   ipcMain.handle('island:get-model', () => island.getModel());

@@ -165,6 +165,9 @@ contextBridge.exposeInMainWorld('cue', {
     testMic: () => ipcRenderer.invoke('onboarding:test-mic'),
     openMicSettings: () => ipcRenderer.send('onboarding:open-mic-settings'),
     done: () => ipcRenderer.send('onboarding:done'),
+    /** Cue says a step's text aloud (its own voice); hush() stops it. Both ignored mid-question. */
+    narrate: (text) => ipcRenderer.send('onboarding:narrate', text),
+    hush: () => ipcRenderer.send('onboarding:hush'),
   },
   island: {
     /** {open, pinned}: whether the panel is showing and whether it holds focus. */
