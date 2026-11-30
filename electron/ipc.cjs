@@ -121,7 +121,7 @@ function registerIpc(ctx) {
   // Cue reads each first-run step aloud. Hushing only stops the narration: once the user is
   // asking a real question (Try it), the voice belongs to the answer.
   ipcMain.on('onboarding:narrate', (_e, text) => {
-    if (typeof text === 'string' && text.length < 400 && ctx.cursor.get().state === 'idle') audio.speak(text);
+    if (typeof text === 'string' && text.length < 400 && ctx.cursor.get().state === 'idle') audio.speak(text, { tryNatural: true });
   });
   ipcMain.on('onboarding:hush', () => {
     if (ctx.cursor.get().state === 'idle') audio.cancelSpeech();

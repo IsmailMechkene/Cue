@@ -101,16 +101,18 @@ function cancelSpeech() {
 
 /**
  * Says `text` with the voice, speed and language from Settings (`voice` overrides the saved one).
+ * `tryNatural` asks the server for the natural voice even inside the Windows-voice minute after a
+ * failure (first-run narration: Cue's first words should be in the voice the user picked).
  * Ends with an audio 'speech-end' event either way.
  */
-function speak(text, { voice } = {}) {
+function speak(text, { voice, tryNatural = false } = {}) {
   cancelSpeech();
   if (!text) return;
   const s = store.settings.get();
   const chosen = voice ?? s.voice;
   const rate = SPEECH_RATES[s.speechRate];
   const windows = () => send({ type: 'speak', text, voice: isWindowsVoice(chosen) ? chosen : '', rate, lang: s.language });
-  if (isWindowsVoice(chosen) || Date.now() < naturalOffUntil) return windows();
+  if (isWindowsVoice(chosen) || (!tryNatural && Date.now() < naturalOffUntil)) return windows();
 
   const run = speechRun;
   const abort = new AbortController();
