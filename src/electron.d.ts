@@ -90,6 +90,8 @@ interface CueBridge {
     testMic: () => Promise<{ ok: true } | { ok: false; code: 'denied' | 'no-device' | 'failed' | 'timeout' }>;
     openMicSettings: () => void;
     done: () => void;
+    narrate: (text: string) => void;
+    hush: () => void;
   };
   island: {
     getModel: () => Promise<import('./types').IslandModel>;
