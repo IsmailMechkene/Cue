@@ -15,7 +15,7 @@ function windowPresets() {
     // Transparent so the renderer can draw rounded corners (Windows 10 has no native rounding for frameless windows).
     main: { width: 1120, height: 680, minWidth: 760, minHeight: 520, frame: false, transparent: true, backgroundColor: '#00000000' },
     gallery: { width: 1200, height: 900, backgroundColor: bg },
-    onboarding: { width: 360, height: 480, frame: false, resizable: false, backgroundColor: card },
+    onboarding: { width: 400, height: 560, frame: false, resizable: false, backgroundColor: card },
     // Per-display bounds are set by overlay.cjs.
     overlay: { width, height, x: 0, y: 0, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, focusable: false, hasShadow: false, resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false },
     // Top-centre island (electron/island.cjs sets its bounds). Click-through and never focused
