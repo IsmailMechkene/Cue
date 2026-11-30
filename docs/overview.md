@@ -1,7 +1,7 @@
 # Cue overview
 
 **Start here.** What Cue is, what works today, and where everything lives.
-Last updated: 2026-11-27
+Last updated: 2026-11-30
 
 ## What Cue is
 A Windows desktop app that adds a second cursor, an accent triangle, beside yours. You hold Right Ctrl and ask "how do I…", and Cue points at the control to click and says what to do. It can also walk you through multi-step guides.
@@ -32,7 +32,7 @@ Keep one row per area and **edit rows in place**. Don't append a history; git ha
 | Taskbar ⇄ tray switching, tray menu | ✅ working | `electron/main.cjs`, `electron/tray.cjs` |
 | Island (top centre) | ✅ floating notch that leans in on hover; live card for your side (your words while you talk, "Looking at {app}", your question with a meter on Cue's voice, guide goal + progress; the answer stays at the cursor, nothing shown twice); Show me again / Clear after an answer; hover or pinned panel (Ask: recent exchanges + suggestions, History, Settings, Pause); buttons work without focus, text boxes and dropdowns pin it; Cue's cursor hides over it · ⏳ no follow-up suggestions from the server yet | `electron/island.cjs`, `src/windows/island/` |
 | Appearance (Light/Dark/Auto) across windows | ✅ working, persisted | `useAppTheme`, `store.cjs` |
-| Onboarding | ✅ first run only; real mic check | `src/windows/onboarding/` |
+| Onboarding | ✅ first run only; real mic check; animated welcome demo, per-step sounds, Cue reads each step aloud (speaker toggle), live Try it with a burst when the first answer lands · ⏳ narration not yet heard with a live ElevenLabs key | `src/windows/onboarding/` |
 | Cursor states (7) | ✅ visual demos (gallery) | `src/components/cursor/` |
 | Cursor overlay | ✅ per display, follows the pointer, draws live state; left out of screenshots | `electron/overlay.cjs`, `src/windows/overlay/` |
 | Cursor state machine + ask pipeline | ✅ working, tested against fakes | `electron/state.cjs`, `pipeline.cjs` |
