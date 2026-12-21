@@ -26,8 +26,10 @@ VARIANTS: dict[str, dict] = {
     "pointer": {"crop_to_app": True, "with_pointer": True},
     "parents": {"crop_to_app": True, "context": True, "with_parents": True},
     "all": {"crop_to_app": True, "with_pointer": True, "context": True, "with_parents": True},
-    # What the app sends today.
-    "shipped": {"crop_to_app": True, "with_pointer": True, "context": True},
+    # Before Windows OCR joined the element list.
+    "no-ocr": {"crop_to_app": True, "with_pointer": True, "context": True},
+    # What the app sends today. OCR runs on the case's screenshot at replay, as in the app.
+    "shipped": {"crop_to_app": True, "with_pointer": True, "context": True, "with_ocr": True},
 }
 
 
@@ -41,8 +43,12 @@ def main() -> None:
     root = Path(args.cases)
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sidecar"))
-    from cue_sidecar import cases
-    from cue_sidecar.snapshot import build
+    from cue_sidecar import cases, ocr
+    from cue_sidecar.snapshot import app_region, build, read_text
+
+    reader = ocr.Reader() if VARIANTS[args.variant].get("with_ocr") else None
+    if reader is not None and not reader.available:
+        sys.exit("this variant needs Windows OCR, and this PC has no OCR language")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -52,6 +58,8 @@ def main() -> None:
         case = json.loads((folder / "case.json").read_text(encoding="utf-8"))
         cap = cases.load(case["capture"], (folder / "screen.png").read_bytes())
         t0 = time.perf_counter()
+        if reader is not None and cap.window is not None:
+            cap.ocr = read_text(reader, cap.image, cap.display.bounds, app_region(cap))
         snap, _ids = build(cap, hide_sensitive=True, **VARIANTS[args.variant])
         built = {
             "question": case["question"],

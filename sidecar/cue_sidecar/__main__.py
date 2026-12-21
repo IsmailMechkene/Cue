@@ -9,9 +9,10 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import threading
 from typing import BinaryIO
 
-from . import __version__, sendkeys
+from . import __version__, ocr, sendkeys
 from .dispatcher import Dispatcher
 from .hotkey import HotkeyListener
 from .mouse import ClickListener
@@ -60,7 +61,11 @@ class Sidecar:
         self.writer = writer
         self.hotkey = HotkeyListener(writer.emit)
         self.clicks = ClickListener(writer.emit)
-        self.snapshots = Snapshotter(on_captured=lambda: writer.emit("captured"))
+        # Windows OCR (Windows 10 and 11): created on a thread now, so the first question
+        # doesn't wait for the engine. Off by itself on a Windows without an OCR language.
+        reader = ocr.Reader()
+        threading.Thread(target=lambda: reader.available, name="ocr-warm", daemon=True).start()
+        self.snapshots = Snapshotter(on_captured=lambda: writer.emit("captured"), reader=reader)
         self.dispatcher = d = Dispatcher()
         self._hooks = hooks
 

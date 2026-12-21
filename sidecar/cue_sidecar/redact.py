@@ -52,7 +52,8 @@ def sensitive_rects(elements: list[Element]) -> list[Rect]:
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 PRIVATE = "[private]"
-_NAME_ROLES = {"Text", "Hyperlink", "Button", "ListItem", "Group", "Custom"}
+# OcrText: text Windows OCR read on screen (snapshot.OCR_ROLE), often the only trace of a name.
+_NAME_ROLES = {"Text", "Hyperlink", "Button", "ListItem", "Group", "Custom", "OcrText"}
 _PHOTO_ROLES = {"Image", "Button", "Hyperlink"}
 
 

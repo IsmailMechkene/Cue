@@ -4,7 +4,7 @@ Two halves:
 - `Snapshotter.gather()` is the live part: which window, the full-resolution screenshot (only
   the app, the rest grey) and the raw UI Automation elements, read in parallel.
 - `build()` is pure: it turns a `Capture` into what the model sees (element list with ids,
-  downscaled image, redaction). Evals (server/evals) replay recorded captures through it, so
+  text read by OCR where UI Automation has none, downscaled image, redaction). Evals (server/evals) replay recorded captures through it, so
   a change here can be measured on the same cases.
 """
 
@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 from PIL import Image
 
-from . import capture, compose, displays, foreground, redact
+from . import capture, compose, displays, foreground, ocr, redact
 from .protocol import Display, Element, Point, Rect, SidecarError, Size, Snapshot, SnapshotParams, Zoom, ZoomParams
 from .uia import RawElement, UiaClient, select
 
@@ -38,6 +38,8 @@ class Capture:
     # The app's windows that were read: an open menu or dialog first, the main window last.
     app_rects: list[Rect] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    # Words OCR read in the app's area of `image`; None when it didn't run.
+    ocr: list[ocr.Word] | None = None
 
 
 def as_element(el: RawElement) -> Element:
@@ -80,16 +82,47 @@ def start_button(raw: list[RawElement], display: Rect, region: Rect) -> RawEleme
 CROP_MARGIN = 12
 
 
-def app_region(cap: Capture) -> Rect:
+def region_of(display: Rect, app_rects: list[Rect]) -> Rect:
     """The app's windows (main window, menus, dialogs) with a margin, on this display. The whole
     display when there are none."""
-    d = cap.display.bounds
-    if not cap.app_rects:
-        return d
-    area = cap.app_rects[0]
-    for r in cap.app_rects[1:]:
+    if not app_rects:
+        return display
+    area = app_rects[0]
+    for r in app_rects[1:]:
         area = area.union(r)
-    return area.grow(CROP_MARGIN).intersect(d) or d
+    return area.grow(CROP_MARGIN).intersect(display) or display
+
+
+def app_region(cap: Capture) -> Rect:
+    return region_of(cap.display.bounds, cap.app_rects)
+
+
+# Role of the elements OCR adds: text seen on screen, with no UI Automation control behind it.
+OCR_ROLE = "OcrText"
+
+
+def read_text(reader: ocr.Reader, image: Image.Image, display: Rect, region: Rect) -> list[ocr.Word]:
+    """OCR of the `region` part of a display screenshot (only the app; grey reads as nothing)."""
+    box = (region.x - display.x, region.y - display.y, region.x - display.x + region.width, region.y - display.y + region.height)
+    return reader.read(image.crop(box), region)
+
+
+def ocr_elements(cap: Capture, picked: list[tuple[Element, int]], region: Rect) -> list[Element]:
+    """OCR labels that add something to `picked`, as elements (ids not yet set). Text over a
+    sensitive field (password, card number) is dropped."""
+    if not cap.ocr:
+        return []
+    have = [(el.name, el.role, el.rect) for el, _ in picked]
+    # Text boxes and documents are often unnamed, so left out of the list; OCR still needs them to
+    # tell content (a letter in Notepad) from controls.
+    have += [("", el.role, el.rect) for el in cap.raw if el.role in ocr.CONTENT_ROLES and el.rect.width > 2 and el.rect.height > 2]
+    hidden = redact.sensitive_rects([as_element(el) for el in cap.raw])
+    out = []
+    for t in ocr.merge(ocr.segments(cap.ocr), have, region):
+        if any(t.rect.intersect(r) for r in hidden):
+            continue
+        out.append(Element(id="", name=t.text, role=OCR_ROLE, rect=t.rect))
+    return out
 
 
 def build(
@@ -99,11 +132,13 @@ def build(
     with_pointer: bool = False,
     context: bool = False,
     with_parents: bool = False,
+    with_ocr: bool = False,
 ) -> tuple[Snapshot, dict[str, int]]:
     """What the model gets for a capture, and snapshot id → RawElement.index (for element_rect).
     Pure: no screen, no UI Automation. `crop_to_app` sends only the app's area of the display,
     `with_pointer` where the pointer is, `context` each control's state, help text, shortcut and
-    focus, `with_parents` its container. Live snapshots use all but the last; the evals compare them."""
+    focus, `with_parents` its container, `with_ocr` the text OCR read that no element has (cap.ocr).
+    Live snapshots use all but `with_parents`; the evals compare them."""
     d = cap.display.bounds
     region = app_region(cap) if crop_to_app else d
     image = cap.image
@@ -115,11 +150,17 @@ def build(
         if start is not None:
             # Outside the image, but Windows questions start there ("Start > Settings > …").
             picked.append((Element(id=f"e{len(picked) + 1}", name=start.name.strip(), role=start.role, rect=start.rect), start.index))
+    read = ocr_elements(cap, picked, region) if with_ocr else []
+    for el in read:
+        # -1: no live UI Automation element behind it; pointing uses this rect as is.
+        picked.append((el.model_copy(update={"id": f"e{len(picked) + 1}"}), -1))
     elements = [el for el, _ in picked]
     small, scale = capture.for_model(image)
     if hide_sensitive:
-        small = redact.apply(small, sensitive_rects(cap.raw), region, scale)
-        elements = redact.scrub(elements, account_names(cap.raw))
+        # Account details are found on everything read: UI Automation names and OCR text.
+        everything = [as_element(el) for el in cap.raw] + read
+        small = redact.apply(small, redact.hidden_rects(everything), region, scale)
+        elements = redact.scrub(elements, redact.account_names(everything))
     snap = Snapshot(
         app_name=cap.window.app_name if cap.window else "Desktop",
         pid=cap.window.pid if cap.window else 0,
@@ -131,7 +172,7 @@ def build(
         region=region if region != d else None,
         pointer=_pointer_in(cap, region) if with_pointer else None,
     )
-    return snap, {el.id: index for el, index in picked}
+    return snap, {el.id: index for el, index in picked if index >= 0}
 
 
 def _with_rects(hwnds: list[int], windows: list[tuple[int, Rect]], main: foreground.Window | None = None) -> list[tuple[int, Rect]]:
@@ -143,11 +184,19 @@ def _with_rects(hwnds: list[int], windows: list[tuple[int, Rect]], main: foregro
 
 
 class Snapshotter:
-    def __init__(self, uia: UiaClient | None = None, on_captured: Callable[[], None] | None = None) -> None:
+    def __init__(
+        self,
+        uia: UiaClient | None = None,
+        on_captured: Callable[[], None] | None = None,
+        reader: ocr.Reader | None = None,
+    ) -> None:
         self.uia = uia or UiaClient()
+        self.reader = reader
         # Called the moment the screen has been grabbed, so Electron can show its overlays again.
         self.on_captured = on_captured
         self._capture = ThreadPoolExecutor(max_workers=1, thread_name_prefix="capture")
+        # Composes the only-app image and reads its text while UI Automation runs.
+        self._compose = ThreadPoolExecutor(max_workers=1, thread_name_prefix="compose")
 
     def _target(self, p: SnapshotParams, all_displays) -> tuple[foreground.Window | None, list[tuple[int, Rect]], object]:
         """The app window to describe, the windows to read controls from (with their rects),
@@ -185,6 +234,25 @@ class Snapshotter:
         # What covers what, taken with the screenshot. Cue's own windows count as covers.
         stack = foreground.stack() if (p.only_app and window is not None) else []
         taskbars = [h for h, r, _pid, cls in stack if cls in compose.TASKBAR_CLASSES and r.intersect(display.bounds)]
+        app_rects = [r for _h, r in app]
+        reader = self.reader if (p.read_text and window is not None) else None
+        ocr_ms = [0.0]
+
+        def finish():
+            img = shot.result(timeout=2.0)
+            if stack:
+                img = self._only_app(img, display.bounds, window, hwnds, stack)
+            words = None
+            if reader is not None:
+                t = time.perf_counter()
+                try:
+                    words = read_text(reader, img, display.bounds, region_of(display.bounds, app_rects))
+                except Exception as exc:  # noqa: BLE001 - no OCR only means fewer elements
+                    log.warning("OCR failed: %s", exc)
+                ocr_ms[0] = (time.perf_counter() - t) * 1000
+            return img, words
+
+        composed = self._compose.submit(finish)
         raw: list[RawElement] = []
         if window is not None:
             chromium = window.class_name.startswith("Chrome_WidgetWin")
@@ -193,19 +261,18 @@ class Snapshotter:
         t_uia = time.perf_counter()
 
         try:
-            img = shot.result(timeout=2.0)
+            img, words = composed.result(timeout=4.0)
         except Exception as exc:  # noqa: BLE001
             raise SidecarError("capture_failed", f"screen capture failed: {exc}") from exc
-        if stack:
-            img = self._only_app(img, display.bounds, window, hwnds, stack)
         return Capture(
             display=display,
             pointer=p.pointer,
             window=window,
             image=img,
             raw=raw,
-            app_rects=[r for _h, r in app],
-            timings_ms={"uia": (t_uia - t0) * 1000, "gather": (time.perf_counter() - t0) * 1000},
+            app_rects=app_rects,
+            timings_ms={"uia": (t_uia - t0) * 1000, "ocr": ocr_ms[0], "gather": (time.perf_counter() - t0) * 1000},
+            ocr=words,
         )
 
     def take(self, p: SnapshotParams) -> Snapshot:
@@ -214,17 +281,19 @@ class Snapshotter:
         # A guide whose app has no window here needs the whole screen: its taskbar button is
         # how Cue brings it back.
         lost = p.prefer_pid is not None and (cap.window is None or cap.window.pid != p.prefer_pid)
-        snap, ids = build(cap, p.hide_sensitive, p.crop_to_app and not lost, with_pointer=p.share_pointer, context=True)
+        snap, ids = build(cap, p.hide_sensitive, p.crop_to_app and not lost, with_pointer=p.share_pointer, context=True, with_ocr=True)
         self.uia.keep(ids)
         # Remembered for zoom(), which redacts the same fields in its close-up.
         self._sensitive = sensitive_rects(cap.raw)
         log.info(
-            "snapshot %s: %d elements, %dx%d, uia %.0f ms, total %.0f ms",
+            "snapshot %s: %d elements (%d from OCR), %dx%d, uia %.0f ms, ocr %.0f ms, total %.0f ms",
             snap.app_name,
             len(snap.elements),
+            sum(1 for el in snap.elements if el.role == OCR_ROLE),
             snap.image_size.width,
             snap.image_size.height,
             cap.timings_ms["uia"],
+            cap.timings_ms["ocr"],
             (time.perf_counter() - t0) * 1000,
         )
         return snap

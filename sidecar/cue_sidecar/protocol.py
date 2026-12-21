@@ -117,6 +117,8 @@ class SnapshotParams(Model):
     crop_to_app: bool = True
     # Tell the model where the pointer is. Off for typed questions: the pointer is on Cue then.
     share_pointer: bool = True
+    # Read the app's text with Windows OCR and add the labels UI Automation doesn't have.
+    read_text: bool = True
 
 
 class ZoomParams(Model):

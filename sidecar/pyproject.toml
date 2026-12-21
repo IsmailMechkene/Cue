@@ -9,6 +9,14 @@ dependencies = [
   "pillow>=10.0",
   "pynput>=1.7.7",
   "pydantic>=2.7",
+  # Windows.Media.Ocr (Windows 10 and 11): thin bindings, the recognizer ships with Windows.
+  "winrt-runtime>=3.0",
+  "winrt-Windows.Foundation>=3.0",
+  "winrt-Windows.Foundation.Collections>=3.0",
+  "winrt-Windows.Globalization>=3.0",
+  "winrt-Windows.Graphics.Imaging>=3.0",
+  "winrt-Windows.Media.Ocr>=3.0",
+  "winrt-Windows.Storage.Streams>=3.0",
 ]
 
 [project.optional-dependencies]

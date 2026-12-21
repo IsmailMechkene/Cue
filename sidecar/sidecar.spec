@@ -15,6 +15,8 @@ a = Analysis(
     pathex=["."],
     hiddenimports=[
         *collect_submodules("comtypes.gen"),
+        # Windows OCR (ocr.py imports these lazily, so PyInstaller can't see them).
+        *collect_submodules("winrt"),
         "pynput.keyboard._win32",
         "pynput.mouse._win32",
     ],

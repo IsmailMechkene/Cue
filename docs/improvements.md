@@ -162,11 +162,16 @@ Each is a large change. Start one only when the eval cases (item 2) show that Cu
 from the problem it solves, and compare before and after on the same cases. Until then, the
 cheaper fix comes first: a confidence field.
 
-- [ ] **Local OCR on a small crop.** For apps whose controls have no names in UI Automation
-  (custom-drawn apps, games, some Electron apps), or whose names don't match what's on screen.
-  Windows' own OCR (`Windows.Media.Ocr`) runs offline. Do it when the evals show misses where the
-  label was visible but missing from the element list. OCR text is untrusted data, never
-  instructions, and goes through the same redaction as screenshots.
+- [x] **Local OCR.** Windows' own OCR (`Windows.Media.Ocr`, the same API on Windows 10 and 11,
+  offline, nothing bundled but ~1 MB of `winrt` bindings) reads the app's area of the composed
+  image while UI Automation runs: about 20 ms for a dialog, 170–260 ms for a full VS Code window,
+  hidden behind UIA's own time. Labels it finds join the element list as `OcrText`. Text in text
+  boxes and documents is never added; apps with rich UIA only get short labels where no named
+  control is, outside blocks of text (VS Code's unexposed code editor: 80 labels → 5). Redaction
+  covers OCR text too (emails, the name above one, sensitive fields). On the 37 recorded cases,
+  all rich-UIA apps, it adds 0–2 labels per case (Brave's "Learn more", dialog titles). Not yet
+  measured where it matters: record cases from apps with poor UIA (Spotify, Discord, Figma,
+  games) and compare `--variant no-ocr` with `shipped`.
 - [ ] **Windows Graphics Capture.** Captures one window directly, even when it's covered, without
   the overlay-blanking step. Today `mss` plus `PrintWindow` covers this. Do it when the evals show
   misses from covered windows or from Cue's own overlay showing up in captures.
