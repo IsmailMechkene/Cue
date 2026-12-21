@@ -1,4 +1,4 @@
-// Client for the cloud proxy (server/, see docs/protocol.md).
+// Client for the cloud proxy (server/, see docs/03-contracts/protocol.md).
 //   POST /v1/device      → {token}                       once per install, kept in state.json
 //   POST /v1/ask         → text/event-stream: `say` {text} chunks, then `answer` Answer
 //   GET  /v1/voices      → {voices: [{id, name, tone}], default}   natural voices on offer
@@ -134,7 +134,7 @@ async function ask(req, { onSay, signal } = {}) {
 
 /**
  * Second look at a guessed point: a close-up from the sidecar's `zoom` → where exactly the
- * control is, in close-up px (docs/protocol.md, POST /v1/refine).
+ * control is, in close-up px (docs/03-contracts/protocol.md, POST /v1/refine).
  * @param {{ question: string, say: string, image_png: string, image_size: {width: number, height: number} }} req
  * @param {{ signal?: AbortSignal }} [opts]
  * @returns {Promise<{found: boolean, x: number | null, y: number | null}>}
@@ -152,7 +152,7 @@ async function refine(req, { signal } = {}) {
 // ---------------------------------------------------------------- speak
 
 /**
- * Natural speech: streams PCM16 LE mono as it arrives (docs/protocol.md, POST /v1/speak).
+ * Natural speech: streams PCM16 LE mono as it arrives (docs/03-contracts/protocol.md, POST /v1/speak).
  * Resolves once the whole answer has been received; errors before any audio reject.
  * @param {{ text: string, voice: string, language: string, speed: number }} req
  * @param {{ onStart?: (sampleRate: number) => void, onChunk: (pcm: Uint8Array) => void, signal?: AbortSignal }} opts

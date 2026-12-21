@@ -1,4 +1,4 @@
-"""WS /v1/transcribe?token=…: PCM16 audio in, {partial} / {final} / {error} out (docs/protocol.md)."""
+"""WS /v1/transcribe?token=…: PCM16 audio in, {partial} / {final} / {error} out (docs/03-contracts/protocol.md)."""
 
 from __future__ import annotations
 

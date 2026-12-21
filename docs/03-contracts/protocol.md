@@ -1,9 +1,9 @@
 # Protocol: Electron ⇄ sidecar ⇄ server
 
-The Electron side is finished and tested against fakes. This file is the contract the Python
-side has to meet. When the Python code changes a shape, update this file and the JSDoc in
-`electron/*.cjs` together. `sidecar/cue_sidecar/protocol.py` and `server/app/ai/schema.py`
-become the source of truth once they exist.
+The contract between Cue's three programs: the Electron app, the local Python sidecar and the
+cloud server. `sidecar/cue_sidecar/protocol.py` (section 1) and `server/app/ai/schema.py`
+(section 2) are the source of truth for the shapes; when one changes, this file and the JSDoc in
+`electron/*.cjs` change with it.
 
 ```
 renderer ⇄ electron/main.cjs ─┬─ stdio JSON lines ─► sidecar   (local: keys, mouse, screen, UIA, redaction)
@@ -237,6 +237,6 @@ No rate limit beyond the device token: one call per answer or guide step.
 
 ## 3. Testing the Python side against Electron
 
-- `npm run dev` with `CUE_SERVER_URL` set (or a server on `:8000`) uses the real pipeline. Until the sidecar exists, **Ctrl+Shift+Space** toggles talking. Without a sidecar, snapshots are `null`.
+- `npm run dev` with `CUE_SERVER_URL` set (or a server on `:8000`) uses the real pipeline. Without the sidecar, **Ctrl+Shift+Space** toggles talking and snapshots are `null`.
 - `CUE_USER_DATA=<folder>` keeps a test run away from your real settings and history.
 - `CUE_SIDECAR_CMD=path\to\fake.py` swaps in any sidecar that speaks section 1.

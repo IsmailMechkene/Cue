@@ -1,4 +1,4 @@
-"""Wire format and payload shapes. Source of truth for docs/protocol.md section 1.
+"""Wire format and payload shapes. Source of truth for docs/03-contracts/protocol.md section 1.
 
 One JSON object per line, UTF-8, flushed. stdout carries protocol messages only; logs go to
 stderr. Every coordinate is in physical screen pixels.

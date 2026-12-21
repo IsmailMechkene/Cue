@@ -1,4 +1,4 @@
-"""POST /v1/speak → raw PCM16 24 kHz mono, streamed; GET /v1/voices → the voices to offer (docs/protocol.md)."""
+"""POST /v1/speak → raw PCM16 24 kHz mono, streamed; GET /v1/voices → the voices to offer (docs/03-contracts/protocol.md)."""
 
 from __future__ import annotations
 

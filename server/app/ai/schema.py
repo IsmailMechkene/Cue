@@ -1,4 +1,4 @@
-"""Payload shapes. Source of truth for docs/protocol.md section 2.
+"""Payload shapes. Source of truth for docs/03-contracts/protocol.md section 2.
 
 `AskRequest` and `Answer` are what Electron sends and receives. `MODEL_SCHEMA` is the flat
 shape the model fills in (structured outputs); `parse.answer()` turns it into an `Answer`.
@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-# --- from the sidecar (docs/protocol.md section 1) ---------------------------------------------
+# --- from the sidecar (docs/03-contracts/protocol.md section 1) ---------------------------------------------
 
 
 class Rect(BaseModel):
@@ -38,7 +38,7 @@ class Element(BaseModel):
     rect: Rect
     enabled: bool = True
     is_password: bool = False
-    # Context from the sidecar; empty when the app doesn't say (docs/protocol.md).
+    # Context from the sidecar; empty when the app doesn't say (docs/03-contracts/protocol.md).
     parent: str = Field(default="", max_length=120)
     state: str = Field(default="", max_length=60)
     help: str = Field(default="", max_length=200)
@@ -62,7 +62,7 @@ class Snapshot(BaseModel):
     image_size: Size
     scale: float = Field(gt=0)
     elements: list[Element] = Field(default_factory=list, max_length=400)
-    # The screen area the image shows; absent = the whole display (docs/protocol.md).
+    # The screen area the image shows; absent = the whole display (docs/03-contracts/protocol.md).
     region: Rect | None = None
     # Where the user's pointer is (physical px); absent when it says nothing (typed questions).
     pointer: Point | None = None

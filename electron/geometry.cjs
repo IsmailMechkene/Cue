@@ -5,7 +5,7 @@
 /**
  * A point in the model's (downscaled) screenshot → a small rect in physical pixels.
  * `capture` is the snapshot's `region` (or `display.bounds` without one) + `scale`
- * (see docs/protocol.md): image px = (physical px - region origin) × scale.
+ * (see docs/03-contracts/protocol.md): image px = (physical px - region origin) × scale.
  * @param {{x: number, y: number}} pt
  * @param {{ display: { bounds: Rect }, region?: Rect | null, scale: number }} capture
  * @param {number} [size] side of the rect drawn around a bare point, physical px

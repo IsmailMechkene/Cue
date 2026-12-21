@@ -9,7 +9,7 @@
 //              typed where the text cursor is (sidecar type_text), nothing is asked
 //   talk_cancel / dictate_cancel   the press was another shortcut (Ctrl + Alt + T): drop it quietly
 //
-// Payload shapes: docs/protocol.md.
+// Payload shapes: docs/03-contracts/protocol.md.
 const { EventEmitter } = require('node:events');
 const { screen } = require('electron');
 const sidecar = require('./sidecar.cjs');
@@ -449,7 +449,7 @@ function createPipeline({ cursor, isPaused, cuePids }) {
 
   /**
    * A null target is either "can't find it" or a plain answer that needs no pointing.
-   * The server marks the second with `kind: "info"` (optional field, see docs/protocol.md).
+   * The server marks the second with `kind: "info"` (optional field, see docs/03-contracts/protocol.md).
    */
   function isInformational(result) {
     return result?.kind === 'info';

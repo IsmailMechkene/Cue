@@ -1,4 +1,4 @@
-// Client for the local Python helper (sidecar/, see docs/protocol.md).
+// Client for the local Python helper (sidecar/, see docs/03-contracts/protocol.md).
 // One JSON object per line over stdio:
 //   → {"id": 1, "method": "snapshot", "params": {...}}
 //   ← {"id": 1, "result": {...}}            or {"id": 1, "error": {"code": "...", "message": "..."}}

@@ -18,7 +18,7 @@ from pathlib import Path
 
 CASES = Path(__file__).parent / "cases"
 
-# One entry per variant measured in docs/improvements.md. Each maps to build() keyword
+# One entry per variant measured in docs/06-tests/evaluation.md. Each maps to build() keyword
 # arguments; "baseline" is Cue as it ships.
 VARIANTS: dict[str, dict] = {
     "baseline": {},

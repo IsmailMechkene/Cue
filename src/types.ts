@@ -139,7 +139,7 @@ export interface Answer {
   irreversible: boolean;
   steps: AnswerStep[];
   kind?: 'point' | 'info';
-  /** Guide re-targeting replies only (docs/protocol.md). */
+  /** Guide re-targeting replies only (docs/03-contracts/protocol.md). */
   guide_status?: 'ready' | 'done' | 'off_track';
   /** Up to three short questions the user might ask next. */
   follow_ups?: string[];

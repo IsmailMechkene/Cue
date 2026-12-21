@@ -144,7 +144,7 @@ def select(
 ) -> list[tuple[Element, int]]:
     """Keeps pointable, on-screen elements; returns (Element with id, raw index) in tree order.
     `context` adds each one's state, help text, shortcut and focus; `with_parents` its container
-    (off in the app: it didn't help in the evals, see docs/improvements.md)."""
+    (off in the app: it didn't help in the evals, see docs/06-tests/evaluation.md)."""
     display_area = display.width * display.height
     kept: list[RawElement] = []
     seen: set[tuple[str, int, int, int, int]] = set()

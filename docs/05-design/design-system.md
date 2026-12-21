@@ -39,7 +39,7 @@ Control heights: 22 (segmented), 24 (settings button), 28 (small buttons), 30 (n
 
 ## Logo
 
-A thick C ring open to the lower right with the Cue pointer entering it. Rules, files and sizes: `docs/logo.md`. The on-screen cursor below stays the plain triangle.
+A thick C ring open to the lower right with the Cue pointer entering it. Rules, files and sizes: `docs/05-design/logo.md`. The on-screen cursor below stays the plain triangle.
 
 ## The Cue cursor
 
