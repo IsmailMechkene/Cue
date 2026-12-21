@@ -114,9 +114,27 @@ def foreground_window() -> int:
 
 
 def focus_window(hwnd: int) -> bool:
-    """Brings `hwnd` to the foreground. Windows only lets the process that sent the last input do
-    that, so a masked key press goes first: a keyboard shortcut can then open Cue's text box."""
+    """Brings `hwnd` to the foreground and reports whether it got there.
+
+    Windows only lets the process that sent the last input do that, so a masked key press goes
+    first: a keyboard shortcut can then open Cue's text box. The foreground lock still refuses
+    now and then (timing, an elevated app in front), so when it does, this thread joins the
+    foreground window's input queue for a moment, which Windows always lets take the foreground.
+    """
     user32 = ctypes.windll.user32
+    target = wintypes.HWND(hwnd)
     send_mask()
-    user32.ShowWindow(wintypes.HWND(hwnd), 5)  # SW_SHOW
-    return bool(user32.SetForegroundWindow(wintypes.HWND(hwnd)))
+    user32.ShowWindow(target, 5)  # SW_SHOW
+    if user32.SetForegroundWindow(target) and user32.GetForegroundWindow() == hwnd:
+        return True
+    fg = user32.GetForegroundWindow()
+    fg_thread = user32.GetWindowThreadProcessId(fg, None) if fg else 0
+    own_thread = ctypes.windll.kernel32.GetCurrentThreadId()
+    attached = bool(fg_thread and fg_thread != own_thread and user32.AttachThreadInput(own_thread, fg_thread, True))
+    try:
+        user32.BringWindowToTop(target)
+        user32.SetForegroundWindow(target)
+    finally:
+        if attached:
+            user32.AttachThreadInput(own_thread, fg_thread, False)
+    return user32.GetForegroundWindow() == hwnd

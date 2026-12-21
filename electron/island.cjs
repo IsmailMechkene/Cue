@@ -96,8 +96,13 @@ async function takeFocus(token) {
   win.setFocusable(true);
   win.focus();
   // Opened by a keyboard shortcut, Windows won't let Cue take the foreground: the sidecar
-  // (whose hook saw the keys) brings it forward instead.
-  if (!win.isFocused()) sidecar.call('focus_window', { hwnd: ownHwnd() }, { timeout: 1000 }).catch(() => {});
+  // (whose hook saw the keys) brings it forward instead, with one retry if Windows refuses.
+  // The focus check only starts once it has answered, so a slow reply can't unpin the panel.
+  for (let attempt = 0; attempt < 2 && !win.isFocused(); attempt++) {
+    const r = await sidecar.call('focus_window', { hwnd: ownHwnd() }, { timeout: 1000 }).catch(() => null);
+    if (token !== pinToken || !alive()) return;
+    if (r?.ok) break;
+  }
   focusCheck = setTimeout(() => {
     if (alive() && model.get().pinned && !win.isFocused()) model.unpin();
   }, FOCUS_CHECK_MS);
