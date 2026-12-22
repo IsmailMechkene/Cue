@@ -26,6 +26,10 @@
   <a href="docs/">Documentation</a>
 </p>
 
+<p align="center">
+  <img src="assets/readme/hero.gif" alt="Cue answering &quot;How do I turn on dark mode?&quot;: its triangle flies to the Dark mode toggle and rings it" width="800">
+</p>
+
 ---
 
 Cue is a desktop assistant for Windows 10 and 11. Instead of reading a tutorial or searching a
@@ -137,6 +141,7 @@ src/        React renderers: main window, island, onboarding, cursor overlay, ga
 sidecar/    local Python helper: keyboard hook, capture, UI Automation, OCR, redaction
 server/     FastAPI server: auth, Claude, speech to text, text to speech
 tests/      desktop unit tests
+motion/     motion graphics (Remotion): the README hero, rendered with npm run render:hero-gif
 docs/       scoping, analysis, architecture, contracts, security, design, tests, guides
 assets/     logo and app icons
 ```
