@@ -68,8 +68,8 @@ def main() -> None:
             "text": line["text"],
             "model_id": script["model"],
             "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.25, "use_speaker_boost": True},
-            "previous_text": lines[i - 1]["text"] if i > 0 else None,
-            "next_text": lines[i + 1]["text"] if i + 1 < len(lines) else None,
+            # No previous/next text: with it the voice ends each line as if the sentence went on,
+            # which sounds cut off when the scene changes.
         }
         req = urllib.request.Request(
             f"https://api.elevenlabs.io/v1/text-to-speech/{script['voice']}/with-timestamps?output_format=mp3_44100_128",
@@ -78,6 +78,7 @@ def main() -> None:
         )
         with urllib.request.urlopen(req) as r:
             d = json.load(r)
+        # The file stops right on the last phoneme; Demo.tsx eases its last frames out.
         mp3.write_bytes(base64.b64decode(d["audio_base64"]))
         words = words_from(d["alignment"])
         timing[lid] = {"duration": words[-1]["end"] if words else 0, "words": words}

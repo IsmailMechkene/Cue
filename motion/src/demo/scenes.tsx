@@ -286,12 +286,12 @@ function AskPanel({ open, draft }: { open: number; draft: string }) {
 export function S5Type({ t }: { t: number }) {
   const f = useCurrentFrame();
   const q = 'How do I add a signature?';
-  const draft = q.slice(0, Math.max(0, Math.min(q.length, Math.floor((f - 62) * 0.7))));
+  const draft = q.slice(0, Math.max(0, Math.min(q.length, Math.floor((f - 70) * 0.75))));
   const n = Math.max(0, Math.min(DICTATED.length, Math.floor((f - 132) * 0.72)));
   const said = DICTATED.slice(0, n);
   const status: IslandStatus = { kind: 'dictating', label: 'Dictating', text: said ? (said.length > 46 ? '…' + said.slice(-45) : said) : undefined };
   useMeterLevels(f > 100 && f < 205, 0.38);
-  const panel = ramp(f, 54, 62) * (1 - ramp(f, 98, 106));
+  const panel = ramp(f, 62, 70) * (1 - ramp(f, 100, 108));
   return (
     <>
       <Screen>
@@ -311,12 +311,12 @@ export function S5Type({ t }: { t: number }) {
       <Overlay>
         <Headline f={f} kicker="Type or talk" lines={['Tap Ctrl twice', 'to type.']} at={10} out={92} />
         <Headline f={f} kicker="Dictate" lines={['Hold Ctrl + Win.', 'Talk into any', 'text box.']} at={100} />
-        <Keycaps keys={['Ctrl', 'Ctrl']} held={pressedAt(f, 37) || pressedAt(f, 47)} show={inOut(f, 24, 70, 8)} label="Tap" />
+        <Keycaps keys={['Ctrl', 'Ctrl']} held={pressedAt(f, 46) || pressedAt(f, 56)} show={inOut(f, 30, 76, 8)} label="Tap" />
         <Keycaps keys={['Ctrl', 'Win']} held={f >= 92 && f < 206} show={inOut(f, 84, 206, 8)} label="Hold" />
       </Overlay>
-      <Sfx at={37} name="keys" volume={0.35} />
-      <Sfx at={47} name="keys" volume={0.35} />
-      <Sfx at={54} name="pop" volume={0.35} />
+      <Sfx at={46} name="keys" volume={0.35} />
+      <Sfx at={56} name="keys" volume={0.35} />
+      <Sfx at={62} name="pop" volume={0.35} />
       <Sfx at={64} name="type" volume={0.28} />
       <Sfx at={92} name="keys" volume={0.45} />
     </>
@@ -357,7 +357,7 @@ export function S6Privacy({ t }: { t: number }) {
         {f > 236 && (
           <>
             <Ring r={pad(del)} f={f} from={268} opacity={1 - ramp(f, okAt, okAt + 6)} />
-            <div style={{ position: 'absolute', left: banner.x, top: banner.y, zIndex: 31, opacity: inOut(f, 300, okAt + 2, 8), transform: `translateY(${(1 - ramp(f, 300, 310)) * 8}px)` }}>
+            <div style={{ position: 'absolute', left: banner.x, top: banner.y, zIndex: 31, opacity: inOut(f, 312, okAt + 2, 8), transform: `translateY(${(1 - ramp(f, 312, 322)) * 8}px)` }}>
               <ConfirmBanner title="This deletes the sheet" detail="Cue paused so you can check first" onAction={noop} onCancel={noop} />
             </div>
             <CueCursor f={f} at={cueAt} opacity={ramp(f, 246, 252) * (1 - ramp(f, okAt + 2, okAt + 12))} />
@@ -375,7 +375,7 @@ export function S6Privacy({ t }: { t: number }) {
       <Sfx at={168} name="pop" volume={0.35} />
       <Sfx at={248} name="whoosh" volume={0.3} />
       <Sfx at={268} name="ring" volume={0.3} />
-      <Sfx at={300} name="pop" volume={0.35} />
+      <Sfx at={312} name="pop" volume={0.35} />
       <Sfx at={okAt} name="click" volume={0.55} />
     </>
   );

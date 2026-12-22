@@ -30,10 +30,15 @@ const voWindows = SCENES.map((s, i) => {
   return [a, a + Math.ceil((vo as Timing)[s.id].duration * FPS)] as const;
 });
 
+/** Frames until the end of a voiceover file (its last word ends ~0.04 s before the file does). */
+const voFrames = (id: string) => Math.ceil(((vo as Timing)[id].duration + 0.04) * FPS);
+
 function musicVolume(f: number) {
-  const speaking = voWindows.some(([a, b]) => f >= a - 6 && f <= b + 8);
-  const near = voWindows.reduce((m, [a, b]) => Math.min(m, f < a ? a - f : f > b ? f - b : 0), Infinity);
-  const duck = speaking ? 1 : Math.max(0, 1 - near / 12);
+  // Duck a little before each line and stay down for a beat after it, then come back up slowly:
+  // a fast swell right after the last word makes the line sound cut off.
+  const speaking = voWindows.some(([a, b]) => f >= a - 8 && f <= b + 20);
+  const near = voWindows.reduce((m, [a, b]) => Math.min(m, f < a - 8 ? a - 8 - f : f > b + 20 ? f - b - 20 : 0), Infinity);
+  const duck = speaking ? 1 : Math.max(0, 1 - near / 36);
   const base = interpolate(duck, [0, 1], [0.42, 0.14]);
   return base * ramp(f, 0, 24) * (1 - ramp(f, DEMO_FRAMES - 70, DEMO_FRAMES - 2));
 }
@@ -56,7 +61,8 @@ export function Demo({ music = 'app-explainer' }: { music?: string }) {
       })}
       {SCENES.map(({ id, voAt }, i) => (
         <Sequence key={`vo-${id}`} from={starts[i] + voAt} name={`vo ${id}`} layout="none">
-          <Audio src={staticFile(`vo/${id}.mp3`)} volume={1} />
+          {/* The file stops on the last phoneme: ease out its final 2 frames instead of a hard stop. */}
+          <Audio src={staticFile(`vo/${id}.mp3`)} volume={(f) => 1 - ramp(f, voFrames(id) - 2, voFrames(id), 0, 1, (x) => x)} />
         </Sequence>
       ))}
       {music && <Audio src={staticFile(`music/${music}.mp3`)} volume={musicVolume} />}

@@ -1,736 +1,736 @@
 {
  "s1": {
-  "duration": 4.18,
+  "duration": 4.226,
   "words": [
    {
     "text": "You",
     "start": 0.0,
-    "end": 0.128
+    "end": 0.163
    },
    {
     "text": "know",
-    "start": 0.186,
-    "end": 0.313
+    "start": 0.221,
+    "end": 0.36
    },
    {
     "text": "exactly",
-    "start": 0.383,
-    "end": 0.836
+    "start": 0.441,
+    "end": 1.103
    },
    {
     "text": "what",
-    "start": 0.882,
-    "end": 1.01
+    "start": 1.173,
+    "end": 1.312
    },
    {
     "text": "you",
-    "start": 1.057,
-    "end": 1.126
+    "start": 1.358,
+    "end": 1.428
    },
    {
     "text": "want",
-    "start": 1.184,
-    "end": 1.358
+    "start": 1.486,
+    "end": 1.614
    },
    {
     "text": "to",
-    "start": 1.393,
-    "end": 1.451
+    "start": 1.637,
+    "end": 1.683
    },
    {
     "text": "do.",
-    "start": 1.509,
-    "end": 1.823
+    "start": 1.741,
+    "end": 2.136
    },
    {
     "text": "You",
-    "start": 1.974,
-    "end": 2.113
+    "start": 2.38,
+    "end": 2.496
    },
    {
     "text": "just",
-    "start": 2.194,
-    "end": 2.415
-   },
-   {
-    "text": "can't",
-    "start": 2.473,
+    "start": 2.577,
     "end": 2.717
    },
    {
+    "text": "can't",
+    "start": 2.752,
+    "end": 2.961
+   },
+   {
     "text": "find",
-    "start": 2.775,
-    "end": 3.042
+    "start": 3.007,
+    "end": 3.216
    },
    {
     "text": "where",
-    "start": 3.1,
-    "end": 3.286
+    "start": 3.262,
+    "end": 3.437
    },
    {
     "text": "to",
-    "start": 3.32,
-    "end": 3.367
+    "start": 3.46,
+    "end": 3.518
    },
    {
     "text": "click.",
-    "start": 3.413,
-    "end": 4.18
+    "start": 3.564,
+    "end": 4.226
    }
   ]
  },
  "s2": {
-  "duration": 3.204,
+  "duration": 3.251,
   "words": [
    {
     "text": "Meet",
     "start": 0.0,
-    "end": 0.244
+    "end": 0.279
    },
    {
     "text": "Cue.",
-    "start": 0.313,
+    "start": 0.36,
     "end": 0.836
    },
    {
     "text": "A",
-    "start": 1.01,
-    "end": 1.091
+    "start": 1.161,
+    "end": 1.242
    },
    {
     "text": "second",
-    "start": 1.207,
-    "end": 1.533
+    "start": 1.324,
+    "end": 1.625
    },
    {
     "text": "cursor",
-    "start": 1.591,
-    "end": 1.927
+    "start": 1.683,
+    "end": 2.067
    },
    {
     "text": "that",
-    "start": 1.974,
-    "end": 2.09
+    "start": 2.136,
+    "end": 2.276
    },
    {
     "text": "shows",
-    "start": 2.125,
-    "end": 2.345
+    "start": 2.322,
+    "end": 2.543
    },
    {
     "text": "you",
-    "start": 2.392,
-    "end": 2.473
+    "start": 2.589,
+    "end": 2.67
    },
    {
     "text": "where.",
-    "start": 2.531,
-    "end": 3.204
+    "start": 2.717,
+    "end": 3.251
    }
   ]
  },
  "s3": {
-  "duration": 9.102,
+  "duration": 8.22,
   "words": [
    {
     "text": "Hold",
     "start": 0.0,
-    "end": 0.372
+    "end": 0.302
    },
    {
     "text": "Control",
-    "start": 0.43,
-    "end": 0.987
+    "start": 0.372,
+    "end": 0.894
    },
    {
     "text": "and",
-    "start": 1.103,
-    "end": 1.242
+    "start": 0.987,
+    "end": 1.115
    },
    {
     "text": "Alt,",
-    "start": 1.358,
-    "end": 1.73
+    "start": 1.231,
+    "end": 1.695
    },
    {
     "text": "and",
-    "start": 1.765,
-    "end": 1.904
+    "start": 1.753,
+    "end": 1.927
    },
    {
     "text": "just",
-    "start": 2.02,
-    "end": 2.345
+    "start": 1.997,
+    "end": 2.218
    },
    {
     "text": "ask.",
-    "start": 2.438,
-    "end": 3.077
+    "start": 2.287,
+    "end": 2.856
    },
    {
     "text": "Cue",
-    "start": 3.46,
-    "end": 3.738
+    "start": 3.367,
+    "end": 3.669
    },
    {
     "text": "looks",
-    "start": 3.785,
-    "end": 4.029
+    "start": 3.727,
+    "end": 3.947
    },
    {
     "text": "at",
-    "start": 4.063,
+    "start": 3.982,
+    "end": 4.04
+   },
+   {
+    "text": "the",
+    "start": 4.075,
     "end": 4.145
    },
    {
-    "text": "the",
-    "start": 4.18,
-    "end": 4.249
-   },
-   {
     "text": "app",
-    "start": 4.331,
-    "end": 4.54
+    "start": 4.214,
+    "end": 4.377
    },
    {
     "text": "under",
-    "start": 4.609,
-    "end": 4.795
+    "start": 4.435,
+    "end": 4.609
    },
    {
     "text": "your",
-    "start": 4.841,
-    "end": 4.946
+    "start": 4.667,
+    "end": 4.772
    },
    {
     "text": "pointer,",
-    "start": 5.004,
-    "end": 5.538
+    "start": 4.818,
+    "end": 5.317
    },
    {
     "text": "finds",
-    "start": 5.712,
-    "end": 6.06
+    "start": 5.375,
+    "end": 5.712
    },
    {
     "text": "the",
-    "start": 6.107,
-    "end": 6.177
+    "start": 5.759,
+    "end": 5.828
    },
    {
     "text": "right",
-    "start": 6.223,
-    "end": 6.42
+    "start": 5.875,
+    "end": 6.049
    },
    {
     "text": "control,",
-    "start": 6.467,
-    "end": 6.989
+    "start": 6.084,
+    "end": 6.594
    },
    {
     "text": "and",
-    "start": 7.012,
-    "end": 7.14
+    "start": 6.629,
+    "end": 6.78
    },
    {
     "text": "flies",
-    "start": 7.21,
-    "end": 7.605
+    "start": 6.838,
+    "end": 7.163
    },
    {
     "text": "straight",
-    "start": 7.755,
-    "end": 8.127
+    "start": 7.221,
+    "end": 7.581
    },
    {
     "text": "to",
-    "start": 8.173,
-    "end": 8.301
+    "start": 7.628,
+    "end": 7.732
    },
    {
     "text": "it.",
-    "start": 8.417,
-    "end": 9.102
+    "start": 7.848,
+    "end": 8.22
    }
   ]
  },
  "s4": {
-  "duration": 6.548,
+  "duration": 6.641,
   "words": [
    {
     "text": "Bigger",
     "start": 0.0,
-    "end": 0.337
+    "end": 0.313
    },
    {
     "text": "tasks",
-    "start": 0.395,
-    "end": 0.824
+    "start": 0.372,
+    "end": 0.836
    },
    {
     "text": "become",
-    "start": 0.882,
-    "end": 1.149
+    "start": 0.906,
+    "end": 1.184
    },
    {
     "text": "a",
-    "start": 1.184,
-    "end": 1.207
+    "start": 1.207,
+    "end": 1.231
    },
    {
     "text": "guide.",
-    "start": 1.254,
-    "end": 1.776
+    "start": 1.277,
+    "end": 1.788
    },
    {
     "text": "Cue",
-    "start": 2.101,
-    "end": 2.368
+    "start": 2.171,
+    "end": 2.426
    },
    {
     "text": "follows",
-    "start": 2.403,
-    "end": 2.717
+    "start": 2.473,
+    "end": 2.81
    },
    {
     "text": "your",
-    "start": 2.752,
-    "end": 2.856
+    "start": 2.844,
+    "end": 2.961
    },
    {
     "text": "clicks,",
-    "start": 2.891,
-    "end": 3.228
+    "start": 2.995,
+    "end": 3.379
    },
    {
     "text": "and",
-    "start": 3.251,
-    "end": 3.355
+    "start": 3.413,
+    "end": 3.564
    },
    {
     "text": "points",
-    "start": 3.437,
-    "end": 3.727
+    "start": 3.657,
+    "end": 3.971
    },
    {
     "text": "at",
-    "start": 3.762,
-    "end": 3.82
+    "start": 4.005,
+    "end": 4.063
    },
    {
     "text": "what",
-    "start": 3.855,
-    "end": 3.982
+    "start": 4.098,
+    "end": 4.238
    },
    {
     "text": "comes",
-    "start": 4.029,
-    "end": 4.249
+    "start": 4.296,
+    "end": 4.54
    },
    {
     "text": "next,",
-    "start": 4.307,
-    "end": 4.69
+    "start": 4.609,
+    "end": 5.05
    },
    {
     "text": "one",
-    "start": 4.737,
-    "end": 5.004
+    "start": 5.224,
+    "end": 5.457
    },
    {
     "text": "step",
-    "start": 5.062,
-    "end": 5.399
+    "start": 5.503,
+    "end": 5.735
    },
    {
     "text": "at",
-    "start": 5.515,
-    "end": 5.642
+    "start": 5.793,
+    "end": 5.863
    },
    {
     "text": "a",
-    "start": 5.689,
-    "end": 5.712
+    "start": 5.898,
+    "end": 5.933
    },
    {
     "text": "time.",
-    "start": 5.77,
-    "end": 6.548
-   }
-  ]
- },
- "s5": {
-  "duration": 6.641,
-  "words": [
-   {
-    "text": "Rather",
-    "start": 0.0,
-    "end": 0.29
-   },
-   {
-    "text": "type?",
-    "start": 0.337,
-    "end": 0.72
-   },
-   {
-    "text": "Tap",
-    "start": 0.894,
-    "end": 1.196
-   },
-   {
-    "text": "Control",
-    "start": 1.265,
-    "end": 1.66
-   },
-   {
-    "text": "twice.",
-    "start": 1.73,
-    "end": 2.322
-   },
-   {
-    "text": "Or",
-    "start": 2.566,
-    "end": 2.775
-   },
-   {
-    "text": "hold",
-    "start": 2.844,
-    "end": 3.077
-   },
-   {
-    "text": "Control",
-    "start": 3.135,
-    "end": 3.541
-   },
-   {
-    "text": "and",
-    "start": 3.611,
-    "end": 3.727
-   },
-   {
-    "text": "Windows,",
-    "start": 3.808,
-    "end": 4.342
-   },
-   {
-    "text": "and",
-    "start": 4.377,
-    "end": 4.505
-   },
-   {
-    "text": "dictate",
-    "start": 4.574,
-    "end": 4.946
-   },
-   {
-    "text": "into",
-    "start": 4.992,
-    "end": 5.155
-   },
-   {
-    "text": "any",
-    "start": 5.271,
-    "end": 5.538
-   },
-   {
-    "text": "text",
-    "start": 5.596,
-    "end": 5.886
-   },
-   {
-    "text": "box.",
-    "start": 5.933,
+    "start": 5.991,
     "end": 6.641
    }
   ]
  },
+ "s5": {
+  "duration": 6.177,
+  "words": [
+   {
+    "text": "Rather",
+    "start": 0.0,
+    "end": 0.337
+   },
+   {
+    "text": "type?",
+    "start": 0.418,
+    "end": 0.952
+   },
+   {
+    "text": "Tap",
+    "start": 1.231,
+    "end": 1.474
+   },
+   {
+    "text": "Control",
+    "start": 1.533,
+    "end": 1.858
+   },
+   {
+    "text": "twice.",
+    "start": 1.916,
+    "end": 2.496
+   },
+   {
+    "text": "Or",
+    "start": 2.74,
+    "end": 2.937
+   },
+   {
+    "text": "hold",
+    "start": 3.007,
+    "end": 3.204
+   },
+   {
+    "text": "Control",
+    "start": 3.262,
+    "end": 3.576
+   },
+   {
+    "text": "and",
+    "start": 3.622,
+    "end": 3.692
+   },
+   {
+    "text": "Windows,",
+    "start": 3.738,
+    "end": 4.133
+   },
+   {
+    "text": "and",
+    "start": 4.156,
+    "end": 4.296
+   },
+   {
+    "text": "dictate",
+    "start": 4.377,
+    "end": 4.772
+   },
+   {
+    "text": "into",
+    "start": 4.807,
+    "end": 4.946
+   },
+   {
+    "text": "any",
+    "start": 5.016,
+    "end": 5.201
+   },
+   {
+    "text": "text",
+    "start": 5.248,
+    "end": 5.526
+   },
+   {
+    "text": "box.",
+    "start": 5.584,
+    "end": 6.177
+   }
+  ]
+ },
  "s6": {
-  "duration": 13.096,
+  "duration": 13.189,
   "words": [
    {
     "text": "Your",
     "start": 0.0,
-    "end": 0.197
+    "end": 0.221
    },
    {
     "text": "privacy",
-    "start": 0.255,
-    "end": 0.731
+    "start": 0.279,
+    "end": 0.766
    },
    {
     "text": "stays",
-    "start": 0.789,
-    "end": 1.138
+    "start": 0.824,
+    "end": 1.103
    },
    {
     "text": "on",
-    "start": 1.231,
-    "end": 1.393
+    "start": 1.149,
+    "end": 1.219
    },
    {
     "text": "your",
-    "start": 1.44,
-    "end": 1.556
+    "start": 1.265,
+    "end": 1.37
    },
    {
     "text": "PC.",
-    "start": 1.602,
-    "end": 2.299
+    "start": 1.428,
+    "end": 2.09
    },
    {
     "text": "Passwords,",
-    "start": 2.577,
-    "end": 3.251
+    "start": 2.415,
+    "end": 3.111
    },
    {
     "text": "card",
-    "start": 3.286,
-    "end": 3.553
+    "start": 3.17,
+    "end": 3.437
    },
    {
     "text": "numbers",
-    "start": 3.611,
-    "end": 3.982
+    "start": 3.483,
+    "end": 3.796
    },
    {
     "text": "and",
-    "start": 4.029,
-    "end": 4.133
+    "start": 3.855,
+    "end": 3.959
    },
    {
     "text": "personal",
-    "start": 4.214,
-    "end": 4.621
+    "start": 4.04,
+    "end": 4.435
    },
    {
     "text": "details",
-    "start": 4.679,
-    "end": 5.085
+    "start": 4.505,
+    "end": 4.957
    },
    {
     "text": "are",
-    "start": 5.132,
-    "end": 5.248
+    "start": 5.016,
+    "end": 5.201
    },
    {
     "text": "hidden",
-    "start": 5.294,
-    "end": 5.538
+    "start": 5.259,
+    "end": 5.608
    },
    {
     "text": "before",
-    "start": 5.596,
-    "end": 5.84
+    "start": 5.689,
+    "end": 6.014
    },
    {
     "text": "anything",
-    "start": 5.898,
-    "end": 6.235
+    "start": 6.072,
+    "end": 6.548
    },
    {
     "text": "is",
-    "start": 6.293,
-    "end": 6.362
+    "start": 6.629,
+    "end": 6.745
    },
    {
     "text": "sent.",
-    "start": 6.409,
-    "end": 6.861
-   },
-   {
-    "text": "And",
-    "start": 7.07,
+    "start": 6.792,
     "end": 7.233
    },
    {
+    "text": "And",
+    "start": 7.512,
+    "end": 7.674
+   },
+   {
     "text": "Cue",
-    "start": 7.314,
-    "end": 7.535
+    "start": 7.755,
+    "end": 8.034
    },
    {
     "text": "never",
-    "start": 7.605,
-    "end": 7.883
+    "start": 8.092,
+    "end": 8.313
    },
    {
     "text": "clicks",
-    "start": 7.953,
-    "end": 8.255
+    "start": 8.359,
+    "end": 8.626
    },
    {
     "text": "for",
-    "start": 8.301,
-    "end": 8.417
-   },
-   {
-    "text": "you.",
-    "start": 8.487,
+    "start": 8.684,
     "end": 8.847
    },
    {
+    "text": "you.",
+    "start": 8.928,
+    "end": 9.218
+   },
+   {
     "text": "Anything",
-    "start": 9.091,
-    "end": 9.462
+    "start": 9.462,
+    "end": 9.868
    },
    {
     "text": "that",
-    "start": 9.497,
-    "end": 9.601
+    "start": 9.915,
+    "end": 10.043
    },
    {
     "text": "deletes,",
-    "start": 9.648,
-    "end": 10.147
+    "start": 10.101,
+    "end": 10.6
    },
    {
     "text": "sends",
-    "start": 10.217,
-    "end": 10.588
+    "start": 10.658,
+    "end": 11.064
    },
    {
     "text": "or",
-    "start": 10.646,
-    "end": 10.739
+    "start": 11.134,
+    "end": 11.238
    },
    {
     "text": "pays",
-    "start": 10.797,
-    "end": 11.215
+    "start": 11.308,
+    "end": 11.668
    },
    {
     "text": "waits",
-    "start": 11.331,
-    "end": 11.622
+    "start": 11.749,
+    "end": 12.04
    },
    {
     "text": "for",
-    "start": 11.68,
-    "end": 11.784
+    "start": 12.098,
+    "end": 12.214
    },
    {
     "text": "your",
-    "start": 11.842,
-    "end": 11.981
+    "start": 12.272,
+    "end": 12.388
    },
    {
     "text": "OK.",
-    "start": 12.063,
-    "end": 13.096
+    "start": 12.457,
+    "end": 13.189
    }
   ]
  },
  "s7": {
-  "duration": 4.737,
+  "duration": 4.923,
   "words": [
    {
     "text": "Nine",
     "start": 0.0,
-    "end": 0.325
+    "end": 0.36
    },
    {
     "text": "answers",
-    "start": 0.36,
-    "end": 0.72
+    "start": 0.43,
+    "end": 0.929
    },
    {
     "text": "in",
-    "start": 0.778,
-    "end": 0.848
+    "start": 1.01,
+    "end": 1.115
    },
    {
     "text": "ten",
-    "start": 0.917,
-    "end": 1.126
+    "start": 1.173,
+    "end": 1.393
    },
    {
     "text": "land",
-    "start": 1.207,
-    "end": 1.463
+    "start": 1.474,
+    "end": 1.718
    },
    {
     "text": "on",
-    "start": 1.533,
-    "end": 1.602
+    "start": 1.788,
+    "end": 1.858
    },
    {
     "text": "the",
-    "start": 1.637,
-    "end": 1.707
+    "start": 1.892,
+    "end": 1.974
    },
    {
     "text": "exact",
-    "start": 1.788,
-    "end": 2.183
+    "start": 2.055,
+    "end": 2.531
    },
    {
     "text": "control,",
-    "start": 2.252,
-    "end": 2.856
+    "start": 2.601,
+    "end": 3.181
    },
    {
     "text": "in",
-    "start": 2.891,
-    "end": 3.007
+    "start": 3.216,
+    "end": 3.32
    },
    {
     "text": "about",
-    "start": 3.042,
-    "end": 3.251
+    "start": 3.355,
+    "end": 3.553
    },
    {
     "text": "a",
-    "start": 3.286,
-    "end": 3.309
+    "start": 3.576,
+    "end": 3.599
    },
    {
     "text": "second",
-    "start": 3.355,
-    "end": 3.611
+    "start": 3.657,
+    "end": 3.959
    },
    {
     "text": "and",
-    "start": 3.657,
-    "end": 3.738
+    "start": 4.005,
+    "end": 4.098
    },
    {
     "text": "a",
-    "start": 3.785,
-    "end": 3.82
+    "start": 4.145,
+    "end": 4.18
    },
    {
     "text": "half.",
-    "start": 3.889,
-    "end": 4.737
+    "start": 4.249,
+    "end": 4.923
    }
   ]
  },
  "s8": {
-  "duration": 2.647,
+  "duration": 2.694,
   "words": [
    {
     "text": "Cue.",
     "start": 0.0,
-    "end": 0.476
+    "end": 0.534
    },
    {
     "text": "Stop",
-    "start": 0.72,
-    "end": 0.987
+    "start": 0.708,
+    "end": 0.975
    },
    {
     "text": "searching.",
-    "start": 1.057,
+    "start": 1.033,
     "end": 1.544
    },
    {
     "text": "Start",
-    "start": 1.66,
-    "end": 1.916
+    "start": 1.753,
+    "end": 1.997
    },
    {
     "text": "clicking.",
-    "start": 1.962,
-    "end": 2.647
+    "start": 2.043,
+    "end": 2.694
    }
   ]
  }
