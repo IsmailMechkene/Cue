@@ -1,0 +1,14 @@
+{
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "model": "eleven_multilingual_v2",
+  "lines": [
+    { "id": "s1", "text": "You know exactly what you want to do. You just can't find where to click." },
+    { "id": "s2", "text": "Meet Cue. A second cursor that shows you where." },
+    { "id": "s3", "text": "Hold Control and Alt, and just ask. Cue looks at the app under your pointer, finds the right control, and flies straight to it." },
+    { "id": "s4", "text": "Bigger tasks become a guide. Cue follows your clicks, and points at what comes next, one step at a time." },
+    { "id": "s5", "text": "Rather type? Tap Control twice. Or hold Control and Windows, and dictate into any text box." },
+    { "id": "s6", "text": "Your privacy stays on your PC. Passwords, card numbers and personal details are hidden before anything is sent. And Cue never clicks for you. Anything that deletes, sends or pays waits for your OK." },
+    { "id": "s7", "text": "Nine answers in ten land on the exact control, in about a second and a half." },
+    { "id": "s8", "text": "Cue. Stop searching. Start clicking." }
+  ]
+}

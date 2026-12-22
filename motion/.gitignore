@@ -1,1 +1,4 @@
 out/
+# Pixabay audio: licence forbids redistributing the files on their own. Sources in public/LICENSES.md.
+public/music/
+public/sfx/

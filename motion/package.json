@@ -5,7 +5,9 @@
   "scripts": {
     "studio": "remotion studio src/index.ts",
     "render:hero": "remotion render src/index.ts Hero out/hero.mp4",
-    "render:hero-gif": "remotion render src/index.ts Hero ../assets/readme/hero.gif --codec=gif --every-nth-frame=2"
+    "render:hero-gif": "remotion render src/index.ts Hero ../assets/readme/hero.gif --codec=gif --every-nth-frame=2",
+    "render:demo": "remotion render src/index.ts Demo out/cue-demo.mp4 --codec=h264 --crf=16 --audio-bitrate=320k",
+    "voiceover": "python scripts/voiceover.py"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.1",
