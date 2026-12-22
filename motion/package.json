@@ -1,0 +1,21 @@
+{
+  "name": "cue-motion",
+  "private": true,
+  "description": "Cue motion graphics (Remotion). Not part of the app build.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:hero": "remotion render src/index.ts Hero out/hero.mp4",
+    "render:hero-gif": "remotion render src/index.ts Hero ../assets/readme/hero.gif --codec=gif --every-nth-frame=2"
+  },
+  "dependencies": {
+    "@fontsource/geist": "^5.3.1",
+    "@remotion/cli": "^4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}
